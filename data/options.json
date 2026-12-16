@@ -1,0 +1,424 @@
+{
+  "classification": "SYN — nezáväzné nevýlučné pomôcky, bez predvoľby; nič netvrdia o organizácii ani právnej prípustnosti. Podmienky, rozsah a odôvodnenie vyplní používateľ pre každý účel.",
+  "fields": {
+    "F01": [
+      "Prevádzkovateľ určuje účel a podstatné prostriedky",
+      "Spoločné určovanie účelov viacerými subjektmi",
+      "Určená DPO v zákonnej poradnej a monitorovacej úlohe",
+      "Kontaktné miesto bez prisúdenia statusu DPO",
+      "Roly sú predmetom ďalšieho posúdenia"
+    ],
+    "F02": [
+      "Model alebo API ako dodávateľská služba",
+      "Hosting alebo technická prevádzka",
+      "Dodávateľ nástrojov, pamäte alebo monitoringu",
+      "Vlastný účel dodávateľa na samostatné posúdenie",
+      "Ďalší sprostredkovatelia v reťazci"
+    ],
+    "F03": [
+      "Samostatné ID spracovateľskej operácie",
+      "Väzba na RoPA",
+      "Verzia spracúvania a história zmien"
+    ],
+    "F04": [
+      "Čisto syntetická príprava",
+      "Test na osobných údajoch",
+      "Pilot na osobných údajoch",
+      "Produkčná prevádzka",
+      "Podmienky začatia ešte neuzavreté"
+    ],
+    "F05": [
+      "Časovo vymedzená operácia",
+      "Ukončenie viazané na udalosť",
+      "Výmaz alebo vrátenie údajov",
+      "Odňatie prístupov a overenie ukončenia"
+    ],
+    "F06": [
+      "Prvá pracovná verzia DPIA",
+      "Revízia predchádzajúcej DPIA",
+      "Zmena rozsahu alebo konfigurácie",
+      "Zmena dôkazov alebo právnych podmienok"
+    ],
+    "F07": [
+      "Vlastník účelu",
+      "Vlastník rizika",
+      "Vlastník opatrenia",
+      "Samostatný overovateľ",
+      "DPO v poradnej úlohe",
+      "Oprávnená rozhodujúca osoba prevádzkovateľa"
+    ],
+    "F08": [
+      "Metodika tejto šablóny ako podklad na posúdenie",
+      "Vlastná interná metóda",
+      "Riadené prílohy a EVID register",
+      "Odchýlky alebo otvorené zdrojové body"
+    ],
+    "F09": [
+      "Všeobecná vetva čl. 35(1) na posúdenie",
+      "Vetvy čl. 35(3) na posúdenie",
+      "Národný zoznam podľa 35(4)/(5) na overenie",
+      "Podmienky 35(10) na overenie",
+      "Deväť kritérií WP248 na jednotlivé posúdenie",
+      "Dobrovoľné posúdenie s odôvodnením"
+    ],
+    "F10": [
+      "Jedna určená operácia",
+      "Odôvodnený súbor podobných operácií",
+      "Vývoj, tréning alebo dolaďovanie",
+      "Testovanie, nasadenie alebo prevádzka",
+      "Ukončenie a dodávateľský životný cyklus"
+    ],
+    "F11": [
+      "Dokončenie analýzy",
+      "Formálna validácia oprávnenou osobou",
+      "Podmienečné rozhodnutie bez štartu",
+      "Samostatný záznam povolenia konkrétnej fázy",
+      "Plánovaná revízia"
+    ],
+    "F12": [
+      "Interné sprístupnenie",
+      "Externé zdieľanie v určenom rozsahu",
+      "Verejné zhrnutie",
+      "Bez zverejnenia alebo externého zdieľania",
+      "Redakcia citlivých technických detailov"
+    ],
+    "F13": [
+      "Vstupné údaje a prompty",
+      "Prílohy alebo RAG podklady",
+      "Výstupy a inferencie",
+      "Pamäť, embeddingy alebo logy",
+      "Údaje tretích osôb",
+      "Údaje čl. 9 alebo 10 na osobitné posúdenie",
+      "Identifikačné a kontaktné údaje",
+      "Údaje o zamestnaní",
+      "Zákaznícke alebo zmluvné údaje",
+      "Obsah komunikácie",
+      "Technické identifikátory",
+      "Osoby: zamestnanci",
+      "Osoby: zákazníci",
+      "Osoby: kandidáti",
+      "Osoby: tretie osoby"
+    ],
+    "F14": [
+      "Plnenie konkrétnej používateľskej úlohy",
+      "Bezpečnostný dohľad alebo audit",
+      "Personalizácia",
+      "Tréning alebo hodnotenie modelu",
+      "Samostatný účel dodávateľa",
+      "Príklad na konkretizovanie: interné vyhľadávanie",
+      "Príklad na konkretizovanie: zákaznícka podpora",
+      "Príklad na konkretizovanie: triedenie požiadaviek",
+      "Príklad na konkretizovanie: príprava dokumentov",
+      "Príklad na konkretizovanie: plánovanie pracovných úloh"
+    ],
+    "F15": [
+      "Ďalší účel zatiaľ iba navrhovaný",
+      "Kompatibilita podľa 6(4) na posúdenie",
+      "Informovanie pred ďalším spracúvaním",
+      "Samostatný právny režim nového účelu na posúdenie"
+    ],
+    "F16": [
+      "Získavanie a zaznamenávanie",
+      "Spájanie, vyhľadávanie alebo odvodzovanie",
+      "Sprístupňovanie alebo prenos",
+      "Rozhodovanie alebo vykonanie úkonu",
+      "Vymazávanie alebo ukončenie"
+    ],
+    "F17": [
+      "Počet a kategórie dotknutých osôb",
+      "Objem a šírka údajov",
+      "Geografický rozsah",
+      "Frekvencia a trvanie",
+      "Rozsah prístupov a príjemcov",
+      "Jednorazové spracovanie",
+      "Spracovanie na žiadosť",
+      "Pravidelné spracovanie",
+      "Priebežné spracovanie"
+    ],
+    "F18": [
+      "Vzťah so zamestnancami",
+      "Vzťah so zákazníkmi alebo používateľmi",
+      "Údaje tretích osôb",
+      "Deti alebo iné zraniteľné skupiny",
+      "Očakávania osôb a nerovnováha vzťahu"
+    ],
+    "F19": [
+      "Prijatie a interpretácia úlohy",
+      "Plánovanie alebo viac agentov",
+      "Použitie nástrojov",
+      "Ľudské posúdenie pred úkonom",
+      "Náhradná cesta alebo opakovanie"
+    ],
+    "F20": [
+      "Získanie a vstupná kontrola",
+      "Prenos do modelovej služby",
+      "Pamäť, log alebo telemetria",
+      "Podpora, záloha alebo ďalší príjemca",
+      "Retencia, výmaz alebo vrátenie"
+    ],
+    "F21": [
+      "Model alebo modelová služba",
+      "Orchestrátor alebo runtime",
+      "Nástroje a technické identity",
+      "Úložiská, RAG alebo pamäť",
+      "Monitoring a hranice viditeľnosti dodávateľa"
+    ],
+    "F22": [
+      "Čítanie údajov",
+      "Zápis alebo zmena údajov",
+      "Komunikácia s treťou osobou",
+      "Nevratný alebo významný úkon",
+      "Úzko viazané a odvolateľné oprávnenie",
+      "Čítanie databázy",
+      "Čítanie súborov",
+      "Zápis do systému",
+      "Odoslanie správy",
+      "Spúšťanie kódu"
+    ],
+    "F23": [
+      "Pamäť jednej relácie",
+      "Dlhodobá pamäť",
+      "Vektorový index alebo RAG",
+      "Vyrovnávacia pamäť alebo log",
+      "Oddelenie osôb a prostredí"
+    ],
+    "F24": [
+      "Schválený kódex podľa čl. 40 — overiť pôsobnosť",
+      "Dôkaz dodržiavania konkrétneho kódexu",
+      "Použiteľný schválený kódex zatiaľ neurčený",
+      "Odôvodnené N/A po posúdení"
+    ],
+    "F25": [
+      "Súhlas 6(1)(a) na overenie podmienok",
+      "Zmluva 6(1)(b) na overenie nevyhnutnosti",
+      "Právna povinnosť 6(1)(c) s presným právom",
+      "Životne dôležité záujmy 6(1)(d) na posúdenie",
+      "Verejná úloha 6(1)(e) s presným právom",
+      "Oprávnený záujem 6(1)(f) s úplným testom"
+    ],
+    "F26": [
+      "Konkrétny oprávnený záujem",
+      "Nevyhnutnosť použitia údajov",
+      "Vyváženie s právami a očakávaniami osôb",
+      "Zraniteľnosť a vhodné záruky",
+      "Obmedzenie použitia pre orgán verejnej moci"
+    ],
+    "F27": [
+      "Údaje čl. 9 na samostatné posúdenie",
+      "Výnimka 9(2) a úplné podmienky",
+      "Údaje čl. 10 a konkrétne povolenie",
+      "Inferencie s citlivým obsahom",
+      "Podmienky mlčanlivosti podľa 9(3), ak relevantné",
+      "Dodatočné vnútroštátne podmienky 9(4), ak relevantné"
+    ],
+    "F28": [
+      "Obmedzenie dátových polí",
+      "Obmedzenie pamäte alebo logov",
+      "Retenčné lehoty podľa účelu",
+      "Výmaz u príjemcov a pri obnove zálohy",
+      "Minimalizácia neštruktúrovaného obsahu"
+    ],
+    "F29": [
+      "Kontrola vstupných údajov",
+      "Overovanie inferencií a výstupov",
+      "Oprava a aktualizácia",
+      "Rozdiely medzi relevantnými skupinami",
+      "Zdokumentovaná neistota a limity"
+    ],
+    "F30": [
+      "Zákonnosť, spravodlivosť a transparentnosť",
+      "Účelové obmedzenie",
+      "Minimalizácia a správnosť",
+      "Obmedzenie uchovávania",
+      "Integrita, dôvernosť a zodpovednosť"
+    ],
+    "F31": [
+      "Priamy zber podľa 13",
+      "Nepriamy zber podľa 14",
+      "Nový účel podľa 13(3)/14(4)",
+      "Úplný text a overenie porozumenia",
+      "Konkrétna informačná výnimka na odôvodnenie"
+    ],
+    "F32": [
+      "Prístup a kópia",
+      "Oprava a výmaz",
+      "Obmedzenie a príjemcovia",
+      "Prenosnosť",
+      "Námietka a priamy marketing",
+      "Odvolanie súhlasu a podmienky identifikácie"
+    ],
+    "F33": [
+      "Znaky výlučne automatizovaného rozhodnutia",
+      "Právny alebo podobne významný účinok",
+      "Skutočné ľudské posúdenie",
+      "Presná výnimka 22(2) na overenie",
+      "Záruky, vysvetlenie a napadnutie výsledku",
+      "Osobitné údaje a podmienky 22(4)"
+    ],
+    "F34": [
+      "Zdokumentované pokyny",
+      "Úplný obsah zmluvy podľa 28",
+      "Povolenie ďalších sprostredkovateľov",
+      "Pomoc pri právach a povinnostiach",
+      "Vrátenie, výmaz a overovanie",
+      "Následné toky a zmena dodávateľa"
+    ],
+    "F35": [
+      "Test prenosu po konkrétnom toku",
+      "Akt primeranosti 45 na overenie rozsahu",
+      "Nástroj 46/47 na overenie podmienok",
+      "Presná výnimka 49 na individuálne posúdenie",
+      "Vzdialená podpora alebo následný prenos",
+      "Neznáma krajina alebo príjemca"
+    ],
+    "F36": [
+      "Podmienky platného súhlasu",
+      "Preukázanie a odvolanie súhlasu",
+      "Deti a použiteľnosť čl. 8",
+      "Národné alebo sektorové pravidlá",
+      "Obmedzenia práv a osobitné režimy na posúdenie"
+    ],
+    "F37": [
+      "Obmedzené predvolené nastavenia",
+      "Oddelenie prostredí a účelov",
+      "Minimalizované oprávnenia",
+      "Ochrana osôb počas životného cyklu",
+      "Riadenie zmeny konfigurácie"
+    ],
+    "F38": [
+      "Dôvernosť a riadenie prístupu",
+      "Integrita a oddelenie dôvery",
+      "Dostupnosť, odolnosť a obnova",
+      "Zastavenie a obmedzenie ďalších účinkov",
+      "Pravidelné overovanie účinnosti"
+    ],
+    "F39": [
+      "Rozlíšenie pokusu a porušenia",
+      "Zistenie a okamih dozvedenia sa",
+      "Posúdenie a oznámenie podľa 33",
+      "Posúdenie a informovanie podľa 34",
+      "Dokumentácia a potvrdená obnova"
+    ],
+    "F40": [
+      "Zásah do súkromia a kontroly",
+      "Možná diskriminácia alebo strata príležitosti",
+      "Sledovanie a zraniteľnosť",
+      "Závislosť od automatizovaného postupu",
+      "Kumulácia dopadov pri riadnom fungovaní"
+    ],
+    "F41": [
+      "Overenie účinnosti navrhovaného postupu",
+      "Postup bez osobných údajov",
+      "Menej údajov alebo kratšia pamäť",
+      "Menšia autonómia alebo ľudský postup",
+      "Porovnanie prínosu a alternatív"
+    ],
+    "F42": [
+      "Rozsah a intenzita zásahu",
+      "Očakávania a postavenie osôb",
+      "Zraniteľnosť a kumulácia",
+      "Účinnosť záruk",
+      "Primeranosť voči konkrétnemu účelu"
+    ],
+    "F43": [
+      "Chyba alebo nepresný výstup",
+      "Útok alebo nedôveryhodný pokyn",
+      "Nadmerný prístup alebo úkon",
+      "Zlyhanie pamäte či oddelenia",
+      "Výpadok alebo vzdialená zmena"
+    ],
+    "F44": [
+      "Vlastná opodstatnená metóda",
+      "SYN-M1 ako podklad na prispôsobenie",
+      "Definície závažnosti a pravdepodobnosti",
+      "Spoločný horizont a dôkazová neistota",
+      "Pravidlá eskalácie a samostatný čl. 36"
+    ],
+    "F45": [
+      "Počiatočné plánované opatrenia baseline",
+      "Kritické podmienky a odôvodnenie",
+      "Stav zavedenia oddelený od validácie",
+      "Verzia a konkrétna konfigurácia baseline"
+    ],
+    "F46": [
+      "Scenár pri riadnom fungovaní typu N",
+      "Scenár neželanej udalosti typu U",
+      "Ujma osoby a konkrétna cesta",
+      "Inherentný odhad s uvedenou baseline",
+      "Podstatné neistoty a otvorené podklady"
+    ],
+    "F47": [
+      "Prevencia",
+      "Detekcia",
+      "Reakcia alebo obnova",
+      "Mechanizmus zníženia konkrétneho rizika",
+      "Vedľajšie dopady ochranného opatrenia"
+    ],
+    "F48": [
+      "Projektovaný reziduálny odhad",
+      "Odhad podložený zavedením a validáciou",
+      "Nevykonaná alebo nepozorovateľná vetva",
+      "Neistota s dopadom do G",
+      "Samostatné právne posúdenie vysokého rizika"
+    ],
+    "F49": [
+      "Vlastník a termín opatrenia",
+      "Kritérium a protokol pred skúškou",
+      "Náprava a retest",
+      "Uzavretie podmienky pred konkrétnou fázou",
+      "Monitorovanie zostávajúceho rizika"
+    ],
+    "F50": [
+      "Pravidelná revízia podľa rizika",
+      "Nový účel, príjemca alebo krajina",
+      "Zmena modelu alebo konfigurácie",
+      "Incident alebo nový dôkaz",
+      "Podmienky obnovy a opakovania skúšok"
+    ],
+    "F51": [
+      "Určená DPO radí a monitoruje",
+      "Nezávislá rada a jej rozsah",
+      "Podobná poradná funkcia bez statusu DPO",
+      "Dôvod neurčenia alebo nedostupnosti na posúdenie"
+    ],
+    "F52": [
+      "Zapracovanie odporúčania",
+      "Odchýlka s odôvodnením",
+      "Otvorená pripomienka a ďalší krok",
+      "Rozhodnutie prevádzkovateľa s oddelenou zodpovednosťou"
+    ],
+    "F53": [
+      "Priame získanie názorov",
+      "Názory zástupcov dotknutých osôb",
+      "Vhodnosť a bezpečnosť konzultácie",
+      "Odôvodnené nezískanie názorov"
+    ],
+    "F54": [
+      "Zistené názory a obavy",
+      "Zmena návrhu alebo ochrany",
+      "Nevyriešená pripomienka",
+      "Odôvodnenie odchýlky a ďalšia komunikácia"
+    ],
+    "F55": [
+      "Úplnosť analýzy na posúdenie",
+      "Zákonnosť a potrebná ochrana",
+      "Kritické dôkazy a opatrenia",
+      "G01–G06 a prekážky konkrétnej fázy",
+      "Podmienky rozhodnutia prevádzkovateľa"
+    ],
+    "F56": [
+      "Samostatné posúdenie vysokého reziduálneho rizika",
+      "Ďalšie zmiernenie alebo zmena návrhu",
+      "Predchádzajúca konzultácia 36(1) na posúdenie",
+      "Osobitné povolenie 36(5), iba ak vyžadované",
+      "Odôvodnenie výsledku a ďalší krok"
+    ],
+    "F57": [
+      "Záznam dokončenia analýzy",
+      "Podmienečné rozhodnutie bez štartu",
+      "Záznam povolenia konkrétnej fázy oprávnenou osobou",
+      "Prepracovanie alebo upustenie",
+      "Záznam postupu podľa 36"
+    ]
+  }
+}

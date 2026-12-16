@@ -1,0 +1,11 @@
+{
+  "name": "agentdpia",
+  "version": "1.1.2",
+  "author": "Tomáš Mičo",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/all.test.mjs",
+    "verify:sources": "python3 scripts/verify_sources.py"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "application": "AgentDPIA",
+  "methodology": "0.4",
+  "legal_source_status": "2.12.2026",
+  "schema_source_id": "466026ae7b78980d24041d62b95ff034413f71bd9c80b9c0990ad9910693ac14",
+  "source_root": "podklady/",
+  "source_files": [
+    {
+      "path": "dpia-agenticka-ai/00-sprievodca.md",
+      "bytes": 3224,
+      "sha256": "e1ac938e74c70bba40300112fb9b141ecd7f2979f39c60df3537c2ef1b7456b0",
+      "title": "Sprievodca prípravou DPIA pre AI agentov"
+    },
+    {
+      "path": "dpia-agenticka-ai/01-dpia-sablona.md",
+      "bytes": 83834,
+      "sha256": "b4b312e4481579bfd227f0b7b33f7835a99da1a4dcf85c6d7b0f779110d2c683",
+      "title": "DPIA pre spracúvanie s agentickou AI"
+    },
+    {
+      "path": "dpia-agenticka-ai/02-katalog-rizik.md",
+      "bytes": 45798,
+      "sha256": "f5e2d469b7f82899dd88385293159a59dbb03b299489fa1000a820811cd1784f",
+      "title": "Katalóg rizík pre práva a slobody"
+    },
+    {
+      "path": "dpia-agenticka-ai/03-katalog-opatreni-a-testov.md",
+      "bytes": 70701,
+      "sha256": "d2a00de73369358109617c4abcb037fa27bd2f9061fe3f787b9d07b21fbb7a1c",
+      "title": "Katalóg opatrení a overovania účinnosti"
+    },
+    {
+      "path": "dpia-agenticka-ai/04-register-zdrojov.md",
+      "bytes": 29879,
+      "sha256": "f63be2713719b1284dd0027697fb9941f5b5bf36947979cec8c5ffdb9e9b22f3",
+      "title": "Register zdrojov"
+    },
+    {
+      "path": "dpia-agenticka-ai/05-crosswalk-a-zdrojova-stopa.md",
+      "bytes": 82310,
+      "sha256": "9db3cd5fdb9aacb9fbbd7cc306a92450f30902107a4cd6c33f80422f4b2b707d",
+      "title": "Crosswalk a zdrojová stopa položku po položke"
+    },
+    {
+      "path": "dpia-agenticka-ai/06-metodicke-limity.md",
+      "bytes": 15585,
+      "sha256": "c18631b2ff556bf0a1c9afcad5a250306fcd99bbe0de604bd732b78f1c180d92",
+      "title": "Metodické limity a odlišnosti zdrojov"
+    },
+    {
+      "path": "dpia-agenticka-ai/07-inventar-originalu-edpb.md",
+      "bytes": 67936,
+      "sha256": "923f2b4ac688b46208efc9d0643789224c5897ef24e467b6facb533d4d9605eb",
+      "title": "Inventár pôvodných položiek EDPB DOCX"
+    },
+    {
+      "path": "dpia-agenticka-ai/09-firemny-postup-a-prilohy.md",
+      "bytes": 49961,
+      "sha256": "fa47deb843b5b2c5ad2c6b570392b0b64a66f7d05fe59d35e2447e48679570d5",
+      "title": "Firemný postup, rozhodovacie karty a prílohy"
+    },
+    {
+      "path": "dpia-agenticka-ai/zdroje/EDPB-inventar.json",
+      "bytes": 137083,
+      "sha256": "f879c67c2018b5c1fb5cdd0fde4b3fbfe90b3960d955eb6b214f2aebabfd2fd2"
+    }
+  ],
+  "transformation": {
+    "01": "45 sekčných uzlov v poradí EDPB; 57 otázok F s kontextom a referenciami",
+    "09": "plné sekcie ako kontext; nemenné riadky slúžia ako popisy prázdnych odpovedí; opakovateľné tabuľky bez riadkov do výslovného pridania",
+    "02_03": "katalógy sú nemenné SYN hypotézy/návrhy; lokálne záznamy vznikajú iba výberom",
+    "07": "92 DT a 303 DC zostávajú v úplnom origináli a strojovom inventári",
+    "options": "data/options.json: nové SYN nevýlučné pomôcky odvodené z otázok, bez autority alebo právnych záverov; bez predvoľby",
+    "user_data": "žiadne odpovede sa nepreberajú zo zdrojov; metadata identifikácie a vytvorenia sú oddelené"
+  },
+  "counts": {
+    "files": 10,
+    "markdown": 9,
+    "nodes": 45,
+    "fields": 57,
+    "K": 9,
+    "R": 24,
+    "C_T": 26,
+    "G": 6,
+    "DT": 92,
+    "DC": 303
+  }
+}
