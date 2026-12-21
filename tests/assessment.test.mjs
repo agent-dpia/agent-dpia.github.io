@@ -117,7 +117,8 @@ test('Staršie odpovede zostávajú v súbore, nedoložené závery ostávajú o
     sensitive: 'open',
     need: 'reviewed'
   });
-  assert.ok(complete(p, 'F25') && complete(p, 'F09') && !complete(p, 'F27'));
+  assert.ok(complete(p, 'F25') && !complete(p, 'F09') && !complete(p, 'F27'),
+    'Samotná staršia voľba Posúdené neuzavrie nevyplnenú kartu potreby DPIA.');
   const row = Object.fromEntries(Object.keys(flowKeys).map(k => [k, 'Text']));
   d.flows.push(row);
   p.fields.F20.status = 'answered';

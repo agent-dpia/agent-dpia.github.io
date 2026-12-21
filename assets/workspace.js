@@ -1,3 +1,6 @@
+import {screenPanel} from './screen-editor.js';
+import {purposeEditor} from './purpose-editor.js';
+import {purposeApplies} from './guide.js';
 import { t, exportName, lower, language } from './i18n.js';
 import { significantAutomation } from './project.js';
 import { catalogName } from './catalog-names.js';
@@ -100,6 +103,7 @@ export function topicIndex({
     div('actions', jump('Pokračovať v sprievodcovi', 'guide', 'link-button primary', 'arrow'), jump(expert ? 'Témy sprievodcu' :
       'Odborný prehľad', expert ? 'topics' : 'expert', 'textlink', 'guide')), shown, search, box);
 
+  if (!expert) shown.prepend(jump('Potreba DPIA', 'screening/1', 'link-button', 'list'));
   if (!expert) view.insertBefore(div('guided-box', h('strong', {}, 'Prvý prechod'),
       para('Osem otázok na zorientovanie sa v prípade. Zvyšok doplníte v siedmich témach.'),
       jump('Prejsť základné otázky', 'guide/' + (firstPass.find(id => !complete(p, id)) || 'F14') + '/start', 'textlink', 'arrow')),
@@ -149,6 +153,7 @@ export function topicIndex({
   return view;
 }
 const dependencyNotes = {
+  F26: 'Zmenilo sa posúdenie oprávneného záujmu. Preverte dotknuté účely a rozhodnutie.',
   F14: 'Zmenil sa účel. Preverte použitý právny základ, rozsah údajov, alternatívy, riziká a rozhodnutie.',
   F19: t('flow.changedActions', 'Zmenil sa postup systému. Preverte povolené úkony, dohľad človeka, riziká, skúšky a rozhodnutie.'),
   F22: 'Zmenili sa oprávnenia. Preverte tok údajov, možnú ujmu, skúšky a rozhodnutie.',
@@ -174,7 +179,7 @@ export function changeWatcher(ctx, f) {
         field: f.id,
         date: new Date().toISOString(),
         message: dependencyNotes[f.id],
-        previous: before,
+        previous: before.length>1750000 ? before.slice(0,1750000)+'\n[Záznam zmeny obsahuje iba začiatok pôvodnej odpovede.]' : before,
         resolution: ''
       });
       noted = true;
@@ -490,6 +495,7 @@ export function guideView(ctx, id, ret, sub) {
     }, nameOf(key)), 'guide/' + key + '/start', i === position ? 'active' : complete(p, key) ? 'done' : ''))));
   else if (id === 'F14') stepbar.append(jump('Začať kratšie · 8 otázok a potom riziká', 'guide/F14/start', 'textlink', 'arrow'));
   const lawPanel = div('guided-box');
+  let supplemental, hadPurposes = !!p.purposes?.length;
   const nextLabel = short && !shortNext ? 'Prejsť na riziká' : ret === 'document' ? 'Späť do dokumentu' : ret === 'todo' ?
     'Späť na overenie' : 'Pokračovať';
   const needsFlowTask = () => id === 'F20' && !na && !!factsGap(p, id);
@@ -520,6 +526,10 @@ export function guideView(ctx, id, ret, sub) {
 
   function refresh() {
     rememberMode();
+    if (supplemental && hadPurposes!==!!p.purposes?.length) {
+      hadPurposes=!!p.purposes?.length;
+      if (!a.text && !a.choices.length && !g.facts?.law && !g.facts?.link) supplemental.open=!hadPurposes;
+    }
     if (!na) a.status = 'working';
     g.last = id;
     error.replaceChildren();
@@ -575,7 +585,7 @@ export function guideView(ctx, id, ret, sub) {
     g.facts = details;
     refresh();
   };
-  const reviewedKey = id === 'F09' ? 'need' : id === 'F27' ? 'sensitive' : '';
+  const reviewedKey = id === 'F27' ? 'sensitive' : '';
   const review = reviewedKey ? field('Máte už dosť podkladov na záver?', details, reviewedKey, touch, {
     options: {
       '': 'Vyberte stav',
@@ -583,19 +593,32 @@ export function guideView(ctx, id, ret, sub) {
       reviewed: 'Posúdené – dôvody uvádzam v odpovedi'
     }
   }) : null;
-  const insert = (label, value) => button(label, () => {
+  const insert = (label, value, fromScreen=false) => button(label, () => {
+    if (fromScreen && a.text.includes(value)) {
+      ctx.notice('Text už v odpovedi je.');
+      return;
+    }
     const next = [a.text, value].filter(Boolean).join('\n');
     if (next.length > LIMITS.text) return ctx.notice('Skráťte odpoveď pred vložením.');
     text.querySelector('textarea').value = a.text = next;
+    if (fromScreen && text.closest('details')) text.closest('details').open=true;
     refresh();
     text.querySelector('textarea').focus();
   }, 'soft');
   if (!na) {
     if (id === 'F14') {
+      if (p.screening) {
+        const previous=p.screening.operation.trim();
+        fieldMain.append(div('guided-box', h('strong',{},'Máte uložený screening.'),
+          previous ? fold('Opis operácie zo screeningu',para(previous,'prose'),
+            para('Opis môžete prevziať ako východisko a potom upraviť. Zdrojový záznam ostane zachovaný.','hint'),
+            insert('Prevziať opis',previous,true)) : null,
+          jump('Výsledok screeningu','screening/6','textlink','doc')));
+      }
       const build = guidePurpose(ctx, refresh);
       const detail = fold('Vlastný opis alebo ďalší účel', text);
       if (a.text) detail.open = true;
-      fieldMain.append(build, detail, fold('Vybrať oblasť činnosti', options));
+      fieldMain.append(build, purposeEditor(p,refresh,id), detail, fold('Vybrať oblasť činnosti', options));
     } else if (id === 'F19') {
       const process = fold('Postup od zadania po výsledok', text, options);
       process.open = !!a.text || !!a.choices.length || g.send === 'none';
@@ -603,8 +626,15 @@ export function guideView(ctx, id, ret, sub) {
       sender.addEventListener('change', e => {
         if (e.target.value === 'none') process.open = true
       });
-      fieldMain.append(systemEditor(p, refresh), sender, process);
+      fieldMain.append(systemEditor(p, refresh, s), sender, process);
     } else {
+      if (id==='F01' && p.screening?.controller.trim()) {
+        const controller=p.screening.controller.trim();
+        fieldMain.append(div('guided-box',para('Prevádzkovateľ v screeningu · '+controller),
+          insert('Prevziať prevádzkovateľa',controller,true)));
+      }
+      if (id === 'F09') fieldMain.append(screenPanel(ctx));
+      if (id === 'F25' || id === 'F26') fieldMain.append(purposeEditor(p,refresh,id));
       const related = relatedText(ctx, id);
       if (related) fieldMain.append(related);
       if (['F46', 'F48'].includes(id)) fieldMain.append(riskOverview(p, s));
@@ -616,7 +646,8 @@ export function guideView(ctx, id, ret, sub) {
           ),
         para('Šablóna porovná oba stupne podľa voliteľnej tabuľky. Vlastný postup vysvetlite a uveďte, kto ho schválil.'),
         jump('Otvoriť pravidlá a tabuľku', 'worksheets/syn-m1/F44')));
-      if (id === 'F26' && complete(p, 'F25') && p.fields.F25.choices.length && !p.fields.F25.choices.includes('F25-06') && !a.text && !a
+      if (id === 'F26' && complete(p, 'F25') && (p.fields.F25.choices.length || p.purposes?.length) &&
+          !purposeApplies(p,'F26') && !p.fields.F25.choices.includes('F25-06') && !a.text && !a
         .reason && !a.choices.length)
         fieldMain.append(div('guided-box', h('strong', {}, 'Používate oprávnený záujem pri inom účele?'),
           para('Ak áno, pokračujte nižšie. Inak si skontrolujte navrhnutý dôvod a potvrďte ho.'),
@@ -671,7 +702,13 @@ export function guideView(ctx, id, ret, sub) {
         'Systém môže konať samostatne. Kde sa technicky overuje oprávnenie na každý úkon? Vyskúšajte, či systém zastaví pokus o prekročenie povoleného rozsahu ešte pred vykonaním úkonu.'), true));
       if (id === 'F27' && p.fields.F13.choices.includes('F13-06')) fieldMain.append(callout(
         'V údajoch ste uviedli citlivý obsah. Preverte, za akých podmienok ho smiete spracúvať.', true));
-      fieldMain.append(para(id === 'F13' ?
+      if (['F09','F25','F26'].includes(id)) {
+        const supplementary=fold('Ďalšie poznámky a možnosti',para('Sem patria doplnenia k záznamu. Údaje z formulára už sú zahrnuté v dokumente.','hint'),options,
+          ...(id==='F25' ? [lawPanel] : []),text);
+        supplemental=supplementary;
+        supplementary.open=(id!=='F09' && !p.purposes?.length) || !!(a.text || a.choices.length || (id==='F25' && (details.law || details.link)));
+        fieldMain.append(supplementary);
+      } else fieldMain.append(para(id === 'F13' ?
           'Vyberte skupinu ľudí a konkrétne údaje. Pri viacerých skupinách doplňte, ktoré údaje patria ku ktorej.' : id === 'F16' ?
           'Môžete vybrať viac činností alebo opísať vlastnú.' :
           'Možnosti slúžia ako pomôcka. Vyberte, čo platí, a doplňte podrobnosti. Môžete napísať aj iba vlastnú odpoveď.', 'hint'),
@@ -733,6 +770,11 @@ export function guideView(ctx, id, ret, sub) {
       advance();
     }, 'primary', 'arrow');
   const naButton = button(na ? 'Vrátiť sa k odpovedi' : 'Netýka sa nás', async () => {
+    if (!na && (purposeApplies(p,id) || (p.screening && id==='F09'))) {
+      error.replaceChildren(callout(id==='F09'?'V screeningu je samostatný záznam. Upravte ho priamo alebo ponechajte záver otvorený.':
+        'Otázka súvisí so zaznamenanými účelmi. Skontrolujte ich pred vylúčením.',true));
+      return;
+    }
     if (!na && (a.choices.length || a.text || a.reason || fieldText(p, f) || id === 'F19' && (g.send || p.system))) {
       if (!await confirmAction('Nahradiť odpoveď odôvodnením?', id === 'F19' && p.system ? t('flow.resetSystem',
           'Vymaže sa aj typ systému a zoznam jeho úkonov. Zdrojové odkazy zostanú.') :
@@ -1065,7 +1107,7 @@ export function documentView(ctx, mode, focus) {
   const intro = head('Dokument', 'Vyberte, čo chcete čítať, vytlačiť alebo stiahnuť. Na neskoršie úpravy si uložte ešte aj zálohu JSON.');
   const report = div('doc-view', div('no-print', intro, modes, exportCaution(), toolbar, para('Vybraný rozsah · ' + reportNames[mode] +
       '. Externé dôkazové súbory nie sú súčasťou exportu.', 'hint')), paper,
-    div('actions no-print', jump('Na overenie', 'todo', 'link-button'), action('Zálohovať všetky DPIA', guarded(backupAll), 'quiet',
+    div('actions no-print', p.screening ? jump('Výsledok screeningu','screening/6','link-button') : null, jump('Na overenie', 'todo', 'link-button'), action('Zálohovať všetky DPIA', guarded(backupAll), 'quiet',
       'download')));
   if (['full', 'all'].includes(mode)) {
     const headings = [...paper.querySelectorAll('h2,h3,h4')];

@@ -2,6 +2,18 @@
 
 Slovenský sprievodca prípravou posúdenia vplyvu na ochranu osobných údajov (DPIA) pri používaní systémov AI vrátane AI agentov podľa GDPR. Funguje v prehliadači aj bez internetového pripojenia po prvom úplnom načítaní. Nevyžaduje účet, server na ukladanie údajov ani kľúč k službe umelej inteligencie.
 
+## Potrebujem DPIA?
+
+Ak ešte posudzujete, či má organizácia vykonať DPIA, na úvodnej stránke vyberte **Potrebujem DPIA?**. Zadajte názov a prejdite päť krokov. Vlastný záznam sa ukladá v tomto prehliadači.
+
+1. Opíšte, kto a na čo bude údaje spracúvať a koho sa to týka.
+2. Vyhodnoťte deväť kritérií [WP248 rev.01](https://ec.europa.eu/newsroom/article29/items/611236/en/). Pri každom uveďte dôvod alebo ho ponechajte na preverenie.
+3. Posúďte jednotlivé prípady podľa článku 35 GDPR, osobitné podmienky výnimky a použiteľnosť skoršieho posúdenia.
+4. Pridajte každý príslušný štát alebo dozorný orgán. Zaznamenajte konkrétny zdroj, dátum a výsledok kontroly. Aplikácia sama nevyhľadáva vnútroštátne zoznamy.
+5. Zapíšte záver, odôvodnenie, radu zodpovednej osoby alebo vysvetlenie, zodpovednosť a revíziu. Záver určuje prevádzkovateľ. Počet kritérií ho automaticky neurčí.
+
+**Výsledok** môžete vytlačiť, uložiť ako PDF alebo stiahnuť ako Markdown aj s otvorenými bodmi. Záloha JSON slúži na ďalšiu prácu. **Pokračovať do úplnej DPIA** rozšíri tento istý záznam. Ak chcete uchovať pôvodný stav, najprv ho zálohujte alebo duplikujte. Odpovede ostanú v časti o potrebe DPIA aj v odbornej karte K02. Výsledok screeningu zostáva dostupný aj z dokumentu úplnej DPIA. Sprievodca rozlišuje úplnosť záznamu, právny záver o potrebe DPIA a rozhodnutie o spustení spracúvania.
+
 ## Prvé posúdenie
 
 1. Vyskúšajte **Pozrieť ukážku**. Na príklade reklamácie v e-shope si môžete porovnať, čo sa mení, keď správu odošle človek alebo agent. Príklad sa neukladá.
@@ -11,6 +23,12 @@ Slovenský sprievodca prípravou posúdenia vplyvu na ochranu osobných údajov 
 5. Pri rizikách zvážte, čo sa môže stať človeku aj pri správnom fungovaní systému. Ku konkrétnej ujme priraďte opatrenie, zodpovednosť, spôsob skúšky a podklad. Oddeľte plán, skutočné zavedenie a overený výsledok. Prejdite aj ostatné scenáre a pridajte vlastné.
 6. V časti **Dokument** zvoľte zhrnutie, úplné posúdenie, auditnú prílohu alebo všetky časti. Pri odseku úplného posúdenia sa dá prejsť priamo k odpovedi a po úprave späť. Zvolený rozsah môžete stiahnuť ako Markdown alebo vytlačiť. Pre PDF vyberte uloženie do súboru v okne tlače a podľa potreby vypnite hlavičky a päty prehliadača.
 7. Pred odovzdaním preverte otvorené miesta, zdroje, prílohy a záznam rozhodnutia. Na pokračovanie v aplikácii uložte samostatnú **zálohu JSON**.
+
+## Účely a úkony AI
+
+V úvode môžete použiť **Prevziať úvodný opis** alebo **Pridať účel**. Pre každý účel uveďte osobitný dôvod použitia údajov, právny základ a podklad. Pri oprávnenom záujme zvážte záujem, nevyhnutnosť a alternatívy aj vyváženie s právami ľudí. Záznamy sa použijú v sprievodcovi, odbornej karte K03 aj dokumente. Vlastné doplnenia k záznamom zostávajú samostatné.
+
+Pri každom úkone vyberte účely, ktorým slúži. Zaznamenajte oprávnenia, spôsob ich vynútenia, kedy môže človek zasiahnuť a ako sa dá napraviť chyba. Cez **Riziká, ochrana a skúšky** sa k úkonu vrátite aj po doplnení rizík a opatrení. Prepojte konkrétnu skúšku s opatrením a podkladom. Porovnajte očakávaný účinok so skutočným výsledkom. Priradenie záznamov k úkonu samo nenahrádza väzbu rizika a opatrenia ani hodnotenie ich účinnosti.
 
 ## Ako postupovať pri prvom použití
 
@@ -27,7 +45,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 
 - Jednu DPIA zálohujete cez **Dokument → Záloha JSON**. Všetky cez **Moje DPIA → Zálohovať všetky DPIA**.
 - Na obnovenie zvoľte **Obnoviť zo zálohy**. Aplikácia súbor najskôr skontroluje a po potvrdení vytvorí nové kópie. Platí limit 100 posúdení a 20 MiB na súbor. Väčšiu spoločnú zálohu stiahnite a obnovte po všetkých ponúknutých častiach.
-- Import podporuje kompatibilné zálohy vo formátoch 2 až 5 s rovnakou metodikou a identitou otázok. Záloha s typom systému alebo jeho úkonmi používa formát 5. Na jej otvorenie potrebujete AgentDPIA 2.1.1 alebo kompatibilnú novšiu verziu. Pred aktualizáciou si odložte aj pôvodnú zálohu.
+- Import podporuje kompatibilné zálohy vo formátoch 2 až 6 s rovnakou metodikou a identitou otázok. Záloha so screeningom, samostatnými účelmi alebo podrobnosťami úkonov používa formát 6. Na jej otvorenie potrebujete AgentDPIA 2.2 alebo kompatibilnú novšiu verziu. Pred aktualizáciou si odložte aj pôvodnú zálohu.
 - Pri chybe ukladania **neotvárajte ďalšiu kópiu a nezatvárajte kartu**, kým návrh neuložíte alebo nevyexportujete. Pri konflikte dvoch kariet sa zmeny automaticky nezlúčia. Núdzový export pôvodných nekompatibilných alebo nadlimitných údajov slúži na samostatnú obnovu s technickou pomocou.
 - Viaceré stránky na rovnakej doméne môžu mať prístup k rovnakému úložisku. Samotné oddelenie ciest nestačí na bezpečnostnú izoláciu. Pri citlivých údajoch skontrolujte celý pôvod webu, jeho správcov a rozšírenia prehliadača.
 
@@ -37,7 +55,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 2.1.1** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 2.2** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.
@@ -64,7 +82,7 @@ Konkrétnu DPIA prispôsobte nasadeniu a odborne skontrolujte. Rozhodnutie prij�
 
 Sprievodca a dokument sú dostupné v slovenčine. Jazyk rozhrania a jazyk dokumentu sa v `assets/i18n.js` spracúvajú oddelene. Jazyk neurčuje uplatniteľné vnútroštátne pravidlá. Pri doplnení jazyka do `assets/locales/` zachovajte identifikátory, odkazy, premenné a pôvodný text odpovedí. Skontrolujte aj skloňovanie, dátumy, náhľady, tlač a zálohu. Jazyk zaraďte medzi dostupné až po kontrole úplnosti a odbornej revízii.
 
-V `assets/project.js` sú typ systému a jeho úkony spoločnými údajmi o nasadení. Každý modul vytvára vlastné odpovede, vyhodnocuje ich podľa vlastných pravidiel a zostavuje svoj dokument. Jediným sprístupneným modulom je DPIA. Pri ďalšom type posúdenia spracujte jeho stupnicu, rozhodnutie a podklady samostatne. Overte aj samostatný chod modulu, súbežné použitie a obnovu zo zálohy.
+V `assets/project.js` sú typ systému a jeho úkony spoločnými údajmi o nasadení. Každý modul vytvára vlastné odpovede, vyhodnocuje ich podľa vlastných pravidiel a zostavuje svoj dokument. Dostupná je DPIA vrátane samostatne použiteľného posúdenia jej potreby. Pri ďalšom type posúdenia spracujte jeho stupnicu, rozhodnutie a podklady samostatne. Overte aj samostatný chod modulu, súbežné použitie a obnovu zo zálohy.
 
 ## Úpravy a kontrola
 

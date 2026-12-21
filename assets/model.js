@@ -1,3 +1,7 @@
+import {freshScreening, validateScreening, screenIssues, screenReport} from './screening.js';
+import {validatePurposes} from './purposes.js';
+import {validateActionDetails} from './system.js';
+import {projectedSheet, usesNewFormat} from './projections.js';
 import { createDeployment, assessmentRegistry, systemKinds, actionTypes, authorities, actionLimit } from './project.js';
 import { catalogName } from './catalog-names.js';
 import {
@@ -109,6 +113,18 @@ export function createProject(schema, name) {
   return flattenDpia(project.shared, project.assessments.dpia);
 }
 
+export function createScreening(schema, name) {
+  return {...createProject(schema, name), screenOnly:true, screenStep:1, screening:freshScreening()};
+}
+
+export function continueToDpia(p) {
+  if (!p.screening || p.screenOnly !== true) throw Error('Chýba samostatný screening.');
+  delete p.screenOnly;
+  delete p.screenStep;
+  p.fields.F09.status = screenIssues(p).length ? 'working' : 'answered';
+  return p;
+}
+
 function blankDpia(schema) {
   return {
     binding: sourceBinding(schema),
@@ -157,7 +173,7 @@ export function createEvidence() {
 function backupEnvelope(projects) {
   return JSON.stringify({
     format: 'agentdpia-app',
-    version: projects.some(p => p.system) ? 5 : projects.some(p => p.guide?.facts || p.guide?.firstPass) ? 4 : 3,
+    version: projects.some(usesNewFormat) ? 6 : projects.some(p => p.system) ? 5 : projects.some(p => p.guide?.facts || p.guide?.firstPass) ? 4 : 3,
     methodology: '0.4',
     exportedAt: new Date().toISOString(),
     projects
@@ -349,8 +365,14 @@ export function validateProject(p, schema, path = 'projekt') {
   if (!p.binding || !bindingMatches(p.binding, expectedBinding)) throw new SchemaMismatchError();
   keys(p.binding, ['schemaVersion', 'sourceId', 'semanticSnapshot'], path + '.binding');
   keys(p, ['id', 'binding', 'name', 'createdAt', 'updatedAt', 'revision', 'fields', 'worksheets', 'dispositions', 'risks', 'controls',
-    'evidence', 'gates', 'decision', ...(Object.hasOwn(p, 'system') ? ['system'] : []), ...(Object.hasOwn(p, 'guide') ? ['guide'] : [])
+    'evidence', 'gates', 'decision', ...['system','guide','screenOnly','screenStep','screening','purposes'].filter(k => Object.hasOwn(p,k))
   ], path);
+  const api = {keys, str, list, unique, identity, invalid};
+  if (Object.hasOwn(p, 'screenOnly') && (p.screenOnly !== true || !p.screening)) invalid(path + '.screenOnly');
+  if (Object.hasOwn(p, 'screenStep') && (!p.screenOnly || !Number.isInteger(p.screenStep) || p.screenStep < 1 || p.screenStep > 6))
+    invalid(path + '.screenStep');
+  if (Object.hasOwn(p, 'screening')) validateScreening(p, api);
+  if (Object.hasOwn(p, 'purposes')) validatePurposes(p, api);
   if (Object.hasOwn(p, 'system')) {
     const key = path + '.system';
     const {system} = p;
@@ -358,7 +380,7 @@ export function validateProject(p, schema, path = 'projekt') {
     if (!['', ...systemKinds].includes(system.kind)) invalid(key);
     list(system.actions, key, actionLimit);
     for (const row of system.actions) {
-      keys(row, ['type', 'authority', 'description'], key);
+      keys(row, ['type', 'authority', 'description', ...(row && Object.hasOwn(row,'details') ? ['details'] : [])], key);
       if (!['', ...actionTypes].includes(row.type) || !['', ...authorities].includes(row.authority)) invalid(key);
       str(row.description, key);
     }
@@ -435,6 +457,9 @@ export function validateProject(p, schema, path = 'projekt') {
   for (const g of schema.gates) knownStrings(p.gates[g.id], gateFields, gateEnums, g.id);
   knownStrings(p.decision, decisionFields, decisionEnums, path + '.decision');
   if (Object.hasOwn(p, 'guide')) validateGuide(p, schema, path + '.guide');
+  const actionsWithDetails = (p.system?.actions || []).filter(r => Object.hasOwn(r, 'details'));
+  for (const row of actionsWithDetails) validateActionDetails(p, row, api);
+  unique(actionsWithDetails.map(r=>r.details.id), path + '.system.actions');
   if (projectBudgetBytes(p) > MAX_BACKUP_BYTES) throw new ProjectBudgetError();
   return p;
 }
@@ -451,12 +476,13 @@ export function validateBackup(text, schema) {
     invalid('JSON', 'súbor nie je platný JSON');
   }
   keys(b, ['format', 'version', 'methodology', 'exportedAt', 'projects'], 'záloha');
-  if (!((b.format === 'agentdpia-app' && [3, 4, 5].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
+  if (!((b.format === 'agentdpia-app' && [3, 4, 5, 6].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
     .methodology !== '0.4')
     invalid('verzia', 'nepodporovaný formát/verzia');
   timestamp(b.exportedAt, 'exportedAt');
   list(b.projects, 'projects', LIMITS.projects);
   if (!b.projects.length) invalid('projects', 'prázdny import');
+  if (b.version < 6 && b.projects.some(p=>p && usesNewFormat(p))) invalid('verzia');
   if (b.version < 5 && b.projects.some(p => p?.system)) invalid('verzia');
   if (b.version < 4 && b.projects.some(p => p?.guide?.facts || p?.guide?.firstPass)) invalid('verzia');
   if (b.version === 2 && b.projects.some(p => p && Object.hasOwn(p, 'guide'))) invalid('verzia');
@@ -479,6 +505,9 @@ export function prepareImport(projects, schema) {
 }
 const filled = v => typeof v === 'string' && v.trim().length > 0;
 export function checkProject(p, schema) {
+  if (p.screenOnly) return screenIssues(p).map(({step,message},i)=>({
+    path:'screening.'+i, message, route:'screening/'+step
+  }));
   const issues = [];
   const add = (path, message, route) => issues.push({
     path,
@@ -490,11 +519,11 @@ export function checkProject(p, schema) {
       gap = fieldGap(p, f.id),
       route = 'guide/' + f.id;
     if (gap) add('fields.' + f.id + (a.status === 'na' ? '.reason' : ''), gap, route);
-    else if (!['answered', 'na'].includes(a.status)) add('fields.' + f.id + '.status', 'Potvrďte odpoveď alebo ju nechajte otvorenú.',
+    else if (!(f.id==='F09' && p.screening) && !['answered', 'na'].includes(a.status)) add('fields.' + f.id + '.status', 'Potvrďte odpoveď alebo ju nechajte otvorenú.',
       route);
   }
   for (const w of schema.worksheets) {
-    const a = p.worksheets[w.id],
+    const a = projectedSheet(p,w.id),
       route = `worksheets/${w.id}`;
     if (a.status === 'na') {
       if (!filled(a.reason)) add(`worksheets.${w.id}.reason`, `${w.title}: N/A potrebuje odôvodnenie.`, route);
@@ -506,7 +535,7 @@ export function checkProject(p, schema) {
         `${w.title}: prázdny bod „${prompt.label}“.`, route);
     for (const t of w.tables) {
       if (!a.tables[t.id].length) add(`worksheets.${w.id}.tables.${t.id}`, `${w.title}: prázdna opakovateľná tabuľka (${t.label}).`, route);
-      for (const r of a.tables[t.id])
+      for (const r of p.worksheets[w.id].tables[t.id])
         if (r.values.some(v => !filled(v))) add(`worksheets.${w.id}.tables.${t.id}.${r.id}`, `${w.title}: neúplný pridaný riadok.`, route);
     }
     if (!w.prompts.length && !w.tables.length && !filled(a.text)) add(`worksheets.${w.id}`, `${w.title}: chýba vlastný záznam.`, route);
@@ -598,6 +627,10 @@ export function dpiaModule(schema) {
     report(shared, answers, mode = 'all') {
       const p = flattenDpia(shared, answers);
       validateProject(p, schema);
+      if (mode === 'screening' || p.screenOnly) {
+        if (!p.screening) throw Error('Najprv vyplňte posúdenie potreby DPIA.');
+        return screenReport(p, schema, escapeMarkdown);
+      }
       return generateReport(p, schema, mode, checkProject(p, schema), escapeMarkdown);
     }
   };
@@ -611,7 +644,10 @@ export const escapeMarkdown = s => String(s).replace(/[&<>]/g, c => ({
   '&': '&amp;',
   '<': '&lt;',
   '>': '&gt;'
-})[c]).replace(/([\\`*_{}\[\]()#+!|>~])/g, '\\$1');
+})[c]).replace(/([\\`*_{}\[\]()#+!|>~])/g, '\\$1')
+  .replace(/(https?|ftp):\/\//gi, '$1&#58;//')
+  .replace(/www\./gi, v=>v.slice(0,3)+'&#46;')
+  .replaceAll('@','&#64;');
 export function exportMarkdown(p, schema, mode = 'all') {
   return modulesFor(schema).report(asCase(p), 'dpia', mode);
 }

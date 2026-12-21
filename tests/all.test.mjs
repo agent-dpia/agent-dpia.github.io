@@ -5,3 +5,6 @@ import './guide.test.mjs';
 import './assessment.test.mjs';
 import './report211.test.mjs';
 import './project.test.mjs';
+import './purposes.test.mjs';
+import './actions.test.mjs';
+import './screening.test.mjs';

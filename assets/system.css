@@ -1,0 +1,65 @@
+.system-editor .system-step .fold {
+  border-radius: .65rem;
+  margin: .55rem 0;
+  overflow-wrap: anywhere;
+}
+.system-editor .system-step .fold > summary {
+  font-size: .94rem;
+  padding: .8rem 1rem;
+  background: var(--soft);
+  border-radius: inherit;
+}
+.system-editor .system-step .fold[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.system-editor .system-step .fold-body {
+  padding: .85rem 1rem;
+}
+.system-editor .field,
+.system-editor .action-link-picker,
+.system-editor .action-assurance,
+.system-editor .action-tests {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.system-editor input[type=text] {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.system-editor .action-notice {
+  font-size: .87rem;
+  line-height: 1.5;
+  background: var(--amber);
+  color: var(--warn);
+  border-radius: .5rem;
+  padding: .7rem;
+  margin-block: .8rem 0;
+}
+.system-editor .action-link-picker {
+  margin-bottom: 1rem;
+  padding-bottom: .85rem;
+  border-bottom: 1px solid var(--line);
+}
+.system-editor .action-link-picker .hint:empty { display: none }
+.system-editor .action-link-picker .pick { margin-top: 0; font-size: .9rem; padding: .7rem }
+.system-editor .action-link-picker .pick span { min-inline-size: 0 }
+.system-editor h4 { margin: .15rem 0 .45rem; color: var(--ink); font-size: 1rem }
+.system-editor .action-test {
+  min-inline-size: 0;
+  border: 0;
+  border-inline-start: 3px solid var(--green);
+  margin: 1.4rem 0 0;
+  padding: .1rem 0 .25rem .7rem;
+}
+.system-editor .action-test legend { padding: 0 .4rem; margin-inline-start: -.4rem }
+.system-editor .action-sources { display: grid; grid-template-columns: minmax(0,1fr); gap: .6rem }
+.system-editor .textlink { white-space: normal; text-align: start }
+@media (max-width: 520px) {
+  .guided-box.system-editor { padding-inline: .5rem }
+  .system-editor .system-step { padding-inline: .55rem }
+  .system-editor .system-step .fold-body,
+  .system-editor .system-step .fold > summary { padding-inline: .55rem }
+  .system-editor .system-step .fold summary .ico { flex-shrink: 0 }
+  .system-editor .action-test { padding-inline-start: .45rem }
+}

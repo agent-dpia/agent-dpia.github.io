@@ -110,11 +110,11 @@ export function modal(title, body, actions) {
     el.showModal();
   });
 }
-export function askName(title, current = '', action = 'Potvrdiť') {
+export function askName(title, current = '', action = 'Potvrdiť', label = 'Názov DPIA') {
   const obj = {
     name: current
   };
-  const control = field('Názov DPIA', obj, 'name', () => {}, {
+  const control = field(label, obj, 'name', () => {}, {
     small: true,
     attrs: {
       maxlength: 200,
@@ -132,12 +132,12 @@ export function askName(title, current = '', action = 'Potvrdiť') {
   });
   return modal(title, h('div', {}, control, h('p', {
     class: 'hint'
-  }, 'Názov slúži iba na rozlíšenie DPIA uložených v tomto prehliadači.')), (finish, el) => [button('Zrušiť', () => finish(null)),
+  }, 'Názov slúži iba na rozlíšenie záznamov uložených v tomto prehliadači.')), (finish, el) => [button('Zrušiť', () => finish(null)),
     button(action, () => {
       const input = el.querySelector('input');
       input.setCustomValidity('');
       if (!input.value.trim()) {
-        input.setCustomValidity('Zadajte názov DPIA.');
+        input.setCustomValidity('Zadajte názov.');
         input.reportValidity();
         return;
       }

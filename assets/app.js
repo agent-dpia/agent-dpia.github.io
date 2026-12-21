@@ -1,6 +1,11 @@
+import {screenView, screenPanel} from './screen-editor.js';
+import {projectedSheet} from './projections.js';
+import {purposeEditor} from './purpose-editor.js';
+import {screenIssues,screenPrompts} from './screening.js';
 import { t, language, exportName } from './i18n.js';
 import {
   createProject,
+  createScreening,
   serializeBackup,
   serializeRecovery,
   createBackupBatches,
@@ -112,6 +117,14 @@ function navigation() {
   document.querySelector('#case-bar').hidden = !inProject;
   nav.replaceChildren();
   if (!inProject) return;
+  if (active.screenOnly) {
+    const onReport = part==='screening' && route().split('/')[1]==='6';
+    const edit = jump('Screening', 'screening/'+(active.screenStep < 6 ? active.screenStep : 1), 'case-tab', 'list');
+    const exportTab = jump('Výsledok', 'screening/6', 'case-tab', 'doc');
+    if (!['settings','library'].includes(part)) (onReport?exportTab:edit).setAttribute('aria-current','page');
+    nav.append(edit,exportTab);
+    return;
+  }
   for (const [id, title, glyph] of [
       ['guide', t('nav.guide', 'Sprievodca'), 'list'],
       ['todo', t('nav.review', 'Na overenie'), 'clock'],
@@ -299,12 +312,14 @@ async function setActive(p) {
   saveProblem = null;
 
   savedState();
-  if (location.hash === '#guide') render();
-  else location.hash = 'guide';
+  const destination = active.screenOnly ? 'screening/'+(active.screenStep || 1) : 'guide';
+  if (route() === destination) render();
+  else location.hash = destination;
   return true;
 }
-async function newProject() {
-  const name = await askName('Nové posúdenie', '', 'Začať posúdenie');
+async function newProject(standalone = false) {
+  const name = standalone ? await askName('Potrebujeme DPIA?', '', 'Začať screening', 'Názov screeningu') :
+    await askName('Nové posúdenie', '', 'Začať posúdenie');
   if (!name) return;
   try {
     await flush();
@@ -316,12 +331,13 @@ async function newProject() {
     notice('Limit je 100 lokálnych DPIA. Pred ďalšou najprv zálohujte a odstráňte nepotrebné kópie.');
     return;
   }
-  active = createProject(schema, name);
+  active = standalone ? createScreening(schema, name) : createProject(schema, name);
   dirty = 1;
   saved = 0;
   saveProblem = null;
-  if (location.hash === '#guide') render();
-  else location.hash = 'guide';
+  const destination = standalone ? 'screening/1' : 'guide';
+  if (route() === destination) render();
+  else location.hash = destination;
   flush().catch(() => {});
 }
 
@@ -342,9 +358,9 @@ function importInput() {
         const backup = validateBackup(await file.text(), schema);
         if (projects.length + incompatible.length + backup.projects.length > LIMITS.projects) throw Error(
           'Po importe by bol prekročený limit 100 DPIA. Nič sa neimportovalo.');
-        const ok = await modal('Overená záloha: ' + backup.projects.length + ' DPIA', h('div', {}, h('p', {},
-            'Import vytvorí nové kópie. Existujúce DPIA neprepíše. Záloha obsahuje iba metadata dôkazov, nie ich prílohy.'),
-          h('ul', {}, backup.projects.map(p => h('li', {}, p.name)))), finish => [button('Zrušiť', () => finish(false)),
+        const ok = await modal('Overená záloha · počet záznamov ' + backup.projects.length, h('div', {}, h('p', {},
+            'Import vytvorí nové kópie. Existujúce záznamy zostanú zachované. Prílohy podkladov sa ukladajú samostatne.'),
+          h('ul', {}, backup.projects.map(p => h('li', {}, (p.screenOnly?'Screening · ':'DPIA · ') + p.name)))), finish => [button('Zrušiť', () => finish(false)),
           button('Potvrdiť import', () => finish(true), 'primary')
         ]);
         if (!ok) return;
@@ -404,7 +420,8 @@ function projectsView() {
   if (active && dirty > saved && !list.some(p => p.id === active.id)) list.unshift(active);
   const view = div('projects');
   const start = action(t('home.start', 'Začať novú DPIA'), guarded(newProject), 'primary large', 'add');
-  const example = jump(t('home.demo', 'Pozrieť ukážku'), 'example', 'link-button soft large', 'eye');
+  const screen = action(t('home.screen','Potrebujem DPIA?'),guarded(()=>newProject(true)),'soft large','list');
+  const example = jump(t('home.demo', 'Pozrieť ukážku'), 'example', 'textlink', 'eye');
   if (!list.length) {
     view.append(h('section', {
         class: 'welcome'
@@ -413,7 +430,8 @@ function projectsView() {
         h('h1', {}, t('home.heading', 'Pripravte DPIA'), h('br'), t('home.forAI',' pre systém AI')),
         para(t('home.lead','Opíšte, ako váš agent alebo iný systém AI používa osobné údaje. Posúďte riziká pre ľudí a pripravte dokument na odbornú kontrolu.'),
           'lead'),
-        div('actions', start, example)),
+        div('actions', start, screen),
+        div('screen-intro',para('Najprv si môžete samostatne overiť potrebu DPIA a uložiť odôvodnenie.','hint'),example)),
       h('img', {
         src: './assets/folio.svg',
         alt: '',
@@ -422,7 +440,7 @@ function projectsView() {
         height: 418
       })));
   } else {
-    view.append(div('title-row', head('Moje DPIA', 'Pokračujte v posúdení alebo začnite nové.'), start),
+    view.append(div('title-row', head('Moje DPIA', 'Pokračujte v posúdení alebo začnite nové.'), div('actions',screen,start)),
       div('project-list', list.map(p => projectRow(p))));
   }
   const recovery = recoveryPanel();
@@ -441,7 +459,7 @@ function projectsView() {
   }
   tools.append(tile(restore, 'Načítať uložený súbor JSON'), tile(sources, 'Šablóna EDPB, GDPR a ďalšie podklady'));
   if (list.length) tools.append(tile(action('Zálohovať všetky DPIA', guarded(backupAll), 'toolcard', 'download'),
-    'Uložiť lokálnu kópiu na obnovu'));
+    'Zahrnúť aj samostatné screeningy'));
   view.append(tools, div('privacy', icon('lock'), div('', h('strong', {}, 'Údaje zostávajú v tomto prehliadači.'),
     ' Aplikácia ich neposiela na server. Úložisko nie je šifrované. ', jump('Ako si vytvoriť zálohu', 'settings'))));
   if (list.length) view.append(jump(t('home.demo', 'Pozrieť ukážku'), 'example', 'textlink', 'eye'));
@@ -450,15 +468,16 @@ function projectsView() {
 
 function projectRow(p) {
   const resume = guarded(() => setActive(p));
+  const screen = !!p.screenOnly;
   const count = p.guide?.tasks.filter(t => !t.done).length || 0;
   return h('article', {
       class: 'project-card'
     }, div('project-emblem', icon('doc')),
-    div('project-info', h('h2', {}, button(p.name, resume, 'plain-name')), para('Upravené ' + longDate(p.updatedAt) + (count ?
+    div('project-info', screen ? para(screenIssues(p).length ? 'Screening · na doplnenie' : 'Screening · na kontrolu','kicker') : null, h('h2', {}, button(p.name, resume, 'plain-name')), para('Upravené ' + longDate(p.updatedAt) + (count ?
       ' · Na overenie ' + count : ''), 'meta')),
-    div('actions', action('Otvoriť DPIA', resume, 'primary', 'arrow'), action('Možnosti', () => modal(p.name, div('manage',
+    div('actions', action(screen ? 'Otvoriť screening' : 'Otvoriť DPIA', resume, 'primary', 'arrow'), action('Možnosti', () => modal(p.name, div('manage',
       button('Premenovať', guarded(async () => {
-        const next = await askName('Premenovať DPIA', p.name, 'Premenovať');
+        const next = await askName(screen?'Premenovať screening':'Premenovať DPIA', p.name, 'Premenovať',screen?'Názov screeningu':'Názov DPIA');
         if (!next) return;
         await flush();
         const original = active?.id === p.id ? active : p;
@@ -474,7 +493,7 @@ function projectRow(p) {
         await flush();
         if (projects.length + incompatible.length >= LIMITS.projects) throw Error('Limit je 100 miestnych DPIA.');
         const original = active?.id === p.id ? active : p;
-        const name = await askName('Duplikovať DPIA', (original.name + ' (kópia)').slice(0, 200), 'Vytvoriť kópiu');
+        const name = await askName(screen?'Duplikovať screening':'Duplikovať DPIA', (original.name + ' (kópia)').slice(0, 200), 'Vytvoriť kópiu',screen?'Názov screeningu':'Názov DPIA');
         if (!name) return;
         const copy = structuredClone(original);
         Object.assign(copy, {
@@ -488,13 +507,13 @@ function projectRow(p) {
         render();
         notice('Kópia je uložená samostatne.');
       })),
-      button('Zálohovať túto DPIA', guarded(async () => {
+      button(screen?'Zálohovať screening':'Zálohovať túto DPIA', guarded(async () => {
         await flush();
         download(serializeBackup([active?.id === p.id ? active : p], schema), exportName('zaloha','json'))
       })),
       button('Vymazať', guarded(async () => {
-        if (!await confirmAction('Vymazať túto DPIA?', 'Posúdenie „' + p.name +
-            '“ sa odstráni z tohto prehliadača. Pred odstránením odporúčame vytvoriť zálohu.', 'Vymazať DPIA')) return;
+        if (!await confirmAction(screen?'Vymazať tento screening?':'Vymazať túto DPIA?', 'Posúdenie „' + p.name +
+            '“ sa odstráni z tohto prehliadača. Pred odstránením odporúčame vytvoriť zálohu.', screen?'Vymazať screening':'Vymazať DPIA')) return;
         await flush();
         await store.delete(p.id, active?.id === p.id ? active.revision : p.revision);
         if (active?.id === p.id) {
@@ -645,6 +664,13 @@ function fieldCard(f) {
   }), sourceDetails('Celé pôvodné pokyny, informačné tabuľky a REF', f.markdown, f.source.split('#')[0]), h('p', {
     class: 'source-foot'
   }, 'Zdroj: ' + f.source + ' · ' + f.dt.join(', ') + ' · ', link('Otvoriť v čítačke', sourceRoute(f.source))));
+  if (f.id==='F09') card.prepend(screenPanel(context()));
+  if(f.id==='F09' && active.screening && a.status!=='na') {
+    const status=card.querySelector('select[data-answer=status]');
+    status.disabled=true;
+    status.value=screenIssues(active).length?'working':'answered';
+    status.closest('label').querySelector('span').textContent='Stav podľa screeningu';
+  }
   if (extraText(active, f.id)) card.prepend(note('Zo sprievodcu · ' + extraText(active, f.id)));
   card.append(jump('Upraviť v sprievodcovi', 'guide/' + f.id, 'textlink', 'edit'));
   return card;
@@ -699,12 +725,49 @@ function worksheetsView(id = 'k01') {
   }), field('Ďalšie súvislosti a podklady', a, 'refs', changed, {
     small: true
   })), field('Prečo sa vás karta týka alebo netýka?', a, 'reason', changed));
+  if (['k02','k03'].includes(w.id) && a.status==='na') {
+    const old=view.querySelector('.compact-row select');
+    old.addEventListener('change',()=>{if (a.status!=='na') render()});
+  }
   if (w.id === 'syn-m1') view.querySelector('.details-source').open = true;
-  if (w.id === 'k02') view.querySelector('h2:last-of-type')?.after(note(
-    'Pri prvej DPIA začnite dôvodmi posúdenia. Použitie skoršej DPIA riešte iba vtedy, ak takú máte.'));
+  if (w.id === 'k02') {
+    view.append(screenPanel(context()));
+    if (active.screening) {
+      const projection=projectedSheet(active,w.id);
+      const old = view.querySelector('.compact-row select');
+      if (a.status !== 'na') {
+        old.value = projection.status;
+        old.disabled = true;
+        old.closest('label').querySelector('span').textContent = 'Stav podľa screeningu';
+      }
+      view.append(h('h3',{},'Odpovede zo screeningu'),para('Údaje upravíte v screeningu. Nižšie môžete pridať vlastné poznámky.','hint'));
+    }
+  }
+  let syncSheet=()=>{};
+  if (w.id === 'k03') {
+    const watcher = changeWatcher(context(),schema.fields.find(f=>f.id==='F25'));
+    const sync = () => {
+      const select = view.querySelector('.compact-row select');
+      select.disabled = !!active.purposes?.length && a.status !== 'na';
+      select.value = select.disabled ? projectedSheet(active,w.id).status : a.status;
+      select.closest('label').querySelector('span').textContent=select.disabled?'Stav podľa účelov':'Stav karty';
+    };
+    syncSheet=sync;
+    view.append(purposeEditor(active,()=>{sync();watcher()},'F25'));
+    sync();
+  }
   view.append(relatedRecords(context(), w.id, changed));
   for (const p of w.prompts) {
     const parts = p.label.split(' | ');
+    if (w.id==='k02' && active.screening) {
+      const value=screenPrompts(active)[p.id];
+      const block=h('section',{class:'subform'},h('h3',{},p.label),para(value || 'Zatiaľ bez odpovede','prose'));
+      const note=field('Vlastné doplnenie',a.prompts,p.id,changed,{rows:2});
+      const detail=h('details',{open:!!a.prompts[p.id]},h('summary',{},'Poznámka k bodu'),note);
+      block.append(detail);
+      view.append(block);
+      continue;
+    }
     view.append(h('section', {
       class: 'subform'
     }, parts.length > 1 ? h('details', {
@@ -717,14 +780,14 @@ function worksheetsView(id = 'k01') {
   for (const t of w.tables) {
     const holder = h('section', {
       class: 'subform'
-    }, h('h3', {}, t.label), h('p', {
+    }, h('h3', {}, w.id === 'k03' ? 'Ďalšie vlastné záznamy' : t.label), h('p', {
       class: 'hint'
-    }, 'Pridajte vlastný riadok pre každú operáciu, účel alebo variant. Zdrojová tabuľka sa nepreberá ako odpoveď.'));
+    }, w.id === 'k03' ? 'Účely zo sprievodcu sú už zahrnuté v karte. Tu môžete dopísať ďalšie prípady.' : 'Pridajte vlastný riadok pre každú operáciu, účel alebo variant. Zdrojová tabuľka sa nepreberá ako odpoveď.'));
     a.tables[t.id].forEach((row, index) => holder.append(h('article', {
       class: 'table-record'
     }, h('h3', {}, 'Záznam ' + (index + 1)), h('div', {
       class: 'record-grid'
-    }, t.headers.map((header, i) => field(header, row.values, i, changed))), h('div', {
+    }, t.headers.map((header, i) => field(header, row.values, i, ()=>{syncSheet();changed()}))), h('div', {
       class: 'actions'
     }, button('Odstrániť tento riadok', guarded(async () => {
       if (await confirmAction('Odstrániť záznam?', 'Vyplnený riadok sa odstráni z tejto karty.', 'Odstrániť riadok')) {
@@ -1017,6 +1080,7 @@ function render() {
     view = libraryView(path, anchor, version);
   } else if (name === 'settings') view = settingsView();
   else if (!active) view = projectsView();
+  else if (active.screenOnly || name==='screening') view = screenView(ctx, name==='screening' ? id : active.screenStep);
   else if (name === 'guide' && order.includes(id || active.guide?.last) && !questions[id || active.guide?.last]) view = recordsView(ctx,
     id || active.guide.last);
   else if (name === 'guide' || name === 'overview') view = guideView(ctx, id, sub, extra);

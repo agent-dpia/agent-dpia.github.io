@@ -1,5 +1,8 @@
 import { t } from './i18n.js';
-import { actionGap, systemDescription } from './system.js';
+import {screeningGap} from './projections.js';
+import {screenIssues, screenText} from './screening.js';
+import {purposeText, purposeGaps} from './purposes.js';
+import { actionGap, systemDescription, actionIssues } from './system.js';
 import { significantAutomation, criticalAction } from './project.js';
 import { catalogName } from './catalog-names.js';
 import { skQuestions, friendly } from './locales/sk-guide.js';
@@ -95,9 +98,12 @@ export const recipients = {
 const trim = v => v.trim().replace(/[.!?]+$/u, '');
 export function extraText(p, id, translate = t) {
   const g = p.guide;
-  if (!g) return id === 'F19' ? systemDescription(p.system, translate) : '';
+  if (id === 'F09' && p.screening) return screenText(p,translate);
+  if (id === 'F09' && !screeningGap(p)) return p.worksheets.k02.prompts.v7;
+  const statement = p.purposes?.length && ['F14','F25','F26'].includes(id) ? purposeText(p,id,translate) : '';
+  if (!g) return id === 'F19' ? systemDescription(p.system, translate, p) : statement;
   const facts = factsText(p, id);
-  if (facts) return facts;
+  if (facts || id === 'F25' || id === 'F26') return [statement,facts].filter(Boolean).join('\n\n');
   if (id === 'F14') {
     const {
       result,
@@ -106,7 +112,7 @@ export function extraText(p, id, translate = t) {
       why
     } = g.purpose;
     const sk = translate.locale === 'sk';
-    return [
+    const narrative = [
       trim(result) && translate('purpose.result', 'Úlohou systému je {result}.', {result:trim(result)}),
       trim(people) && translate('purpose.people', 'Služba je určená pre {people}.',
         {people:sk ? trim(people).replace(/^pre\s+/iu,'') : trim(people)}),
@@ -114,9 +120,11 @@ export function extraText(p, id, translate = t) {
       trim(why) && (sk && /^aby /i.test(why.trim()) ? 'Tieto údaje potrebuje, aby ' + trim(why).slice(4) + '.' :
         translate('purpose.reason','{why}.',{why:trim(why)}))
     ].filter(Boolean).join(' ');
+    if (p.purposes?.some(row=>row.name===result && row.people===people && row.data===data && row.why===why)) return statement;
+    return [narrative,statement].filter(Boolean).join('\n\n');
   }
   if (id !== 'F19') return '';
-  const system = systemDescription(p.system, translate);
+  const system = systemDescription(p.system, translate, p);
   if (!g.send || g.send === 'unknown') return system;
   const sender = [translate('sending.'+g.send, sendLabels[g.send]),
     ...(g.send === 'person' ? g.checks.map(k => translate('worker.'+k, checkLabels[k])) : []),
@@ -149,13 +157,31 @@ export function selection(f, a, translate = t) {
 }
 export function fieldText(p, f, translate = t) {
   const a = p.fields[f.id];
+  if (a.status==='na' && (purposeApplies(p,f.id) || (f.id==='F09' && p.screening))) return [
+    'Preverte vylúčenie otázky pri súčasnom zázname.',a.reason.trim(),extraText(p,f.id,translate)
+  ].filter(Boolean).join('\n\n');
   if (a.status === 'na') return a.reason.trim() ? 'Netýka sa tohto prípadu. ' + a.reason.trim() : '';
   return [extraText(p, f.id, translate), a.text.trim(), a.reason.trim() && 'Odôvodnenie\n' + a.reason.trim()].filter(Boolean).join('\n\n');
+}
+export function purposeApplies(p,id) {
+  return !!p.purposes?.length && (id==='F14' || id==='F25' || (id==='F26' && p.purposes.some(row=>row.basis==='f')));
 }
 export function fieldGap(p, id) {
   const a = p.fields[id],
     g = p.guide;
+  if (id === 'F09' && p.screening) return screeningGap(p);
+  if (a.status === 'na' && purposeApplies(p,id)) return 'Pri tejto otázke sú vyplnené konkrétne účely. Preverte dôvod vylúčenia.';
   if (a.status === 'na') return a.reason.trim() ? '' : 'Vysvetlite, prečo sa otázka na tento prípad nevzťahuje.';
+  if (id === 'F09') {
+    const gap = screeningGap(p);
+    return gap;
+  }
+  if (purposeApplies(p,id)) {
+    const missing = purposeGaps(p,id)[0];
+    if (missing) return missing;
+    if (id === 'F25') return factsGap(p,id);
+    if (id === 'F26' || !g || !Object.values(g.purpose).some(v=>v.trim())) return '';
+  }
   if (id === 'F14') {
     if (g && Object.values(g.purpose).some(v => v.trim())) {
       for (const [k, msg] of Object.entries({
@@ -207,7 +233,7 @@ function generic(s) {
 }
 export function complete(p, id) {
   const a = p.fields[id];
-  return (a.status === 'answered' || a.status === 'na') && !fieldGap(p, id) && !p.guide?.tasks.some(t => t.field === id && !t.done);
+  return (a.status === 'answered' || a.status === 'na' || (id === 'F09' && !!p.screening)) && !fieldGap(p, id) && !p.guide?.tasks.some(t => t.field === id && !t.done);
 }
 export function checks(p) {
   const list = [],
@@ -218,6 +244,26 @@ export function checks(p) {
     route
   });
   const picked = (id, n) => p.fields[id].choices.includes(id + '-' + String(n).padStart(2, '0')) && p.fields[id].status !== 'na';
+  if (p.screening) {
+    const gaps = screenIssues(p);
+    for (const step of new Set(gaps.map(x=>x.step))) {
+      const issues = gaps.filter(x=>x.step===step);
+      flag('screening.'+step+'.conflict','Potreba DPIA · '+issues[0].message +
+        (issues.length>1 ? ' (ďalšie otvorené body v kroku: '+(issues.length-1)+')' : ''), 'screening/'+step);
+    }
+  } else if (p.fields.F09.status==='answered' && screeningGap(p)) {
+    flag('fields.F09.conflict',screeningGap(p),'guide/F09');
+  }
+  if (p.purposes?.length) {
+    for(const id of ['F14','F25','F26']) {
+      if (!purposeApplies(p,id)) continue;
+      const gap=purposeGaps(p,id)[0];
+      if(gap) flag('purposes.'+id+'.conflict',gap,'guide/'+id);
+    }
+    if(p.worksheets.k03.status==='na') flag('worksheets.k03.conflict','Pri zaznamenaných účeloch zostala vylúčená karta zákonnosti. Preverte jej stav.', 'worksheets/k03');
+    if(p.fields.F36.status==='na' && p.purposes.some(row=>row.basis==='a')) flag('fields.F36.conflict','Pri niektorom účele ste uviedli súhlas. Preverte jeho podmienky.', 'guide/F36');
+  }
+  if(p.system?.actions.length) actionIssues(p).forEach((message,i)=>flag('actions.'+i+'.conflict',message,'guide/F19'));
   if (g?.facts && (g.facts.law || g.facts.link) && !picked('F25', 3)) flag('fields.F25.conflict',
     'Pri právnom základe zostal predpis bez voľby právnej povinnosti. Skontrolujte dôvod a uložený text.', 'guide/F25');
   if (significantAutomation(p.system)) {

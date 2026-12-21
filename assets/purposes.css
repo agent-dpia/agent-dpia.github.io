@@ -1,0 +1,45 @@
+.purpose-editor {
+  min-inline-size: 0;
+  margin-block: 1.25rem;
+  padding: clamp(.85rem, 2vw, 1.2rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--page);
+  overflow-wrap: anywhere;
+}
+.purpose-editor > h3 { margin: 0 }
+.purpose-editor > .hint { margin-block: .4rem .8rem }
+.purpose-editor > .fold { background: transparent; border: 0; margin-bottom: 0 }
+.purpose-editor > .fold > summary { color: var(--green); padding: .5rem 0 0; font-size: .9rem }
+.purpose-editor > .fold > .fold-body { padding: .5rem 0 0 }
+.purpose-editor .purpose-card { border-color: var(--strong) }
+.purpose-card[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 1rem }
+.purpose-card .fold > summary { padding: .75rem; font-size: .9rem }
+.purpose-card .fold > .fold-body { padding: 0 .75rem .75rem }
+.purpose-heading, .purpose-sources { display: grid; min-inline-size: 0; gap: .35rem }
+.purpose-heading > strong { color: var(--ink); font-size: 1rem; line-height: 1.4 }
+.purpose-heading > small { font-size: .82rem; font-weight: 600 }
+.purpose-pending { color: var(--warn) }
+.purpose-entered { color: var(--green) }
+.purpose-card :is(.field, input, select, textarea) { min-inline-size: 0; max-inline-size: 100% }
+.purpose-card select { text-overflow: ellipsis }
+.purpose-card .purpose-tip {
+  margin-block: -.35rem 1rem;
+  color: var(--dim);
+  font-size: .91rem;
+}
+.purpose-interest {
+  margin-block: .8rem 1rem;
+  padding: .95rem;
+  border-inline-start: .2rem solid var(--green);
+  border-radius: 0 .7rem .7rem 0;
+  background: var(--mint);
+}
+.purpose-interest h4 { margin: 0; color: var(--deep); font-size: 1.05rem }
+@media (max-width: 480px) {
+  .purpose-editor { padding-inline: .55rem }
+  .purpose-editor .fold > summary { padding-inline: .6rem }
+  .purpose-editor > .fold > summary { padding-inline: 0 }
+  .purpose-editor .purpose-card > .fold-body { padding-inline: .6rem }
+  .purpose-interest { padding-inline: .6rem }
+}

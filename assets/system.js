@@ -1,4 +1,6 @@
 import {t} from './i18n.js';
+import {describeAction} from './action-details.js';
+export {validateActionDetails, actionIssues} from './action-details.js';
 export const kindLabels = {
   '': 'Vyberte, ak viete',
   agent: t('system.kind.agent', 'AI agent'),
@@ -24,16 +26,16 @@ export const authorityLabels = {
   automatic: t('authority.automatic', 'Systém koná samostatne'),
   unknown: t('authority.unknown', 'Ešte preverujeme')
 };
-export function systemDescription(system, translate = t) {
+export function systemDescription(system, translate = t, p) {
   if (!system) return '';
   const pending = translate('system.pending','treba preveriť');
   return [system.kind && translate('system.kind.' + system.kind, kindLabels[system.kind]),
-    ...system.actions.map((row,i) => [
+    ...system.actions.map((row,i) => [[
       translate('system.step','Úkon {n}', {n: i+1}),
       row.type ? translate('action.' + row.type, actionLabels[row.type]) : pending,
       row.authority ? translate('authority.' + row.authority, authorityLabels[row.authority]) : pending,
       row.description.trim() || pending
-    ].join(' · '))
+    ].join(' · '), describeAction(p,row,translate)].filter(Boolean).join('\n'))
   ].filter(Boolean).join('\n');
 }
 export function actionGap(system) {

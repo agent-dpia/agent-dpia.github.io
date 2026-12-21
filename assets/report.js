@@ -1,3 +1,4 @@
+import {projectedSheet} from './projections.js';
 import { t, tr, formatDate } from './i18n.js';
 import { catalogName, severity, probability } from './catalog-names.js';
 import {
@@ -206,6 +207,7 @@ export function generateReport(p, s, mode, issues, esc) {
     head('F13', tr('report.F13', 'Dotknuté osoby a údaje'));
     head('F09', tr('report.F09', 'Potreba posúdenia'));
     head('F25', tr('report.F25', 'Právny základ'));
+    if (p.purposes?.some(row=>row.basis === 'f')) head('F26',tr('report.F26','Oprávnené záujmy'));
     head('F27', tr('report.F27', 'Citlivé údaje'));
     head('F41', tr('report.F41', 'Posúdené alternatívy'));
     head('F42', tr('report.F42', 'Primeranosť'));
@@ -319,7 +321,7 @@ export function generateReport(p, s, mode, issues, esc) {
     add('### Odpovede a zdroje');
     for (const item of s.fields) {
       const a = p.fields[item.id];
-      add('**' + item.id + ' — ' + item.title + ' (SYN)** · ' + (complete(p, item.id) ? answerStates[a.status] : 'Na doplnenie') + ' · ' +
+      add('**' + item.id + ' — ' + item.title + ' (SYN)** · ' + (complete(p, item.id) ? answerStates[item.id==='F09' && p.screening ? 'answered' : a.status] : 'Na doplnenie') + ' · ' +
         pin(item.source) + ' · ' + item.dt.join(
           ', '));
       add(questions[item.id][0]);
@@ -334,7 +336,7 @@ export function generateReport(p, s, mode, issues, esc) {
     }
     add('## Karty a prílohy 09');
     for (const w of s.worksheets) {
-      const a = p.worksheets[w.id];
+      const a = projectedSheet(p,w.id);
       add('### ' + w.title);
       add(pin(w.source) + ' · ' + answerStates[a.status]);
       add(links(w.id));

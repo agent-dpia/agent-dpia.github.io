@@ -648,6 +648,13 @@ function editView(ctx, type, index, focus) {
   view.append(...(picker ? [] : [check]), joins(ctx, type, r, update, picker), ...(short ? [details] : []), div('actions', jump('Späť na zoznam', type,
     'link-button primary'), jump('Na overenie',
     'todo'), button('Odstrániť záznam', guarded(async () => {
+    const idsKey = {risks:'riskIds', controls:'controlIds', evidence:'evidenceIds'}[type];
+    const usedBy = p.system?.actions.findIndex(row=>row.details?.[idsKey]?.includes(r.id));
+    if (usedBy >= 0) {
+      ctx.notice('Záznam je priradený k úkonu ' + (usedBy+1) + '. Najprv ho odpojte v sprievodcovi pri opise úkonov AI.');
+      window.scrollTo(0,0);
+      return;
+    }
     if (!await confirmAction('Odstrániť záznam?', 'Záznam aj jeho prepojenia sa odstránia. Samostatné podklady zostanú.',
         'Odstrániť')) return;
     p[type].splice(index, 1);
@@ -693,6 +700,8 @@ function gateLinks(p, issues, gate) {
   }
   for (const x of issues) {
     const [group, id, key] = x.path.split('.');
+    if ((group==='actions' && ['G03','G06'].includes(gate)) || (group==='screening' && gate==='G05') ||
+        (group==='purposes' && gate==='G01')) add(x.route,x.message,group+'/'+id);
     if (group === 'fields' && relevant.has(id)) add(x.route, nameOf(id));
     if (gate === 'G03' && (group === 'controls' || group === 'evidence' || key === 'protection')) {
       add(x.route, x.message, group + '/' + id);

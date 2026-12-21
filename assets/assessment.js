@@ -89,6 +89,7 @@ export const openFacts = () => ({
   flows: []
 });
 export function factsText(p, id) {
+  if (id === 'F09' && p.screening) return '';
   const d = p.guide?.facts;
   if (!d) return '';
   if (id === 'F25' && (d.law || d.link)) return [d.law && 'Právny predpis a ustanovenie · ' + d.law,
@@ -98,18 +99,17 @@ export function factsText(p, id) {
     Object.keys(flowKeys).map((key, j) => ['Zdroj', 'Údaje', 'Účel', 'Systém', 'Príjemca', 'Krajina', 'Uchovanie a výmaz'][j] + ' – ' +
       (row[key].trim() || 'na overenie')).join(' / ')).join('\n\n');
   const state = id === 'F09' ? d.need : id === 'F27' ? d.sensitive : '';
+  if (id==='F09' && state==='reviewed') return 'Skorší záznam uvádza preverenie potreby DPIA. Porovnajte ho s odbornou kartou.';
   return state === 'open' ? 'Ešte preverujeme.' : state === 'reviewed' ? 'Posúdené podľa priloženého odôvodnenia.' : '';
 }
 export function factsGap(p, id) {
+  if (id === 'F09' && p.screening) return '';
   const d = p.guide?.facts;
   if (id === 'F25' && p.fields.F25.choices.includes('F25-03') && (!d?.law.trim() || !d?.link.trim()))
     return 'Doplňte konkrétny predpis, ustanovenie a súvislosť s účelom.';
   if (id === 'F20' && d?.flows.some(row => Object.values(row).some(v => !v.trim())))
     return 'Chýbajúce údaje doplňte alebo pokračujte s úlohou na overenie. Krok zostane otvorený.';
-  if (id === 'F09' || id === 'F27') {
-    const state = id === 'F09' ? d?.need : d?.sensitive;
-    if (state !== 'reviewed') return id === 'F09' ? 'Potvrďte, či ste už preverili potrebu DPIA.' :
-      'Potvrďte, či ste už preverili citlivé údaje a podmienky ich použitia.';
-  }
+  if (id === 'F27' && d?.sensitive !== 'reviewed')
+    return 'Potvrďte, či ste už preverili citlivé údaje a podmienky ich použitia.';
   return '';
 }
