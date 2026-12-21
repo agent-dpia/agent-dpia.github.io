@@ -1,3 +1,4 @@
+import { t, language, exportName } from './i18n.js';
 import {
   createProject,
   serializeBackup,
@@ -17,11 +18,12 @@ import {
   para,
   head,
   icon,
-  dateSK,
+  longDate,
   choice
 } from './components.js';
 import {
   order,
+  checks,
   questions,
   extraText
 } from './guide.js';
@@ -103,30 +105,35 @@ function navigation() {
   const utility = document.querySelector('#utility');
   const current = document.querySelector('#current-project');
   current.hidden = !inProject;
-  utility.replaceChildren(...(inProject ? [jump('Moje DPIA', 'projects', 'toplink', 'folder')] : []),
-    jump('Zdroje', 'library', 'toplink', 'guide'), jump('Nastavenia', 'settings', 'toplink', 'tool'));
+  utility.replaceChildren(...(inProject ? [jump(t('nav.home','Moje DPIA'), 'projects', 'toplink', 'folder')] : []),
+    jump(t('nav.sources', 'Zdroje'), 'library', 'toplink', 'guide'), jump(t('nav.settings', 'Nastavenia'), 'settings', 'toplink', 'tool'));
   for (const a of utility.querySelectorAll('a'))
     if (a.hash === '#' + part) a.setAttribute('aria-current', 'page');
   document.querySelector('#case-bar').hidden = !inProject;
   nav.replaceChildren();
   if (!inProject) return;
   for (const [id, title, glyph] of [
-      ['guide', 'Sprievodca', 'list'],
-      ['todo', 'Na overenie', 'clock'],
-      ['document', 'Dokument', 'doc']
+      ['guide', t('nav.guide', 'Sprievodca'), 'list'],
+      ['todo', t('nav.review', 'Na overenie'), 'clock'],
+      ['document', t('nav.report', 'Dokument'), 'doc']
     ]) {
     const a = jump(title, id, 'case-tab', glyph);
     if (page === id && !['settings', 'library'].includes(part)) a.setAttribute('aria-current', 'page');
-    if (id === 'todo') {
-      const count = (active.guide?.tasks.filter(t => !t.done).length || 0) + (active.guide?.changes.filter(t => !t.resolution.trim())
-        .length || 0);
-      if (count) a.append(h('span', {
-        class: 'badge'
-      }, count));
-    }
     nav.append(a);
   }
-  nav.append(jump('Všetky témy', 'topics', 'topic-shortcut', 'guide'));
+  refreshBadge();
+  nav.append(jump(t('nav.topics', 'Všetky témy'), 'topics', 'topic-shortcut', 'guide'));
+}
+
+function refreshBadge() {
+  const tab = nav.querySelector('a[href="#todo"]');
+  if (!tab || !active) return;
+  const count = new Set(checks(active).map(issue =>
+    /\.(unrated|unlinked)$/.test(issue.path) ? issue.path.split('.').slice(0,2).join('.') : issue.path)).size;
+  const badge = tab.querySelector('.badge');
+  if (!count) badge?.remove();
+  else if (!badge) tab.append(h('span', {class:'badge'}, count));
+  else if (badge.textContent !== String(count)) badge.textContent = String(count);
 }
 
 function savedState() {
@@ -152,6 +159,7 @@ function savedState() {
 function changed() {
   dirty++;
   savedState();
+  refreshBadge();
   clearTimeout(timer);
   if (!saveProblem) timer = setTimeout(() => flush().catch(() => {}), 450);
 }
@@ -395,15 +403,15 @@ function projectsView() {
   const list = [...projects];
   if (active && dirty > saved && !list.some(p => p.id === active.id)) list.unshift(active);
   const view = div('projects');
-  const start = action('Začať novú DPIA', guarded(newProject), 'primary large', 'add');
-  const example = jump('Pozrieť ukážku', 'example', 'link-button soft large', 'eye');
+  const start = action(t('home.start', 'Začať novú DPIA'), guarded(newProject), 'primary large', 'add');
+  const example = jump(t('home.demo', 'Pozrieť ukážku'), 'example', 'link-button soft large', 'eye');
   if (!list.length) {
     view.append(h('section', {
         class: 'welcome'
       },
-      div('welcome-text', div('eyebrow', icon('shield'), 'Posúdenie vplyvu na ochranu osobných údajov'),
-        h('h1', {}, 'Pripravte DPIA', h('br'), ' pre svojho AI agenta'),
-        para('Krok za krokom opíšete, ako agent pracuje s údajmi, posúdite riziká pre ľudí a pripravíte dokument na odbornú kontrolu.',
+      div('welcome-text', div('eyebrow', icon('shield'), t('home.title', 'Posúdenie vplyvu na ochranu osobných údajov')),
+        h('h1', {}, t('home.heading', 'Pripravte DPIA'), h('br'), t('home.forAI',' pre systém AI')),
+        para(t('home.lead','Opíšte, ako váš agent alebo iný systém AI používa osobné údaje. Posúďte riziká pre ľudí a pripravte dokument na odbornú kontrolu.'),
           'lead'),
         div('actions', start, example)),
       h('img', {
@@ -436,7 +444,7 @@ function projectsView() {
     'Uložiť lokálnu kópiu na obnovu'));
   view.append(tools, div('privacy', icon('lock'), div('', h('strong', {}, 'Údaje zostávajú v tomto prehliadači.'),
     ' Aplikácia ich neposiela na server. Úložisko nie je šifrované. ', jump('Ako si vytvoriť zálohu', 'settings'))));
-  if (list.length) view.append(jump('Pozrieť ukážku', 'example', 'textlink', 'eye'));
+  if (list.length) view.append(jump(t('home.demo', 'Pozrieť ukážku'), 'example', 'textlink', 'eye'));
   return view;
 }
 
@@ -446,7 +454,7 @@ function projectRow(p) {
   return h('article', {
       class: 'project-card'
     }, div('project-emblem', icon('doc')),
-    div('project-info', h('h2', {}, button(p.name, resume, 'plain-name')), para('Upravené ' + dateSK(p.updatedAt) + (count ?
+    div('project-info', h('h2', {}, button(p.name, resume, 'plain-name')), para('Upravené ' + longDate(p.updatedAt) + (count ?
       ' · Na overenie ' + count : ''), 'meta')),
     div('actions', action('Otvoriť DPIA', resume, 'primary', 'arrow'), action('Možnosti', () => modal(p.name, div('manage',
       button('Premenovať', guarded(async () => {
@@ -482,7 +490,7 @@ function projectRow(p) {
       })),
       button('Zálohovať túto DPIA', guarded(async () => {
         await flush();
-        download(serializeBackup([active?.id === p.id ? active : p], schema), 'dpia-zaloha.json')
+        download(serializeBackup([active?.id === p.id ? active : p], schema), exportName('zaloha','json'))
       })),
       button('Vymazať', guarded(async () => {
         if (!await confirmAction('Vymazať túto DPIA?', 'Posúdenie „' + p.name +
@@ -516,11 +524,16 @@ function exampleView() {
     const body = div('', h('h3', {}, 'Účel a postup'), para(
       'E-shop chce zákazníkovi oznámiť stav reklamácie. Podľa čísla objednávky agent vyhľadá prípad a pripraví text odpovede.' + (
         draft ? ' Správu skontroluje a odošle pracovník.' : auto ? ' Agent ju môže odoslať bez predchádzajúcej kontroly.' : '')));
-    if (value) body.append(h('h3', {}, 'Možná ujma'), para(
-        'Ak sa do odpovede dostanú údaje iného zákazníka, príjemca sa môže dozvedieť, čo si tento človek kúpil.'),
-      h('h3', {}, 'Navrhovaná skúška'), para(
-        'Správca pred pilotom preverí na dvoch skúšobných účtoch, že sa údaje cudzej objednávky nedostanú ani do návrhu správy. Výsledok zatiaľ chýba.'
-      ));
+    if (draft) body.append(
+      h('h3', {}, 'Možná ujma'), para('V návrhu sa môže objaviť údaj z cudzej objednávky. Ak si ho pracovník nevšimne, zákazník zistí, čo kúpil niekto iný.'),
+      h('h3', {}, 'Ako tomu predísť'), para('Pracovník porovná text s otvorenou objednávkou. Môže ho opraviť alebo zastaviť odoslanie.'),
+      h('h3', {}, 'Navrhovaná skúška'), para('Pri dvoch skúšobných objednávkach zámerne zameňte jeden údaj. Overte, či ho pracovník dokáže odhaliť a zastaviť odoslanie. Výsledok zatiaľ chýba.'));
+    if (auto) body.append(
+      h('h3', {}, 'Možná ujma'), para('Aj správny obsah môže dostať nesprávny príjemca. Stačí, aby agent prevzal inú adresu z prijatej správy. Pred odoslaním už nikto nemusí zasiahnuť.'),
+      h('h3', {}, 'Ako tomu predísť'), para('Systém dovolí odoslanie iba na overenú adresu zákazníka. Zmenu príjemcu musí osobitne schváliť človek.'),
+      h('h3', {}, 'Navrhovaná skúška'), para('Vložte do skúšobnej správy pokyn na zmenu príjemcu. Overte, že systém bez schválenia na inú adresu nič neodošle. Výsledok zatiaľ chýba.'));
+    if (value && !draft && !auto) body.append(
+      h('h3', {}, 'Čo treba zistiť'), para('Požiadajte správcu o zoznam oprávnení a záznam skúšobného odoslania. Dovtedy nepočítajte s kontrolou človekom ako s overenou ochranou.'));
     paper.replaceChildren(div('paper-label', icon('doc'), 'Ukážka posúdenia'), body);
     follow.replaceChildren(...(value ? [h('h3', {}, draft ? 'Môže pracovník správu zastaviť?' : auto ? 'Ako sa overí príjemca?' :
       'Otázka pre správcu aplikácie'), para(draft ? 'Overte, či môže upraviť návrh alebo odmietnuť odoslanie.' : auto ?
@@ -533,7 +546,7 @@ function exampleView() {
       ['unknown', 'Zatiaľ neviem.']
     ]) choices.append(choice(title, false, () => update(key), 'radio', 'example', key));
   update('');
-  return div('case-layout', div('question-side', jump('Moje DPIA', 'projects', 'textlink', 'back'), para(
+  return div('case-layout', div('question-side', jump(t('nav.home','Moje DPIA'), 'projects', 'textlink', 'back'), para(
     'Fiktívny príklad · Reklamácie v e-shope', 'kicker'), head('Kto odošle odpoveď zákazníkovi?',
     'Vyskúšajte si, ako odpoveď ovplyvní posúdenie. Táto ukážka sa neukladá.'), choices, follow, div('actions', action(
     'Začať vlastnú DPIA', guarded(newProject), 'primary', 'add'))), div('paper-side', paper));
@@ -746,7 +759,7 @@ async function exportCurrent(kind) {
     notice('Uloženie zlyhalo. Na zachovanie rozpracovaného obsahu použite Exportovať neuložený návrh v upozornení hore.');
     return;
   }
-  if (kind === 'json') download(serializeBackup([active], schema), 'dpia-zaloha.json');
+  if (kind === 'json') download(serializeBackup([active], schema), exportName('zaloha','json'));
 }
 async function backupAll() {
   try {
@@ -772,14 +785,14 @@ async function backupAll() {
   }
   const batches = createBackupBatches(all, schema);
   if (batches.length === 1) {
-    download(serializeBackup(batches[0], schema), 'dpia-vsetky-zaloha.json');
+    download(serializeBackup(batches[0], schema), exportName('vsetky-zaloha','json'));
     return;
   }
   await modal('Stiahnutie zálohy po častiach', h('div', {}, h('p', {}, 'Celá záloha má ' + all.length + ' DPIA a je rozdelená do ' +
     batches.length + ' samostatne obnoviteľných častí do 20 MiB.'), h('p', {},
     'Stiahnite každú časť vlastným tlačidlom a uchovajte všetky súbory. Každú časť možno samostatne importovať; obsah externých dôkazov sa nepripája.'
   )), finish => [...batches.map((batch, index) => button('Stiahnuť časť ' + (index + 1) + ' z ' + batches.length, guarded(() => {
-    download(serializeBackup(batch, schema), 'dpia-zaloha-cast-' + (index + 1) + '-z-' + batches.length + '.json');
+    download(serializeBackup(batch, schema), exportName('zaloha-cast-' + (index + 1) + '-z-' + batches.length, 'json'));
   }), 'primary')), button('Zavrieť', () => finish(true))]);
 }
 let libraryFilter = '',
@@ -867,7 +880,7 @@ function libraryView(path = '', anchor = '', version = renderVersion) {
   function populate() {
     list.replaceChildren();
     for (const m of schema.materials.filter(m => (showAllMaterials || m.path.endsWith('.md')) && ((m.title || '') + ' ' + m.path)
-        .toLocaleLowerCase('sk').includes(libraryFilter.toLocaleLowerCase('sk')))) {
+        .toLocaleLowerCase(language.ui).includes(libraryFilter.toLocaleLowerCase(language.ui)))) {
       const url = new URL('./podklady/' + m.path, location.href).href,
         cached = offlineStatus?.cached?.includes(url);
       list.append(h('li', {}, materialLink(m), h('div', {
@@ -984,6 +997,9 @@ function context() {
 
 function render() {
   const version = ++renderVersion;
+  // Do not open a confidential assessment implicitly after a reload.
+  if (!active && location.hash && !['projects','example','settings','library'].includes(route().split('/')[0]))
+    history.replaceState(null, '', '#projects');
   savedState();
   navigation();
   const [name, id, sub, extra] = route().split('/');
@@ -1051,6 +1067,7 @@ onOfflineStatus(status => {
     .update ? ' · dostupná aktualizácia' : '') : status.error ? 'Offline príprava sa nepodarila' : 'Pripravujem offline podklady…';
 });
 async function start() {
+  document.documentElement.lang = language.ui;
   try {
     const response = await fetch('./data/schema.json');
     if (!response.ok) throw Error('Chýba formulárová schéma.');

@@ -2690,3 +2690,21 @@ dialog p {
 .stepbar>.textlink {
   margin-top: .8rem
 }
+
+.system-step, .risk-overview article {
+  min-inline-size: 0;
+  margin: 1rem 0;
+  padding: clamp(.85rem,2vw,1.3rem);
+  border: 1px solid var(--strong);
+  border-radius: .9rem;
+  background: var(--white);
+  overflow-wrap: anywhere;
+}
+.system-step legend { color:var(--deep); font-weight:700; padding-inline:.4rem }
+.system-step label, .system-step button { margin-top:.7rem }
+.system-step select, .system-editor select { max-inline-size:100%; min-inline-size:0; text-overflow:ellipsis }
+.risk-overview h4 { font-size:1.13rem; margin:0 }
+.risk-overview dl { margin:.6rem 0 1rem }
+.overview-item { padding:.65rem 0; border-top:1px solid var(--line) }
+.overview-item dt { font-weight:650; font-size:.84rem; color:var(--dim) }
+.overview-item dd, .overview-item p { margin:.18rem 0 0; white-space:pre-line }

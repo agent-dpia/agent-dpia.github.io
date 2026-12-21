@@ -105,7 +105,7 @@ export function factsGap(p, id) {
   if (id === 'F25' && p.fields.F25.choices.includes('F25-03') && (!d?.law.trim() || !d?.link.trim()))
     return 'Doplňte konkrétny predpis, ustanovenie a súvislosť s účelom.';
   if (id === 'F20' && d?.flows.some(row => Object.values(row).some(v => !v.trim())))
-    return 'Pri každom kroku doplňte chýbajúce údaje alebo ich nechajte na overenie.';
+    return 'Chýbajúce údaje doplňte alebo pokračujte s úlohou na overenie. Krok zostane otvorený.';
   if (id === 'F09' || id === 'F27') {
     const state = id === 'F09' ? d?.need : d?.sensitive;
     if (state !== 'reviewed') return id === 'F09' ? 'Potvrďte, či ste už preverili potrebu DPIA.' :

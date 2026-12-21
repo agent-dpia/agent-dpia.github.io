@@ -1,0 +1,70 @@
+/* Risk review uses paired stages only where both columns comfortably fit. */
+.catalog-count {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.5rem;
+  margin:1rem 0;
+  color:var(--ink);
+  overflow-wrap:anywhere;
+}
+.catalog-count strong { width:100%; }
+.catalog-count span {
+  border-radius:1rem;
+  padding:.25rem .7rem;
+  background:var(--white);
+  border:1px solid var(--strong);
+  font-size:.875rem;
+}
+.rating-pair {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));
+  gap:.875rem;
+  margin:1.25rem 0;
+}
+.rating-stage {
+  background:var(--soft);
+  border:1px solid var(--line);
+  padding:clamp(.65rem,2vw,1.125rem);
+  border-radius:.875rem;
+  min-width:0;
+}
+.risk-estimates h2, .rating-stage h3 { margin-top:0; }
+.risk-estimates h3 {font-size:1.08rem;}
+.rating-stage .field, .rating-stage .estimate {
+  overflow-wrap:anywhere;
+  min-width:0;
+  margin-block:.875rem;
+}
+.rating-stage .estimate {
+  color:var(--deep);
+  background:var(--mint);
+  padding:.75rem;
+  border-radius:.625rem;
+}
+.rating-stage .needs-review {
+  color:var(--warn);
+  background:var(--amber);
+}
+.rating-stage .estimate p {
+  margin:0;
+  font-size:.9rem;
+  line-height:1.45;
+  color:inherit;
+}
+.rating-stage .estimate button {margin-top:.5rem;}
+.rating-stage .scale-value {font-weight:650;}
+.rating-stage .estimate :not([hidden]) ~ .scale-message {margin-top:.5rem;}
+.gate-gaps a {overflow-wrap:anywhere;}
+.gate-gaps .hint {margin-bottom:0;}
+@media (max-width:520px) {
+  .risk-estimates select {padding-inline:.4rem;}
+  .risk-estimates.sheet {padding-inline:.8rem;}
+}
+.rating-stage .scale-help {
+  font-size:.875rem;
+  color:var(--dim);
+  margin-block:-.3rem .6rem;
+  overflow-wrap:anywhere;
+}
+.scale-help:empty {display:none;}
+.risk-picker .picklist {max-block-size:18rem;overflow:auto;padding:.35rem;}

@@ -1,3 +1,4 @@
+import { formatDate } from './i18n.js';
 import {
   h,
   button,
@@ -89,7 +90,7 @@ export function choice(title, checked, fn, type = 'checkbox', name = '', value =
     class: 'pick'
   }, input, h('span', {}, title));
 }
-export const dateSK = value => new Date(value).toLocaleDateString('sk-SK', {
+export const longDate = value => formatDate(value,'ui', {
   day: 'numeric',
   month: 'long',
   year: 'numeric'

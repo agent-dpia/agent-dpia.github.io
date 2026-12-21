@@ -1,4 +1,7 @@
+import { createDeployment, assessmentRegistry, systemKinds, actionTypes, authorities, actionLimit } from './project.js';
+import { catalogName } from './catalog-names.js';
 import {
+  referenceLevel,
   flowKeys,
   openFacts
 } from './assessment.js';
@@ -101,14 +104,14 @@ export class SchemaMismatchError extends Error {
 }
 export function createProject(schema, name) {
   if (typeof name !== 'string' || !name.trim() || name.length > 200) throw Error('Zadajte názov DPIA (najviac 200 znakov).');
-  const now = new Date().toISOString();
+  const shared = createDeployment(name);
+  const project = modulesFor(schema).create(shared, ['dpia']);
+  return flattenDpia(project.shared, project.assessments.dpia);
+}
+
+function blankDpia(schema) {
   return {
-    id: uid(),
     binding: sourceBinding(schema),
-    name: name.trim(),
-    createdAt: now,
-    updatedAt: now,
-    revision: 0,
     fields: Object.fromEntries(schema.fields.map(f => [f.id, answer()])),
     worksheets: Object.fromEntries(schema.worksheets.map(w => [w.id, {
       status: '',
@@ -154,7 +157,7 @@ export function createEvidence() {
 function backupEnvelope(projects) {
   return JSON.stringify({
     format: 'agentdpia-app',
-    version: projects.some(p => p.guide?.facts || p.guide?.firstPass) ? 4 : 3,
+    version: projects.some(p => p.system) ? 5 : projects.some(p => p.guide?.facts || p.guide?.firstPass) ? 4 : 3,
     methodology: '0.4',
     exportedAt: new Date().toISOString(),
     projects
@@ -346,8 +349,20 @@ export function validateProject(p, schema, path = 'projekt') {
   if (!p.binding || !bindingMatches(p.binding, expectedBinding)) throw new SchemaMismatchError();
   keys(p.binding, ['schemaVersion', 'sourceId', 'semanticSnapshot'], path + '.binding');
   keys(p, ['id', 'binding', 'name', 'createdAt', 'updatedAt', 'revision', 'fields', 'worksheets', 'dispositions', 'risks', 'controls',
-    'evidence', 'gates', 'decision', ...(Object.hasOwn(p, 'guide') ? ['guide'] : [])
+    'evidence', 'gates', 'decision', ...(Object.hasOwn(p, 'system') ? ['system'] : []), ...(Object.hasOwn(p, 'guide') ? ['guide'] : [])
   ], path);
+  if (Object.hasOwn(p, 'system')) {
+    const key = path + '.system';
+    const {system} = p;
+    keys(system, ['kind', 'actions'], key);
+    if (!['', ...systemKinds].includes(system.kind)) invalid(key);
+    list(system.actions, key, actionLimit);
+    for (const row of system.actions) {
+      keys(row, ['type', 'authority', 'description'], key);
+      if (!['', ...actionTypes].includes(row.type) || !['', ...authorities].includes(row.authority)) invalid(key);
+      str(row.description, key);
+    }
+  }
   identity(p.id, `${path}.id`);
   str(p.name, `${path}.name`, 200);
   if (!p.name.trim()) invalid(path + '.name', 'prázdny názov');
@@ -436,13 +451,14 @@ export function validateBackup(text, schema) {
     invalid('JSON', 'súbor nie je platný JSON');
   }
   keys(b, ['format', 'version', 'methodology', 'exportedAt', 'projects'], 'záloha');
-  if (!((b.format === 'agentdpia-app' && [3, 4].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
+  if (!((b.format === 'agentdpia-app' && [3, 4, 5].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
     .methodology !== '0.4')
     invalid('verzia', 'nepodporovaný formát/verzia');
   timestamp(b.exportedAt, 'exportedAt');
   list(b.projects, 'projects', LIMITS.projects);
   if (!b.projects.length) invalid('projects', 'prázdny import');
-  if (b.version !== 4 && b.projects.some(p => p?.guide?.facts || p?.guide?.firstPass)) invalid('verzia');
+  if (b.version < 5 && b.projects.some(p => p?.system)) invalid('verzia');
+  if (b.version < 4 && b.projects.some(p => p?.guide?.facts || p?.guide?.firstPass)) invalid('verzia');
   if (b.version === 2 && b.projects.some(p => p && Object.hasOwn(p, 'guide'))) invalid('verzia');
   unique(b.projects.map(p => p.id), 'projects');
   b.projects.forEach((p, i) => validateProject(p, schema, 'projects.' + i));
@@ -487,7 +503,7 @@ export function checkProject(p, schema) {
     if (a.status !== 'answered') add(`worksheets.${w.id}.status`, `${w.title}: uplatniteľnosť a obsah nie sú uzavreté.`, route);
     for (const prompt of w.prompts)
       if (!filled(a.prompts[prompt.id])) add(`worksheets.${w.id}.prompts.${prompt.id}`,
-        `${w.title}: prázdny bod „${prompt.label.slice(0, 100)}“.`, route);
+        `${w.title}: prázdny bod „${prompt.label}“.`, route);
     for (const t of w.tables) {
       if (!a.tables[t.id].length) add(`worksheets.${w.id}.tables.${t.id}`, `${w.title}: prázdna opakovateľná tabuľka (${t.label}).`, route);
       for (const r of a.tables[t.id])
@@ -498,9 +514,9 @@ export function checkProject(p, schema) {
   for (const r of schema.risks) {
     const d = p.dispositions[r.id];
     if (!d.status || d.status === 'uncertain' || !filled(d.reason)) add(`dispositions.${r.id}`,
-      `${r.id}: neposúdená relevantnosť alebo chýba dôvod.`, 'risks');
+      `${catalogName(r.id)} · treba posúdiť, či sa vás situácia týka, a uviesť dôvod.`, 'risks');
     if (d.status === 'yes' && !p.risks.some(x => x.sourceId === r.id)) add(`dispositions.${r.id}.local`,
-      `${r.id}: relevantnosť nemá miestny scenár.`, 'risks');
+      `${catalogName(r.id)} · pridajte konkrétne riziko.`, 'risks');
   }
   for (const r of p.risks)
     for (const k of ['title', 'type', 'scope', 'cause', 'harm', 'method', 'horizon', 'baseline', 'initialControls', 'inherentSeverity',
@@ -508,13 +524,13 @@ export function checkProject(p, schema) {
         'residualBasis', 'residualReason', 'evidence', 'owner', 'legalHigh', 'legalHighReason', 'review'
       ])
       if (!filled(r[k]) && !(k === 'evidence' && linked(p, r.id).some(x => x.classes))) add(`risks.${r.id}.${k}`,
-        `${r.code || r.title || 'Miestny scenár'}: chýba ${riskFields[k].toLowerCase()}.`, 'risks');
+        `${r.title || catalogName(r.sourceId) || r.code || 'Riziko'} · doplňte „${riskFields[k]}“.`, 'risks');
   for (const c of p.controls) {
     for (const k of ['title', 'reason', 'scope', 'critical', 'state', 'owner', 'verifier', 'criterion', 'method', 'cases', 'positive',
         'negative', 'configuration', 'testData', 'date', 'results', 'limits', 'validation', 'evidence'
       ])
       if (!filled(c[k]) && !(k === 'evidence' && linked(p, c.id).some(x => x.classes))) add(`controls.${c.id}.${k}`,
-        `${c.code || c.sourceId || 'Opatrenie'}: chýba ${controlFields[k].toLowerCase()}.`, 'controls');
+        `${c.title || catalogName(c.sourceId) || c.code || 'Opatrenie'} · doplňte „${controlFields[k]}“.`, 'controls');
     if (c.critical === 'yes' && c.validation !== 'pass') add(`controls.${c.id}.critical`,
       `${c.code || c.sourceId}: kritická skúška nemá doložený úspešný výsledok.`, 'controls');
   }
@@ -522,19 +538,19 @@ export function checkProject(p, schema) {
     for (const k of ['code', 'content', 'location', 'version', 'scope', 'configuration', 'owner', 'verifier', 'date', 'validUntil',
         'status', 'limits', 'refs'
       ])
-      if (!filled(e[k])) add(`evidence.${e.id}.${k}`, `${e.code || 'EVID'}: chýba ${evidenceFields[k].toLowerCase()}.`, 'evidence');
+      if (!filled(e[k])) add(`evidence.${e.id}.${k}`, `${e.code || 'EVID'} · doplňte „${evidenceFields[k]}“.`, 'evidence');
     if (e.status === 'na' && !filled(e.reason)) add(`evidence.${e.id}.reason`, `${e.code || 'EVID'}: N/A nemá dôvod.`, 'evidence');
   }
   for (const g of schema.gates) {
     const a = p.gates[g.id];
     for (const k of Object.keys(gateFields))
       if (!filled(a[k]) && !(k === 'evidence' && linked(p, g.id).some(x => x.classes))) add(`gates.${g.id}.${k}`,
-        `${g.id}: chýba ${gateFields[k].toLowerCase()}.`, 'gates');
+        `${g.id} · doplňte „${gateFields[k]}“.`, 'gates');
     if (a.result === 'blocked' || a.result === 'unproven' || a.applicability === 'uncertain') add(`gates.${g.id}.open`,
       `${g.id}: prekážka, nepreukázané alebo neistá uplatniteľnosť.`, 'gates');
   }
   for (const k of Object.keys(decisionFields))
-    if (!filled(p.decision[k])) add(`decision.${k}`, `Rozhodnutie: chýba ${decisionFields[k].toLowerCase()}.`, 'gates');
+    if (!filled(p.decision[k])) add(`decision.${k}`, `Rozhodnutie · doplňte „${decisionFields[k]}“.`, 'gates');
   const evidCodes = new Set(p.evidence.map(e => e.code.trim()).filter(Boolean));
   for (const [type, rows] of [
       ['risks', p.risks],
@@ -560,12 +576,35 @@ export function checkProject(p, schema) {
   issues.push(...flags);
   return issues;
 }
-export function reviewProject(p, schema) {
+// The local DPIA file is flat. Shared data is projected without duplicating
+// decisions or storing a dependency on another assessment in the same project.
+export function asCase(p) {
+  const {id, name, createdAt, updatedAt, revision, system, ...dpia} = p;
+  const shared = {id, name, createdAt, updatedAt, revision};
+  if (system) shared.system = system;
+  return {shared, assessments: {dpia}};
+}
+const flattenDpia = (shared, dpia) => ({...dpia, ...shared});
+export function dpiaModule(schema) {
   return {
-    issues: checkProject(p, schema),
-    authorizesStart: false,
-    certifiesCompliance: false
+    id: 'dpia',
+    scale: referenceLevel,
+    create: () => blankDpia(schema),
+    review: (shared, answers) => ({
+      issues: checkProject(flattenDpia(shared, answers), schema),
+      authorizesStart: false,
+      certifiesCompliance: false
+    }),
+    report(shared, answers, mode = 'all') {
+      const p = flattenDpia(shared, answers);
+      validateProject(p, schema);
+      return generateReport(p, schema, mode, checkProject(p, schema), escapeMarkdown);
+    }
   };
+}
+const modulesFor = schema => assessmentRegistry([dpiaModule(schema)]);
+export function reviewProject(p, schema) {
+  return modulesFor(schema).review(asCase(p), 'dpia');
 }
 // Escaping prevents Markdown syntax in personal text from becoming links/images/HTML.
 export const escapeMarkdown = s => String(s).replace(/[&<>]/g, c => ({
@@ -574,6 +613,5 @@ export const escapeMarkdown = s => String(s).replace(/[&<>]/g, c => ({
   '>': '&gt;'
 })[c]).replace(/([\\`*_{}\[\]()#+!|>~])/g, '\\$1');
 export function exportMarkdown(p, schema, mode = 'all') {
-  validateProject(p, schema);
-  return generateReport(p, schema, mode, checkProject(p, schema), escapeMarkdown);
+  return modulesFor(schema).report(asCase(p), 'dpia', mode);
 }

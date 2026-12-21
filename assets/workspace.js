@@ -1,3 +1,8 @@
+import { t, exportName, lower, language } from './i18n.js';
+import { significantAutomation } from './project.js';
+import { catalogName } from './catalog-names.js';
+import { riskOverview } from './risk-overview.js';
+import { systemEditor } from './system-editor.js';
 import {
   h,
   button,
@@ -19,7 +24,7 @@ import {
   callout,
   choice,
   icon,
-  dateSK
+  longDate
 } from './components.js';
 import {
   topics,
@@ -101,7 +106,7 @@ export function topicIndex({
     shown);
 
   function fill() {
-    const q = search.value.trim().toLocaleLowerCase('sk');
+    const q = lower(search.value.trim());
     box.replaceChildren();
     const entries = expert ? s.nodes.filter(n => n.fields.length).map(n => ({
       ids: n.fields,
@@ -109,8 +114,8 @@ export function topicIndex({
       node: n.id
     })) : topics;
     entries.forEach((topic, i) => {
-      const ids = topic.ids.filter(id => !q || [id, topic.name, nameOf(id), questions[id]?.[1], s.fields.find(f => f.id === id)?.title]
-        .join(' ').toLocaleLowerCase('sk').includes(q));
+      const ids = topic.ids.filter(id => !q || lower([id, topic.name, nameOf(id), questions[id]?.[1],
+        s.fields.find(f => f.id === id)?.title].join(' ')).includes(q));
       if (!ids.length) return;
       const answered = ids.filter(id => questions[id] && complete(p, id)).length;
       const entries = ids.map(id => {
@@ -130,7 +135,7 @@ export function topicIndex({
       details.open = !!q || where === topic;
       box.append(details);
     });
-    const sheets = s.worksheets.filter(w => (w.title + ' ' + w.id).toLocaleLowerCase('sk').includes(q));
+    const sheets = s.worksheets.filter(w => lower(w.title + ' ' + w.id).includes(q));
     if (sheets.length) {
       const details = fold('Doplňujúce karty a protokoly', sheets.map(w => jump(expert ? w.title : cleanTitle(w.title), 'worksheets/' + w
         .id, 'index-link', 'file')));
@@ -145,7 +150,7 @@ export function topicIndex({
 }
 const dependencyNotes = {
   F14: 'Zmenil sa účel. Preverte použitý právny základ, rozsah údajov, alternatívy, riziká a rozhodnutie.',
-  F19: 'Zmenil sa postup agenta. Preverte oprávnenia, kontrolu príjemcu, riziká, skúšky a rozhodnutie.',
+  F19: t('flow.changedActions', 'Zmenil sa postup systému. Preverte povolené úkony, dohľad človeka, riziká, skúšky a rozhodnutie.'),
   F22: 'Zmenili sa oprávnenia. Preverte tok údajov, možnú ujmu, skúšky a rozhodnutie.',
   F23: 'Zmenilo sa uchovávanie údajov. Preverte lehoty, výkon práv, oddelenie pamäte a skúšky.',
   F02: 'Zmenili sa dodávatelia. Preverte roly, zmluvy a cezhraničný prístup.',
@@ -188,7 +193,7 @@ function guidePurpose(ctx, refresh) {
   } = ctx, g = p.guide;
   const area = div('purpose');
   const prompts = [
-    ['result', 'Akú úlohu má agent splniť?', 'napr. navrhnúť odpoveď', ['pripraviť návrh odpovede na reklamáciu',
+    ['result', t('flow.purpose', 'Akú úlohu má systém splniť?'), 'napr. navrhnúť odpoveď', ['pripraviť návrh odpovede na reklamáciu',
       'vyhľadať informácie v interných dokumentoch', 'rozdeliť prijaté požiadavky podľa témy'
     ]],
     ['people', 'Pre koho je výsledok určený?', 'napr. pracovníkov podpory', ['pracovníkov podpory', 'zákazníkov e-shopu',
@@ -300,23 +305,42 @@ function upsertTask(p, id, question) {
   }
   return t;
 }
-export async function makeTask(ctx, id = '', question = '', role = '') {
+function missingFlowQuestions(p) {
+  const rows = p.guide?.facts?.flows || [];
+  return rows.flatMap((row, i) => {
+    const questions = Object.entries(flowKeys).filter(([key]) => !row[key].trim()).map(([, label]) => label);
+    return questions.length ? [t('flow.stepMissing', 'Krok {step} · {questions}', {
+      step: i + 1,
+      questions: questions.join(' ')
+    })] : [];
+  }).join('\n');
+}
+
+export async function makeTask(ctx, id = '', question = '', role = '', destination = '') {
   const {
     p,
     changed,
     render
   } = ctx;
+  const gaps = id === 'F20' ? missingFlowQuestions(p) : '';
+  let prompt = gaps ? t('flow.requestMissing', 'Prosím, doplňte informácie o týchto krokoch spracúvania.') + '\n' + gaps : '';
+  if (prompt.length > LIMITS.text) prompt = t('flow.manyMissing',
+    'Ktoré údaje chýbajú pri jednotlivých krokoch spracúvania? Doplňte prosím všetky otvorené položky.');
   const obj = {
-    question: question || nameOf(id),
+    question: prompt || question || nameOf(id),
     owner: role,
     due: ''
   };
   if (!id && !question) obj.question = '';
-  const old = !role && id && p.guide?.tasks.find(t => t.field === id && !t.done);
+  const old = id && p.guide?.tasks.find(task => task.field === id && !task.done && (!role || task.owner === role));
   if (old) Object.assign(obj, old);
-  const body = div('', para('Úloha zostane v tomto prehliadači. Nič sa automaticky neodosiela.', 'hint'), field('Čo treba zistiť?', obj,
+  const body = div('',
+    old ? para(t('flow.updateExisting', 'K tejto otázke už máte otvorenú úlohu. Tu ju môžete upraviť.')) : null,
+    destination === 'advance' ? para(t('flow.advance', 'Po uložení sa posuniete ďalej. Otázku nájdete v časti Na overenie.')) :
+    destination === 'stay' ? para(t('flow.stay', 'Po uložení zostanete pri tejto otázke.')) : null,
+    para('Úloha zostane v tomto prehliadači. Nič sa automaticky neodosiela.', 'hint'), field('Čo treba zistiť?', obj,
     'question', () => {}, {
-      rows: 3
+      rows: gaps ? 5 : 3
     }), field('Kto to overí?', obj, 'owner', () => {}, {
     small: true,
     attrs: {
@@ -338,29 +362,43 @@ export async function makeTask(ctx, id = '', question = '', role = '') {
     })[role] || 'Pre právne oddelenie', () => {
       const area = body.querySelector('textarea'),
         owner = body.querySelector('input');
-      area.value = obj.question = prompts[id];
+      if (!prompt) area.value = obj.question = prompts[id];
       owner.value = obj.owner = role;
       area.focus();
     }, 'soft'));
   }
   if (templates.children.length && !old) body.prepend(templates);
-  const ok = await modal('Pridať na overenie', body, finish => [button('Zrušiť', () => finish(false)), button('Uložiť úlohu', () => {
-    if (!obj.question.trim()) {
-      body.querySelector('textarea').focus();
-      return
-    }
-    finish(true)
-  }, 'primary')]);
+  if (old && prompt && !old.question.includes(gaps)) {
+    body.append(para(gaps, 'prose'), button(t('flow.addMissing', 'Pripojiť chýbajúce otázky'), () => {
+      const area = body.querySelector('textarea');
+      const missing = gaps.split('\n').filter(line => !obj.question.includes(line));
+      const joined = [obj.question, ...missing].filter(Boolean).join('\n');
+      if (joined.length > LIMITS.text) return ctx.notice(t('flow.limit', 'Pred pridaním skráťte znenie otázky.'));
+      area.value = obj.question = joined;
+      area.focus();
+    }, 'soft'));
+  }
+  const ok = await modal(old ? t('flow.taskReview', 'Skontrolovať úlohu') : 'Pridať na overenie', body, finish => [
+    button('Zrušiť', () => finish(false)), button('Uložiť úlohu', () => {
+      if (!obj.question.trim()) {
+        body.querySelector('textarea').focus();
+        return;
+      }
+      finish(true);
+    }, 'primary')]);
   if (!ok) return;
   if (!old && p.guide?.tasks.length >= LIMITS.records) return ctx.notice('Dosiahli ste limit počtu úloh.');
-  const t = upsertTask(p, role ? '' : id, obj.question);
-  t.field = id;
-  Object.assign(t, obj);
+  const task = old || upsertTask(p, role ? '' : id, obj.question);
+  task.field = id;
+  Object.assign(task, obj);
   if (id && p.fields[id].status !== 'na') p.fields[id].status = 'working';
   changed();
   if (!id) render();
-  return t;
+  return task;
 }
+const exportCaution = () => callout(t('flow.exportCaution',
+  'Export môže obsahovať citlivé údaje. Aplikácia ich automaticky neodstráni. Pred zdieľaním skontrolujte celý súbor. Záloha JSON je určená na obnovu.'), true);
+
 const examples = {
   F01: 'O účele agenta rozhoduje Obchod, s. r. o. Kontakt na tím je podpora@example.org a na zodpovednú osobu dpo@example.org.',
   F03: 'Vybavovanie reklamácií zákazníkov v e-shope.',
@@ -452,6 +490,9 @@ export function guideView(ctx, id, ret, sub) {
     }, nameOf(key)), 'guide/' + key + '/start', i === position ? 'active' : complete(p, key) ? 'done' : ''))));
   else if (id === 'F14') stepbar.append(jump('Začať kratšie · 8 otázok a potom riziká', 'guide/F14/start', 'textlink', 'arrow'));
   const lawPanel = div('guided-box');
+  const nextLabel = short && !shortNext ? 'Prejsť na riziká' : ret === 'document' ? 'Späť do dokumentu' : ret === 'todo' ?
+    'Späť na overenie' : 'Pokračovať';
+  const needsFlowTask = () => id === 'F20' && !na && !!factsGap(p, id);
 
   function paint() {
     lawPanel.hidden = !a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
@@ -460,6 +501,8 @@ export function guideView(ctx, id, ret, sub) {
       chosen = selection(f, a);
     const related = checks(p).filter(x => x.route === 'guide/' + id);
     const task = g.tasks.find(t => !t.done && t.field === id);
+    if (id === 'F20') next.lastChild.textContent = needsFlowTask() ?
+      t('flow.continueWithTask', 'Uložiť a pokračovať s úlohou') : nextLabel;
     preview.replaceChildren(div('paper-label', icon('doc'), 'Ako to bude v DPIA'), h('h2', {}, plainTitle(f)),
       ...(copy ? [para(copy, 'prose')] : [para('Tu sa z vašich odpovedí začne skladať text posúdenia.', 'paper-empty')]),
       ...(chosen.length ? [div('paper-picks', h('b', {}, 'Vybrané možnosti'), para(chosen.join(' · ')))] : []),
@@ -489,7 +532,7 @@ export function guideView(ctx, id, ret, sub) {
       'F13-12': 'Koho sa údaje týkajú?',
       'F13-07': 'Ktoré údaje o nich používate?',
       'F13-01': 'Kde sa ešte môžu objaviť údaje?',
-      'F22-01': 'Čo má agent povolené?',
+      'F22-01': t('flow.permissions', 'Čo má systém povolené?'),
       'F22-06': 'Na ktoré konkrétne úkony má prístup?'
     })[o.id];
     if (section) options.append(h('h3', {}, section));
@@ -510,7 +553,8 @@ export function guideView(ctx, id, ret, sub) {
       placeholder: 'Názov dokumentu, verzia alebo odkaz na váš podklad'
     }
   });
-  const text = field(id === 'F14' ? 'Súvislý opis alebo ďalšie účely' : id === 'F19' ? 'Ako postupuje agent od zadania po výsledok?' :
+  const text = field(id === 'F14' ? 'Súvislý opis alebo ďalšie účely' : id === 'F19' ?
+    t('flow.systemProcess', 'Ako postupuje systém od zadania po výsledok?') :
     'Vaša odpoveď', a, 'text', refresh, {
       rows: id === 'F14' ? 3 : 4,
       attrs: {
@@ -559,10 +603,12 @@ export function guideView(ctx, id, ret, sub) {
       sender.addEventListener('change', e => {
         if (e.target.value === 'none') process.open = true
       });
-      fieldMain.append(sender, process);
+      fieldMain.append(systemEditor(p, refresh), sender, process);
     } else {
       const related = relatedText(ctx, id);
       if (related) fieldMain.append(related);
+      if (['F46', 'F48'].includes(id)) fieldMain.append(riskOverview(p, s));
+      if (id === 'F12') fieldMain.append(exportCaution());
       if (hints[id]) fieldMain.append(para(hints[id], 'guide-tip'));
       if (id === 'F44') fieldMain.append(fold('Ako vyberiem stupeň rizika?',
         para(
@@ -590,6 +636,15 @@ export function guideView(ctx, id, ret, sub) {
             watcher();
             render();
           }, 'soft')));
+      if (id === 'F54' && complete(p, 'F53') && p.fields.F53.status !== 'na' &&
+          p.fields.F53.choices.includes('F53-04')) {
+        const consulted = p.fields.F53.choices.some(item => ['F53-01', 'F53-02'].includes(item));
+        fieldMain.append(para(consulted ? t('flow.partialConsultation',
+          'Ak ste oslovili iba časť ľudí, opíšte získané názory a spresnite, koho ste neoslovili a prečo.') :
+          t('flow.noConsultation',
+            'Uviedli ste, že ste názory nezískali. Skontrolujte aj prípadné názory ďalších skupín alebo ich zástupcov. Ak nemáte žiadne zistenia, zvoľte „Netýka sa nás“ a vysvetlite dôvod.'),
+          'guide-tip'));
+      }
       if (id === 'F20') fieldMain.append(flowEditor(ctx, details, touch));
       if (examples[id]) fieldMain.append(fold('Ako môže vyzerať odpoveď?', para(examples[id]), para(
         'Fiktívny príklad. Použite iba to, čo u vás platí.', 'hint'), insert('Vložiť príklad na úpravu', examples[id])));
@@ -606,10 +661,14 @@ export function guideView(ctx, id, ret, sub) {
         field('Na ktorý účel sa povinnosť vzťahuje a prečo?', details, 'link', touch, {
           rows: 2
         }));
-      if (id === 'F33' && g.send === 'person') fieldMain.append(para(
+      if (id === 'F33' && significantAutomation(p.system)) fieldMain.append(callout(t('flow.autoDecision',
+        'Systém vykonáva úkon samostatne. Má pre človeka právny alebo podobne významný účinok? Kto môže rozhodnutie zmeniť alebo zastaviť ešte pred týmto účinkom? Kontrola správy sama osebe nemusí stačiť.'), true));
+      else if (id === 'F33' && g.send === 'person') fieldMain.append(para(
         'Uviedli ste, že správu posiela pracovník. Kto rozhodne o samotnom výsledku a môže ho zmeniť?', 'guide-tip'));
       if (id === 'F22' && g.send === 'agent') fieldMain.append(para(
         'Agent môže odosielať správy. Skontrolujte aj príjemcu a obmedzenia pri prílohách.', 'guide-tip'));
+      if (id === 'F22' && significantAutomation(p.system)) fieldMain.append(callout(t('flow.autoPermissions',
+        'Systém môže konať samostatne. Kde sa technicky overuje oprávnenie na každý úkon? Vyskúšajte, či systém zastaví pokus o prekročenie povoleného rozsahu ešte pred vykonaním úkonu.'), true));
       if (id === 'F27' && p.fields.F13.choices.includes('F13-06')) fieldMain.append(callout(
         'V údajoch ste uviedli citlivý obsah. Preverte, za akých podmienok ho smiete spracúvať.', true));
       fieldMain.append(para(id === 'F13' ?
@@ -631,9 +690,12 @@ export function guideView(ctx, id, ret, sub) {
       'textlink', 'guide')));
 
   for (const task of g.tasks.filter(t => t.field === id && t.reply.trim())) {
-    const reply = [task.owner, task.reply].filter(Boolean).join(' – ');
-    const box = div('guided-box', h('strong', {}, 'Výsledok overenia'), para(reply, 'prose'));
+    const reply = task.reply.trim();
+    const box = div('guided-box', h('strong', {}, 'Výsledok overenia'),
+      task.owner ? para(task.owner, 'hint') : null, para(reply, 'prose'));
     if (!na && !a.text.includes(reply)) box.append(insert('Pripojiť k odpovedi', reply));
+    if (needsFlowTask()) box.append(para(t('flow.applyReply',
+      'Podľa výsledku doplňte aj chýbajúce polia v príslušnom kroku. Pripojenie textu ich nezmení.'), 'hint'));
     fieldMain.prepend(box);
   }
 
@@ -646,8 +708,7 @@ export function guideView(ctx, id, ret, sub) {
     changed();
     location.hash = after;
   }
-  const next = action(short && !shortNext ? 'Prejsť na riziká' : ret === 'document' ? 'Späť do dokumentu' : ret === 'todo' ?
-    'Späť na overenie' : 'Pokračovať', () => {
+  const next = action(nextLabel, async () => {
       if (!na && id === 'F19' && g.send === 'unknown') {
         if (g.tasks.length >= LIMITS.records && !g.tasks.some(t => t.field === id && !t.done)) return ctx.notice(
           'Dosiahli ste limit počtu úloh.');
@@ -656,10 +717,8 @@ export function guideView(ctx, id, ret, sub) {
         advance();
         return
       }
-      if (!na && reviewedKey && details[reviewedKey] === 'open') {
-        makeTask(ctx, id).then(t => {
-          if (t) advance();
-        });
+      if (needsFlowTask() || (!na && reviewedKey && details[reviewedKey] === 'open')) {
+        if (await makeTask(ctx, id, '', '', 'advance')) advance();
         return;
       }
       const missing = fieldGap(p, id);
@@ -674,20 +733,20 @@ export function guideView(ctx, id, ret, sub) {
       advance();
     }, 'primary', 'arrow');
   const naButton = button(na ? 'Vrátiť sa k odpovedi' : 'Netýka sa nás', async () => {
-    if (!na && (a.choices.length || a.text || a.reason || fieldText(p, f) || id === 'F19' && g.send)) {
-      if (!await confirmAction('Nahradiť odpoveď odôvodnením?', 'Text a výbery k tejto otázke sa vymažú. Zdrojové odkazy zostanú.',
+    if (!na && (a.choices.length || a.text || a.reason || fieldText(p, f) || id === 'F19' && (g.send || p.system))) {
+      if (!await confirmAction('Nahradiť odpoveď odôvodnením?', id === 'F19' && p.system ? t('flow.resetSystem',
+          'Vymaže sa aj typ systému a zoznam jeho úkonov. Zdrojové odkazy zostanú.') :
+          'Text a výbery k tejto otázke sa vymažú. Zdrojové odkazy zostanú.',
           'Nahradiť odpoveď')) return;
       a.text = '';
       a.choices = [];
       a.reason = '';
       if (id === 'F14')
         for (const k in g.purpose) g.purpose[k] = '';
-      if (id === 'F19') Object.assign(g, {
-        send: '',
-        checks: [],
-        detail: '',
-        recipient: ''
-      });
+      if (id === 'F19') {
+        delete p.system;
+        Object.assign(g, { send: '', checks: [], detail: '', recipient: '' });
+      }
     }
     if (!na && g.facts) {
       if (reviewedKey) details[reviewedKey] = '';
@@ -701,7 +760,7 @@ export function guideView(ctx, id, ret, sub) {
     document.querySelector('[data-answer="text"],.answer-form textarea')?.focus();
   }, 'subtle');
   const later = button('Zatiaľ neviem', async () => {
-    if (await makeTask(ctx, id, questions[id][0])) {
+    if (await makeTask(ctx, id, questions[id][0], '', 'advance')) {
       if (reviewedKey) {
         details[reviewedKey] = 'open';
         g.facts = details;
@@ -711,9 +770,10 @@ export function guideView(ctx, id, ret, sub) {
   }, 'subtle');
   const atNext = advance;
   if (!na && Object.values(colleagues).some(map => map[id])) fieldMain.append(
-    button('Pripraviť otázku pre kolegu', async () => {
-      if (await makeTask(ctx, id)) render()
-    }, 'textlink'));
+    button(t('flow.askAndStay', 'Pripraviť otázku a zostať tu'), async () => {
+      if (await makeTask(ctx, id, '', '', 'stay')) render()
+    }, 'textlink'), para(t('flow.taskNext',
+      'Ak chcete po uložení úlohy prejsť ďalej, zvoľte „Zatiaľ neviem“.'), 'hint'));
   fieldMain.append(error, div('decision-row', na ? null : later, naButton, button('Preskočiť', atNext, 'subtle')), div('actions next-row',
     short && position > 0 ? jump('Späť', 'guide/' + firstPass[position - 1] + '/start', 'textlink', 'back') : index ? jump('Späť', dest(
       order[index - 1]), 'textlink', 'back') : null, status, next));
@@ -743,7 +803,8 @@ function relatedText({
     F56: 'F48'
   };
   const f = s.fields.find(x => x.id === mapping[id]);
-  if (['F46', 'F47', 'F48', 'F49', 'F50'].includes(id) && (p.risks.length || p.controls.length)) {
+  if (['F46', 'F48'].includes(id)) return null;
+  if (['F47', 'F49', 'F50'].includes(id) && (p.risks.length || p.controls.length)) {
     return fold('Zaznamenané riziká a ochrana', ...p.risks.map((r, i) => jump(recordName(r, s), 'risks/' + i, 'index-link')), ...p.controls
       .map((c, i) => jump(recordName(c, s), 'controls/' + i, 'index-link')));
   }
@@ -805,12 +866,12 @@ export function tasksView(ctx, taskId) {
     guarded
   } = ctx, g = attachGuide(p);
   const issues = checkProject(p, s),
-    flags = issues.filter(x => x.path.endsWith('.conflict') || x.path.endsWith('.high') || x.path.endsWith('.protection') || x.path
-      .endsWith('.excluded'));
+    flags = issues.filter(x => /\.(conflict|high|protection|excluded|unrated|unlinked)$/.test(x.path));
   const view = div('narrow', div('title-row', head('Na overenie',
     'Zistite, čo ešte potrebujete od kolegov a ktoré odpovede si vyžadujú kontrolu.'), action('Pridať úlohu', guarded(() => makeTask(
     ctx)), 'primary', 'add')));
-  const prioritiesBox = priorities(p, s, issues);
+  const missing = assessmentGaps(flags);
+  const prioritiesBox = priorities(p, s, issues, missing);
   if (prioritiesBox) view.append(prioritiesBox);
   view.append(fold('Otázky pre kolegov', para('Vyberte otázku, upravte ju a skopírujte pre kolegu. Aplikácia ju sama neodosiela.'),
     ...Object.entries(colleagues).map(([role, items]) => fold(role, ...Object.entries(items).map(([id, line]) =>
@@ -832,7 +893,7 @@ export function tasksView(ctx, taskId) {
     const obj = {
       resolution: ''
     };
-    view.append(div('sheet', para('Zmena v posúdení · ' + dateSK(x.date), 'kicker'), h('h3', {}, x.message),
+    view.append(div('sheet', para('Zmena v posúdení · ' + longDate(x.date), 'kicker'), h('h3', {}, x.message),
       fold('Čo bolo uvedené pred zmenou?', para(x.previous, 'prose')),
       div('actions', jump('Upraviť odpoveď', 'guide/' + x.field + '/todo'), jump('Oprávnenia', 'guide/F22/todo'), jump('Riziká',
         'risks'), jump('Opatrenia', 'controls'), jump('Rozhodnutie', 'gates')),
@@ -895,7 +956,7 @@ export function tasksView(ctx, taskId) {
           }
           if (!t.done && t.field) {
             const a = p.fields[t.field];
-            const reply = [t.owner, t.reply].filter(Boolean).join(' – ');
+            const reply = t.reply.trim();
             if (a.status !== 'na' && !a.text.includes(reply)) {
               const excerpt = (a.text || 'Zatiaľ bez textu') + '\n\nDoplnenie\n' + reply;
               if (body.querySelector('[data-apply]')?.checked) {
@@ -957,7 +1018,8 @@ export function tasksView(ctx, taskId) {
       if (rec) return jump(recordName(rec, s), all.find(x => x.path.split('.')[1] === id)?.route || type + '/' + p[type].indexOf(rec),
         'index-link', 'edit');
       const item = [...s.worksheets, ...s.risks, ...s.gates].find(x => x.id === id);
-      return jump(item ? cleanTitle(item.title) : 'Overiť prepojenia', type === 'dispositions' ? 'risks/catalog/' + id : type + '/' +
+      const title = type === 'dispositions' ? catalogName(id) : '';
+      return jump(title || (item ? cleanTitle(item.title) : 'Overiť prepojenia'), type === 'dispositions' ? 'risks/catalog/' + id : type + '/' +
         id, 'index-link', 'edit');
     });
     view.append(fold(label, items));
@@ -989,19 +1051,19 @@ export function documentView(ctx, mode, focus) {
     }), 'primary', 'printer'),
     action('Stiahnuť Markdown', guarded(async () => {
       await flush();
-      download(exportMarkdown(p, s, mode), 'dpia-' + mode + '.md', 'text/markdown;charset=utf-8')
+      download(exportMarkdown(p, s, mode), exportName(mode, 'md'), 'text/markdown;charset=utf-8')
     }), 'soft', 'download'),
     action('Záloha JSON', guarded(backup), 'soft', 'download'));
   const paper = h('article', {
     id: 'print-document',
-    class: 'print-preview'
+    class: 'print-preview', lang: language.report
   }, md(text));
   if (mode === 'all') {
     for (const heading of paper.querySelectorAll('h2'))
       if ([s.nodes[0].title, 'Auditná príloha'].includes(heading.textContent)) heading.classList.add('page-break');
   }
   const intro = head('Dokument', 'Vyberte, čo chcete čítať, vytlačiť alebo stiahnuť. Na neskoršie úpravy si uložte ešte aj zálohu JSON.');
-  const report = div('doc-view', div('no-print', intro, modes, toolbar, para('Vybraný rozsah · ' + reportNames[mode] +
+  const report = div('doc-view', div('no-print', intro, modes, exportCaution(), toolbar, para('Vybraný rozsah · ' + reportNames[mode] +
       '. Externé dôkazové súbory nie sú súčasťou exportu.', 'hint')), paper,
     div('actions no-print', jump('Na overenie', 'todo', 'link-button'), action('Zálohovať všetky DPIA', guarded(backupAll), 'quiet',
       'download')));
@@ -1053,7 +1115,8 @@ function flowEditor(ctx, details, touch) {
     }));
   };
   paint();
-  return div('flow-list', para('Zadajte jednotlivé kroky alebo opíšte celý postup nižšie vlastnými slovami.', 'hint'), box,
+  return div('flow-list', para(t('flow.howTo',
+    'Pridajte kroky alebo opíšte celý postup nižšie vlastnými slovami. Neznáme údaje nechajte prázdne. Pri pokračovaní skontrolujete úlohu na ich doplnenie.'), 'hint'), box,
     button('Pridať krok toku údajov', () => {
       if (details.flows.length >= LIMITS.rows) return ctx.notice('Dosiahli ste limit počtu krokov.');
       details.flows.push(Object.fromEntries(Object.keys(flowKeys).map(key => [key, ''])));
@@ -1063,7 +1126,22 @@ function flowEditor(ctx, details, touch) {
     }, 'soft'));
 }
 
-function priorities(p, s, issues) {
+function assessmentGaps(flags) {
+  const gaps = [];
+  for (const kind of ['unrated', 'unlinked']) {
+    const items = flags.filter(x => x.path.endsWith('.' + kind));
+    if (!items.length) continue;
+    // One risk may be missing both estimates. Count records, not validation messages.
+    const count = new Set(items.map(x => x.path.split('.')[1])).size;
+    const text = kind === 'unrated' ?
+      t('flow.unrated', 'Riziká s chýbajúcim hodnotením · {count}', { count }) :
+      t('flow.unlinked', 'Opatrenia bez priradeného rizika · {count}', { count });
+    gaps.push({ text, route: items[0].route });
+  }
+  return gaps;
+}
+
+function priorities(p, s, issues, missing) {
   const candidates = [];
   const add = (who, text, route) => {
     if (!candidates.some(x => x.route === route)) candidates.push({
@@ -1074,13 +1152,14 @@ function priorities(p, s, issues) {
   };
   for (const x of issues.filter(x => x.path === 'decision.conflict' || x.path.endsWith('.high')))
     add('Vedenie a zodpovedná osoba', x.message, x.route);
+  for (const gap of missing) add(t('flow.reviewTeam', 'Tím posúdenia'), gap.text, gap.route);
   for (const id of ['F25', 'F09', 'F27', 'F56']) {
     const a = p.fields[id];
     if (!complete(p, id) && (a.status || a.choices.length || a.text)) add(p.guide.tasks.find(t => t.field === id && !t.done)?.owner ||
       'Zodpovedná osoba', factsGap(p, id) || nameOf(id), 'guide/' + id + '/todo');
   }
   for (const x of issues.filter(x => /\.(conflict|protection|excluded)$/.test(x.path)))
-    add('Tím posúdenia', x.message.length > 165 ? x.message.slice(0, 160).replace(/\s+\S*$/, '') + '…' : x.message, x.route);
+    add('Tím posúdenia', x.message, x.route);
   for (const task of p.guide.tasks.filter(t => !t.done)) add(task.owner || 'Určte kolegu', task.question, 'todo/task/' + task.id);
   for (const [i, c] of p.controls.entries())
     if (c.critical === 'yes' && c.validation !== 'pass')
@@ -1088,13 +1167,16 @@ function priorities(p, s, issues) {
   for (const id of order.filter(id => questions[id] && !complete(p, id))) add('Tím posúdenia', nameOf(id), 'guide/' + id + '/todo');
   for (const issue of issues) add('Odborné posúdenie', issue.message, issue.route);
   if (!candidates.length) return null;
+  const first = candidates.slice(0, 3);
+  const otherGaps = missing.filter(gap => !first.some(x => x.route === gap.route && x.text === gap.text));
   return div('priorities', h('h2', {}, 'Čím začať'), para('Odporúčané poradie. Všetky otvorené body nájdete nižšie.', 'hint'),
-    ...candidates.slice(0, 3).map(({
+    ...first.map(({
       who,
       text,
       route
     }, i) => jump(div('priority', h('span', {
         class: 'step-circle'
       }, i + 1),
-      div('', h('small', {}, who), h('strong', {}, text)), icon('chevron')), route, 'index-link')));
+      div('', h('small', {}, who), h('strong', {}, text)), icon('chevron')), route, 'index-link')),
+    otherGaps.length ? callout(div('stack', otherGaps.map(x => jump(x.text, x.route, 'textlink', 'edit'))), true) : null);
 }

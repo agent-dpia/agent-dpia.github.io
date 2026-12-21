@@ -150,6 +150,12 @@ test('Vylúčená situácia, neoverený podklad a neoverené zníženie rizika s
     from: r.id,
     to: e.id
   });
+  assert.deepEqual(checks(p).map(x=>x.path), ['risks.'+r.id+'.inherent.unrated', 'risks.'+r.id+'.residual.unrated']);
+  // Verified evidence alone does not determine either estimate.
+  Object.assign(r, {method:'Pravidlo', horizon:'Mesiac'});
+  for (const stage of ['inherent','residual']) Object.assign(r, {
+    [stage+'Severity']:'Z1', [stage+'Likelihood']:'P1', [stage+'Level']:'low', [stage+'Reason']:'Test'
+  });
   assert.equal(checks(p).length, 0);
   c.validation = '';
   assert(checks(p).some(x => x.path.endsWith('.protection')));

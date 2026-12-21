@@ -74,10 +74,6 @@ with sync_playwright() as pw:
     item.locator('select').select_option('yes')
     item.locator('textarea').fill('Viac požiadaviek naraz.')
     click('Pridať toto riziko')
-    sample=page.locator('.reuse-value').first
-    expect(sample).to_be_visible()
-    assert sample.evaluate('(e)=>getComputedStyle(e).position')=='static'
-    sample.click()
     expect(key('title')).to_have_value('Zamenia sa údaje dvoch ľudí alebo účtov')
     key('title').fill('Cudzia adresa v odpovedi')
     key('harm').fill('Iná osoba získa adresu zákazníka.')
@@ -93,12 +89,9 @@ with sync_playwright() as pw:
     assert page.locator('.record-steps [data-key]:visible').count()==6
     link('Otvoriť · Cudzia adresa v odpovedi')
     expect(page.get_by_role('heading', name='Upraviť riziko')).to_be_visible()
-    disclosure('Odborné podrobnosti')
-    disclosure('Aké vážne je východiskové riziko?')
     for k,v in [('inherentSeverity','Z4'),('inherentLikelihood','P4'),('inherentLevel','low')]:
         key(k).select_option(v)
     expect(page.locator('.estimate').first).to_contain_text('Kritické')
-    disclosure('Čo zostane po opatreniach?')
     for k,v in [('residualLevel','low'),('residualBasis','projected'),('legalHigh','uncertain')]:
         key(k).select_option(v)
     layout()
@@ -137,7 +130,7 @@ with sync_playwright() as pw:
     page.locator('.topics a[href="#guide/F25"]').click()
     fill('Predpis a konkrétne ustanovenie','Testovací predpis, článok A')
     fill('Na ktorý účel sa povinnosť vzťahuje a prečo?', 'Fiktívna požiadavka na vybavenie reklamácie.')
-    link('Na overenie 1')
+    page.locator('#navigation a[href="#todo"]').click()
     page.locator('.task').first.get_by_label('Výsledok overenia').fill('Predpis je v podkladoch.')
     click('Označiť ako vybavené')
     link('Sprievodca')
