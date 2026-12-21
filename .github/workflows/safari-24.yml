@@ -1,0 +1,19 @@
+name: AgentDPIA 2.4 Safari
+on:
+  push:
+    branches: [qa-2.4-safari]
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test Safari on macOS with synthetic records
+        run: |
+          /usr/bin/safaridriver --version
+          sudo /usr/bin/safaridriver --enable
+          python3 -u tests/safari_qa.py
