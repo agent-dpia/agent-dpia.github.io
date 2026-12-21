@@ -1,4 +1,4 @@
-name: AgentDPIA 2.4 Safari
+name: AgentDPIA 2.4 Safari and risk review
 on:
   push:
     branches: [qa-2.4-safari]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   safari:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4

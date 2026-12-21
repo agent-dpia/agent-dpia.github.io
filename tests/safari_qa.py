@@ -88,6 +88,16 @@ def journey(language, js, navigate, refresh):
         button("Add country or authority","Pridať štát alebo úrad")
         fill("#country-0-country", "Ireland")
         fill("#country-0-required","open")
+        assert js("""
+            const select=document.querySelector('#country-0-required');
+            const box=select.closest('.field');
+            const prev=box.style.width;
+            box.style.width='220px';
+            const within=box.scrollWidth<=box.clientWidth+1;
+            box.style.width=prev;
+            return within;
+        """),"Country dropdown exceeds a narrow field"
+        print(language, "PASS narrow country list")
         button("Continue","Pokračovať")
         exists("#screen-outcome")
         button("Show result","Zobraziť výsledok")
@@ -110,6 +120,30 @@ def journey(language, js, navigate, refresh):
         contains("#save-state", label("Saved in this browser","Uložené v tomto prehliadači"))
         click('#navigation a[href="#topics"]')
         exists(".overview-board")
+        click('.metrics a[href="#risks"]')
+        click('[data-catalog=R13] summary')
+        fill('[data-catalog=R13] select',"yes")
+        fill('[data-catalog=R13] textarea',"Fictional order with the wrong reference")
+        button("Add this risk","Pridať toto riziko")
+        fill('[data-key=residualBasis]',"projected")
+        fill('[data-key=residualLevel]',"medium")
+        fill('[data-key=legalHigh]',"no")
+        fill('[data-key=legalHighReason]',"Only if the test passes.")
+        assert js("""
+            let item=[...document.querySelectorAll('summary')].find(x=>x.innerText.includes(arguments[0]));
+            if(!item) return false;
+            item.click();return true;
+        """,label("Suggested safeguards for this risk","Návrhy ochrany pre toto riziko"))
+        button("Add and link","Pridať a prepojiť")
+        fill('[data-key=critical]',"yes")
+        fill('[data-key=state]',"implemented")
+        fill('[data-key=results]',"QA-17 test accounts could read each other's orders.")
+        fill('[data-key=validation]',"fail")
+        failed=label("Test failed","Skúška zlyhala")
+        contains(".record-state", failed)
+        click('#navigation a[href="#topics"]')
+        contains(".overview-board",failed)
+        print(language, "PASS critical safeguard failure")
         click('#navigation a[href="#document"]')
         contains("#print-document.mode-dpia", "No score is created.")
         contains("#print-document.mode-dpia", "Harbour Books")
@@ -139,6 +173,9 @@ def journey(language, js, navigate, refresh):
         for mode in ("plan","brief","audit"):
             click('a[href="#document/'+mode+'"]')
             exists("#print-document.mode-"+mode)
+            if mode=="brief":
+                contains("#print-document","QA-17")
+                contains("#print-document",failed)
             assert js("return document.documentElement.scrollWidth <= innerWidth")
         contains("#print-document","SYN")
         print(language, "PASS all four reports and generated Markdown and JSON")
