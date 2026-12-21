@@ -940,6 +940,11 @@ input[type=search] {
   min-width: 0
 }
 
+/* Keep long option labels inside the native control on narrow WebKit screens. */
+.field select {
+  contain: paint
+}
+
 .field>span,
 .file-label,
 .field {

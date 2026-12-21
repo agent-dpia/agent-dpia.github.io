@@ -277,7 +277,8 @@ def copies(data):
     page.locator('#navigation a[href="#document"]').click()
     expect(page.locator('#print-document')).to_contain_text('Zámena objednávok')
     link('Zdroje').click()
-    page.locator('#content .markdown').first.wait_for()
+    page.locator('.library-list a[href^="#library/"]').first.click()
+    page.locator('#content .editor article .markdown').first.wait_for()
     print('PASS rename, duplicate, delete, invalid import, non-destructive restore, offline document and sources')
 
 
