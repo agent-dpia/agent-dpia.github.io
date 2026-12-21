@@ -1,0 +1,27 @@
+{
+  "format": "agentdpia-interview",
+  "version": 1,
+  "lang": "en",
+  "name": "Example · Local product catalogue summaries",
+  "items": [
+    {
+      "kind": "user",
+      "to": ["S.operation", "F14", "F21"],
+      "text": "An offline model drafts short product descriptions from technical specifications for a small hardware shop.",
+      "source": "Fictional interview, answer 1 on purpose and deployment"
+    },
+    {
+      "kind": "document",
+      "to": ["F13", "F20"],
+      "text": "The proposed input contains the product code, dimensions and materials.",
+      "source": "Fictional catalogue specification, table 2"
+    },
+    {
+      "kind": "question",
+      "to": ["F09"],
+      "text": "Do application logs record staff account IDs, or can the tool run without collecting personal data?",
+      "source": "The specification covers product inputs only.",
+      "owner": "IT administrator"
+    }
+  ]
+}

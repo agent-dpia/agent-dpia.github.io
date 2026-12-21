@@ -15,3 +15,4 @@ import './exports241.test.mjs';
 import './action241.test.mjs';
 import './brief241.test.mjs';
 import './guide241.test.mjs';
+import './interview.test.mjs';

@@ -6,6 +6,17 @@ AgentDPIA guides you through a data protection impact assessment (DPIA) under th
 
 For the English interface, append `?lang=en` to the app address, for example `https://example.org/agentdpia/?lang=en`. Select the interface language in **Settings**. The document follows the interface language by default. You can choose a different document language in **Settings** or **Document**. Switching language leaves your own answers, evidence and project names unchanged. JSON backups retain the original Slovak template wording as internal metadata to verify the identity of questions and choices. For an English document, use Markdown or print to PDF.
 
+## Prepare a DPIA with your own AI
+
+1. [Open the interview page](https://agent-dpia.github.io/?lang=en#ai). Select **Copy prompt** and paste it into a new chat in an approved tool. If the assistant cannot open the public link, attach the [English guide](ai/guide-en.md). It includes field mappings and source references.
+2. Describe a case without identifying real people. The assistant should ask one question at a time and distinguish your statements, document references, proposals, assumptions and questions. Say when you are unsure. Correct the summary before asking for the file.
+3. Return to the interview page. Choose the file from your chat or paste its JSON text. Review the sources and destinations, edit mistakes and select only the items you want to keep. Filtering preserves selections in other groups. **Create new DPIA** saves the draft in this browser. Until then, reloading discards the preview.
+4. Review the screening first, then purposes, actions, rights, risks and safeguards. Find assumptions and questions under team tasks. Complete legal assessments, tests, opinions and decisions yourself. Save a separate JSON backup to continue later.
+
+The prompt contains a public guide link and no local answers. Your external provider processes what you share under its own terms. Keep backups, personal information, secrets and credentials out of the chat. The built-in example also works without a chat. Check claims against the actual source documents yourself.
+
+The [agentdpia-interview v1 format](ai/interview.schema.json) is separate from backups. The limit is 512 KiB and 200 items. Try the [fictional sample](ai/example-en.json). The app also checks for duplicate keys, cross-item links and aggregate limits. When editing the guide, run `node scripts/build_interview_guides.mjs` and then `python3 scripts/update_cache.py`.
+
 ## Do I need a DPIA?
 
 If you are still deciding whether your organisation needs a DPIA, choose **Do I need a DPIA?** on the home page. Give the screening a name and go through the five steps. The record stays in this browser.
@@ -21,7 +32,7 @@ Print the **Result**, save it as PDF or download it as Markdown, including any o
 ## Your first assessment
 
 1. Try **View example**. An online shop complaint illustrates what changes when a person or an agent sends a message. The example is not saved.
-2. Select **Start a new DPIA** and enter a name. Each assessment begins with blank answers. Describe one specific task, whom it helps and why it needs the data.
+2. Select **Start a new DPIA** and enter a name. Manual entry starts with blank answers. Describe one specific task, whom it helps and why it needs the data.
 3. In **Guide**, follow the seven topics in sequence or use **All topics**. Combine suggested options and add your own wording. **Why do we ask?** leads to the full wording and source. **Expert view** and **Guide** use the same assessment. Describe actions separately. For instance, a person might approve customer replies while the system independently records instalment plans.
 4. If information is missing, choose **I don’t know yet**. Find the question, assignee and due date under **To verify**. Select a recipient and review their open questions. Drafts may include service names, countries and your own wording. Remove sensitive details before copying or saving as TXT. The app does not send the questions. Record the result and update the corresponding answer after checking. **Not applicable** requires a reason. Skipped questions stay open.
 5. Consider harm to people even when the system works as intended. For each specific harm, identify a safeguard, an owner, how you will test it and supporting evidence. Distinguish planned safeguards, actual implementation and verified results. Review the other scenarios and add your own.
@@ -65,7 +76,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 2.4.1** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 2.5.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

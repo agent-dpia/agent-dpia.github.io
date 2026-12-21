@@ -6,6 +6,7 @@ R=Path(__file__).resolve().parents[1]
 manifest=json.loads((R/'source-transform-manifest.json').read_text())
 core=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./source-transform-manifest.json','./README.md','./LICENSE-APP.txt','./LICENSE','./LICENSE-CONTENT.md','./THIRD-PARTY-NOTICES.md','./licencia.html','./licenses/CC-BY-4.0.txt']
 core+=['./'+p.relative_to(R).as_posix() for p in sorted((R/'assets').rglob('*')) if p.is_file()]
+core+=['./'+p.relative_to(R).as_posix() for p in sorted((R/'ai').glob('*')) if p.is_file()]
 core+=['./data/schema.json','./data/options.json']
 core+=['./podklady/'+m['path'] for m in manifest['source_files'] ]
 core+=['./README.en.md','./licence.html','./manifest.en.webmanifest','./LICENSE-CONTENT.en.md',

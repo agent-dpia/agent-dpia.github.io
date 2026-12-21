@@ -6,6 +6,17 @@ Slovenský a anglický sprievodca prípravou posúdenia vplyvu na ochranu osobn�
 
 Jazyk zmeníte v hlavičke aplikácie alebo v časti **Nastavenia**. Anglické rozhranie otvoríte aj pridaním `?lang=en` k adrese aplikácie. Jazyk dokumentu štandardne zodpovedá rozhraniu. Môžete ho nastaviť samostatne aj vo výsledku screeningu alebo v časti **Dokument**. Výber jazyka nemení obsah odpovedí, jurisdikciu ani rozhodnutie o potrebe DPIA. Vaše texty sa neprekladajú.
 
+## Pripraviť DPIA s vlastnou AI
+
+1. [Otvorte prípravu cez rozhovor](https://agent-dpia.github.io/?lang=sk#ai). Vyberte **Kopírovať zadanie** a vložte ho do nového chatu v schválenom nástroji. Ak nevie načítať verejný odkaz, priložte mu [pokyny v slovenčine](ai/guide-sk.md). Súbor obsahuje aj mapu polí a zdrojov.
+2. Opíšte prípad bez údajov skutočných osôb. Asistent sa má pýtať po jednej otázke a rozlišovať informácie od vás, podklady z dokumentov, návrhy, predpoklady a otvorené otázky. Ak odpoveď nepoznáte, povedzte to. Pred exportom opravte zhrnutie.
+3. Na tej istej obrazovke AgentDPIA vyberte súbor z chatu alebo vložte jeho text JSON. Skontrolujte pôvod aj umiestnenie položiek, upravte chyby a vyberte len to, čo chcete prevziať. Pri filtrovaní sa výber z ostatných skupín zachová. **Vytvoriť novú DPIA** uloží návrh v tomto prehliadači. Pred uložením sa náhľad po obnovení stránky stratí.
+4. Najprv skontrolujte screening a potom účely, úkony, práva, riziká a opatrenia. Predpoklady a otázky nájdete medzi úlohami. Doplňte právne závery, skúšky, stanoviská a rozhodnutie. Na ďalšiu prácu si uložte samostatnú zálohu JSON.
+
+Zadanie obsahuje verejný odkaz na návod, bez odpovedí a údajov z aplikácie. Čo vložíte do externého chatu, spracuje poskytovateľ podľa svojich podmienok. Nezdieľajte zálohy, osobné údaje, tajomstvá ani prístupové údaje. Vstavaná ukážka funguje aj bez chatu. Neodosiela nič na overenie. Pôvod a pravdivosť tvrdení si overte sami.
+
+Rozhovor používa [samostatný formát agentdpia-interview v1](ai/interview.schema.json) s limitom 512 KiB a 200 položiek. [Vymyslená ukážka](ai/example-sk.json) sa dá načítať priamo. Aplikácia kontroluje aj duplicity kľúčov, odkazy medzi položkami a súhrnné limity. Pri úprave pokynov spustite `node scripts/build_interview_guides.mjs` a potom `python3 scripts/update_cache.py`.
+
 ## Potrebujem DPIA?
 
 Ak ešte posudzujete, či má organizácia vykonať DPIA, na úvodnej stránke vyberte **Potrebujem DPIA?**. Zadajte názov a prejdite päť krokov. Vlastný záznam sa ukladá v tomto prehliadači.
@@ -21,7 +32,7 @@ Ak ešte posudzujete, či má organizácia vykonať DPIA, na úvodnej stránke v
 ## Prvé posúdenie
 
 1. Vyskúšajte **Pozrieť ukážku**. Na príklade reklamácie v e-shope si môžete porovnať, čo sa mení, keď správu odošle človek alebo agent. Príklad sa neukladá.
-2. Vyberte **Začať novú DPIA** a zadajte názov. Každé posúdenie začína bez odpovedí. Uveďte konkrétnu úlohu, komu pomáha a prečo sú na ňu potrebné dané údaje.
+2. Vyberte **Začať novú DPIA** a zadajte názov. Pri ručnom vypĺňaní začínate bez odpovedí. Uveďte konkrétnu úlohu, komu pomáha a prečo sú na ňu potrebné dané údaje.
 3. V časti **Sprievodca** sa môžete držať poradia siedmich tém alebo použiť **Všetky témy**. Možnosti sa dajú kombinovať a doplniť vlastným textom. Nápoveda **Prečo sa pýtame?** vedie k odbornému zneniu otázky aj zdroju. Odborný prehľad a sprievodca pracujú s tým istým posúdením. Pri opise systému rozlíšte jednotlivé úkony. Človek môže napríklad schvaľovať odpovede zákazníkom, kým systém sám zapisuje splátky.
 4. Ak chýba informácia, vyberte **Zatiaľ neviem**. Otázku, zodpovednú osobu a termín nájdete v časti **Na overenie**. Vyberte adresáta a skontrolujte náhľad jeho otvorených otázok. Návrh môže obsahovať názov služby, krajinu a vlastný text. Pred kopírovaním alebo uložením do TXT odstráňte citlivé údaje. Aplikácia otázky neodosiela. Po overení zaznamenajte výsledok a upravte aj príslušnú odpoveď. Voľba **Netýka sa nás** vyžaduje dôvod. Preskočená otázka ostáva otvorená.
 5. Pri rizikách zvážte, čo sa môže stať človeku aj pri správnom fungovaní systému. Ku konkrétnej ujme priraďte opatrenie, zodpovednosť, spôsob skúšky a podklad. Oddeľte plán, skutočné zavedenie a overený výsledok. Prejdite aj ostatné scenáre a pridajte vlastné.
@@ -65,7 +76,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 2.4.1** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 2.5.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

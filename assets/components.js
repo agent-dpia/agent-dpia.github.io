@@ -5,6 +5,7 @@ import {
   link
 } from './ui.js';
 const icons = {
+  chat: 'M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3ZM8 9h8M8 13h5',
   add: 'M12 5v14M5 12h14',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   back: 'M20 12H4m6-6-6 6 6 6',

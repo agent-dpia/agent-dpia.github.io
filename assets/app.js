@@ -1,3 +1,4 @@
+import {createInterviewUI} from './ai-view.js';
 import {sharingNotice} from './components.js';
 import {archiveLink, sourceRevision, installPrintLinks} from './portable.js';
 import {watchRiskReview} from './consistency.js';
@@ -93,6 +94,28 @@ let schema,
   renderVersion = 0,
   offlineStatus = null;
 const defaultRoute = 'projects';
+const interview = createInterviewUI();
+
+// No writes during upload or review. Insert a fresh record only after explicit selection.
+async function saveInterview(project) {
+  await flush();
+  if (!store) store = await openStore(undefined, schema);
+  await refreshProjects();
+  if (projects.length + incompatible.length >= LIMITS.projects)
+    throw Error(phrase('Limit je 100 lokálnych DPIA. Pred ďalšou najprv zálohujte a odstráňte nepotrebné kópie.'));
+  validateProject(project, schema);
+  await store.insertMany([project]);
+  project.revision = 1;
+  projects.unshift(project);
+  if (route() !== 'ai') {
+    if (route()==='projects') setTimeout(()=>{if(route()==='projects')render()},0);
+    return;
+  }
+  active = project;
+  saved = dirty = 0;
+  saveProblem = null;
+  location.hash = 'ai-ready';
+}
 
 function notice(text) {
   const el = document.querySelector('#notice');
@@ -126,7 +149,7 @@ async function chooseLanguage(ui, report) {
 
 function navigation() {
   const part = route().split('/')[0];
-  const inProject = active && part !== 'projects' && part !== 'example';
+  const inProject = active && !['projects','example','ai'].includes(part);
   const page = part === 'topics' || part === 'expert' ? 'topics' : part === 'review' || part === 'todo' ? 'todo' : ['document', 'export'].includes(part) ? 'document' : 'guide';
   const utility = document.querySelector('#utility');
   const current = document.querySelector('#current-project');
@@ -379,7 +402,14 @@ function importInput() {
       input.parentElement.querySelector('.import-error')?.remove();
       try {
         if (file.size > MAX_BACKUP_BYTES) throw Error(phrase('Súbor prekračuje limit 20 MiB. Nič sa neimportovalo.'));
-        const backup = validateBackup(await file.text(), schema);
+        const raw = await file.text();
+        if (raw.length <= 524288 && /"format"\s*:\s*"agentdpia-interview"/.test(raw)) {
+          interview.open(raw,schema);
+          input.closest('dialog')?.querySelector('button')?.click();
+          location.hash='ai';
+          return;
+        }
+        const backup = validateBackup(raw, schema);
         if (projects.length + incompatible.length + backup.projects.length > LIMITS.projects) throw Error(
           phrase('Po importe by bol prekročený limit 100 DPIA. Nič sa neimportovalo.'));
         const ok = await modal(phrase('Overená záloha · počet záznamov ') + backup.projects.length, h('div', {}, h('p', {},
@@ -467,6 +497,9 @@ function projectsView() {
     view.append(div('title-row', head(phrase('Moje DPIA'), phrase('Pokračujte v posúdení alebo začnite nové.')), div('actions',screen,start)),
       div('project-list', list.map(p => projectRow(p))));
   }
+  const assist = interview.entry();
+  if (list.length) view.querySelector('.project-list').before(assist);
+  else view.append(assist);
   const recovery = recoveryPanel();
   if (recovery) view.append(recovery);
   const tools = div('home-tools');
@@ -1106,7 +1139,7 @@ function render() {
   if (active && !active.screenOnly && !reviewWatches.has(active))
     reviewWatches.set(active, watchRiskReview(active));
   // Do not open a confidential assessment implicitly after a reload.
-  if (!active && location.hash && !['projects','example','settings','library'].includes(route().split('/')[0]))
+  if (!active && location.hash && !['projects','example','settings','library','ai'].includes(route().split('/')[0]))
     history.replaceState(null, '', '#projects');
   savedState();
   navigation();
@@ -1114,6 +1147,8 @@ function render() {
   const ctx = context();
   let view;
   if (name === 'projects') view = projectsView();
+  else if (name === 'ai') view = interview.view(schema, saveInterview);
+  else if (name === 'ai-ready' && active && !active.screenOnly) view = interview.created(active,schema);
   else if (name === 'example') view = exampleView();
   else if (name === 'library') {
     let path = '',
@@ -1149,7 +1184,7 @@ function render() {
   else if (name === 'document' || name === 'export') view = documentView(ctx, id, sub);
   else view = topicIndex(ctx);
   content.replaceChildren(view);
-  document.title = active ? phrase('AgentDPIA — posúdenie') : 'AgentDPIA';
+  document.title = name === 'ai' ? 'AgentDPIA · Bring Your Own AI' : active ? phrase('AgentDPIA — posúdenie') : 'AgentDPIA';
 }
 window.addEventListener('hashchange', () => {
   notice('');
@@ -1163,7 +1198,7 @@ window.addEventListener('hashchange', () => {
 });
 
 window.addEventListener('beforeunload', event => {
-  if (dirty > saved) {
+  if (dirty > saved || interview.pending()) {
     event.preventDefault();
     event.returnValue = '';
   }

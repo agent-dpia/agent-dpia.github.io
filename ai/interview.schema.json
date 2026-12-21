@@ -1,0 +1,450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentDPIA interview v1",
+  "description": "Portable structural checks. AgentDPIA also verifies file size, duplicate keys and targets, cross-references, distinct countries, combined text and Unicode safety.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "lang",
+    "name",
+    "items"
+  ],
+  "properties": {
+    "format": {
+      "const": "agentdpia-interview"
+    },
+    "version": {
+      "const": 1
+    },
+    "lang": {
+      "enum": [
+        "sk",
+        "en"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]*$"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "to",
+              "text",
+              "source"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "user",
+                  "document"
+                ]
+              },
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 5,
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/field"
+                    },
+                    {
+                      "$ref": "#/$defs/criterion"
+                    },
+                    {
+                      "$ref": "#/$defs/context"
+                    }
+                  ]
+                },
+                "uniqueItems": true,
+                "contains": {
+                  "$ref": "#/$defs/context"
+                },
+                "minContains": 0,
+                "maxContains": 1
+              },
+              "text": {
+                "$ref": "#/$defs/content"
+              },
+              "source": {
+                "$ref": "#/$defs/source"
+              }
+            },
+            "if": {
+              "properties": {
+                "to": {
+                  "contains": {
+                    "enum": [
+                      "S.controller",
+                      "S.sector",
+                      "S.country"
+                    ]
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500,
+                  "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]*$"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "to",
+              "text",
+              "source"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "proposal"
+                ]
+              },
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 5,
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/field"
+                    },
+                    {
+                      "$ref": "#/$defs/criterion"
+                    }
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "text": {
+                "$ref": "#/$defs/content"
+              },
+              "source": {
+                "$ref": "#/$defs/source"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "to",
+              "text",
+              "source"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "proposal"
+                ]
+              },
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "$ref": "#/$defs/risk"
+                },
+                "uniqueItems": true
+              },
+              "text": {
+                "$ref": "#/$defs/content"
+              },
+              "source": {
+                "$ref": "#/$defs/source"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "to",
+              "text",
+              "source"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "proposal"
+                ]
+              },
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "$ref": "#/$defs/control"
+                },
+                "uniqueItems": true
+              },
+              "text": {
+                "$ref": "#/$defs/content"
+              },
+              "source": {
+                "$ref": "#/$defs/source"
+              },
+              "risks": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 5,
+                "items": {
+                  "$ref": "#/$defs/risk"
+                },
+                "uniqueItems": true
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "to",
+              "text",
+              "source"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "assumption"
+                ]
+              },
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "$ref": "#/$defs/field"
+                },
+                "uniqueItems": true
+              },
+              "text": {
+                "$ref": "#/$defs/content"
+              },
+              "source": {
+                "$ref": "#/$defs/source"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "to",
+              "text",
+              "source"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "question"
+                ]
+              },
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "$ref": "#/$defs/field"
+                },
+                "uniqueItems": true
+              },
+              "text": {
+                "$ref": "#/$defs/content"
+              },
+              "source": {
+                "$ref": "#/$defs/source"
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]*$"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "content": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1500,
+      "pattern": "^(?![\\s\\S]*\\r(?!\\n))(?=[\\s\\S]*\\S)[^\\u0000-\\u0009\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f\\u00ad\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]*$"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]*$"
+    },
+    "field": {
+      "enum": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10",
+        "F11",
+        "F12",
+        "F13",
+        "F14",
+        "F15",
+        "F16",
+        "F17",
+        "F18",
+        "F19",
+        "F20",
+        "F21",
+        "F22",
+        "F23",
+        "F24",
+        "F25",
+        "F26",
+        "F27",
+        "F28",
+        "F29",
+        "F30",
+        "F31",
+        "F32",
+        "F33",
+        "F36",
+        "F34",
+        "F35",
+        "F37",
+        "F38",
+        "F39",
+        "F40",
+        "F41",
+        "F42",
+        "F43",
+        "F44",
+        "F45",
+        "F46",
+        "F47",
+        "F48",
+        "F49",
+        "F50",
+        "F51",
+        "F52",
+        "F53",
+        "F54",
+        "F55",
+        "F56",
+        "F57"
+      ]
+    },
+    "criterion": {
+      "enum": [
+        "S.scoring",
+        "S.decision",
+        "S.monitoring",
+        "S.sensitive",
+        "S.scale",
+        "S.matching",
+        "S.vulnerable",
+        "S.innovation",
+        "S.access"
+      ]
+    },
+    "context": {
+      "enum": [
+        "S.controller",
+        "S.operation",
+        "S.sector",
+        "S.country"
+      ]
+    },
+    "risk": {
+      "enum": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R21",
+        "R22",
+        "R23",
+        "R24"
+      ]
+    },
+    "control": {
+      "enum": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26"
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "agentdpia-interview",
+  "version": 1,
+  "lang": "sk",
+  "name": "Ukážka · Výber na pracovný pohovor",
+  "items": [
+    {
+      "kind": "user",
+      "to": ["S.operation", "S.scoring", "S.decision", "F19", "F33"],
+      "text": "Systém má bodovať životopisy. Uchádzačom s menej ako 60 bodmi odošle zamietnutie bez kontroly človekom.",
+      "source": "Fiktívny rozhovor, odpoveď 1 o výbere uchádzačov"
+    },
+    {
+      "kind": "user",
+      "to": ["S.country"],
+      "text": "Slovensko",
+      "source": "Fiktívny rozhovor, odpoveď 2 o pobočkách"
+    },
+    {
+      "kind": "user",
+      "to": ["S.country"],
+      "text": "Česko",
+      "source": "Fiktívny rozhovor, odpoveď 2 o pobočkách"
+    },
+    {
+      "kind": "question",
+      "to": ["F33"],
+      "text": "Ako môže uchádzač napadnúť vyradenie a kto môže rozhodnutie zmeniť?",
+      "source": "Chýba opis preskúmania zamietnutí.",
+      "owner": "Vedúca náboru"
+    },
+    {
+      "kind": "proposal",
+      "to": ["C05"],
+      "text": "Pred vyradením má poverený pracovník posúdiť celý životopis podľa kritérií pozície. Na fiktívnych žiadostiach skúsiť, či vie zmeniť chybný výsledok pred odoslaním správy.",
+      "source": "Návrh úpravy postupu opísaného v odpovedi 1.",
+      "risks": ["R04", "R05"]
+    },
+    {
+      "kind": "proposal",
+      "to": ["R04"],
+      "text": "Chyba pri čítaní kvalifikácie môže uchádzača pripraviť o pohovor bez možnosti včasnej opravy.",
+      "source": "Dôsledok plánovaného automatického vyradenia podľa bodov."
+    },
+    {
+      "kind": "proposal",
+      "to": ["R05"],
+      "text": "Ak bodovanie znevýhodní prerušenia práce, ľudia po rodičovskej dovolenke môžu mať menšiu šancu na pohovor aj pri rovnakej kvalifikácii.",
+      "source": "Možná nerovnosť, ktorú treba preveriť pri hodnotení praxe."
+    }
+  ]
+}

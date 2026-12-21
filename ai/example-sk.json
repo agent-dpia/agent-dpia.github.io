@@ -1,0 +1,83 @@
+{
+  "format": "agentdpia-interview",
+  "version": 1,
+  "lang": "sk",
+  "name": "Ukážka · Kniha 42 · Kde je moja zásielka?",
+  "items": [
+    {
+      "kind": "user",
+      "to": ["S.controller", "F01"],
+      "text": "Kniha 42, s. r. o.",
+      "source": "Fiktívny rozhovor, odpoveď 1 o prevádzkovateľovi"
+    },
+    {
+      "kind": "user",
+      "to": ["S.country"],
+      "text": "Slovensko",
+      "source": "Fiktívny rozhovor, odpoveď 1 o krajine nasadenia"
+    },
+    {
+      "kind": "user",
+      "to": ["S.sector"],
+      "text": "Internetový predaj kníh",
+      "source": "Fiktívny rozhovor, odpoveď 1 o činnosti firmy"
+    },
+    {
+      "kind": "user",
+      "to": ["S.operation", "F14", "F19"],
+      "text": "Keď sa zákazník v prihlásenom účte opýta na zásielku, AI asistent zistí stav vybranej objednávky a pripraví pre podporu návrh odpovede.",
+      "source": "Fiktívny rozhovor, odpoveď 2 o účele asistenta"
+    },
+    {
+      "kind": "document",
+      "to": ["F13", "F22"],
+      "text": "Podľa návrhu má asistent čítať číslo objednávky, stav zásielky, výdajné miesto a predpokladaný deň doručenia. Zoznam kníh do návrhu nepatrí.",
+      "source": "Fiktívny návrh služby, časť 2 o údajoch objednávky"
+    },
+    {
+      "kind": "user",
+      "to": ["S.decision", "F19", "F33"],
+      "text": "Pracovník porovná návrh s objednávkou a môže ho upraviť alebo zahodiť. Odpoveď odošle sám. Asistent nesmie zmeniť adresu ani zrušiť objednávku.",
+      "source": "Fiktívny rozhovor, odpoveď 3 o právomociach"
+    },
+    {
+      "kind": "user",
+      "to": ["S.scale", "F17"],
+      "text": "Počas štyroch týždňov má asistent pomôcť trom pracovníkom vybaviť spolu najviac 120 otázok.",
+      "source": "Fiktívny rozhovor, odpoveď 4 o skúšobnej prevádzke"
+    },
+    {
+      "kind": "question",
+      "to": ["F09"],
+      "text": "Ktoré zoznamy dozorného orgánu sa na túto službu vzťahujú? Doplňte zdroj, dátum kontroly a záver pre Slovensko.",
+      "source": "Krajinu poznáme, kontrola miestnych zoznamov chýba.",
+      "owner": "Právny tím"
+    },
+    {
+      "kind": "assumption",
+      "to": ["F23"],
+      "text": "Pri otvorení ďalšej objednávky sa môže zachovať časť predchádzajúceho rozhovoru.",
+      "source": "Návrh služby neuvádza, kedy sa vyčistí pamäť asistenta."
+    },
+    {
+      "kind": "question",
+      "to": ["F28"],
+      "text": "Kde zostanú nepoužité návrhy odpovedí, ako dlho sa uchovajú a kto k nim má prístup?",
+      "source": "V rozhovore chýbajú pravidlá uchovávania návrhov.",
+      "owner": "Správca zákazníckej podpory"
+    },
+    {
+      "kind": "proposal",
+      "to": ["R13"],
+      "text": "Ak nástroj načíta cudziu objednávku, pracovník môže zákazníkovi prezradiť, kde a kedy si iná osoba vyzdvihne zásielku.",
+      "source": "Možný následok zámeny objednávok pri čítaní údajov uvedených v časti 2 návrhu služby."
+    },
+    {
+      "kind": "proposal",
+      "to": ["C08"],
+      "text": "Pri každom čítaní má server overiť, že objednávka patrí prihlásenému zákazníkovi. Na dvoch skúšobných účtoch overiť, že vlastnú objednávku možno načítať a pri cudzej sa nevráti žiadny údaj.",
+      "source": "Návrh ochrany pred sprístupnením cudzej objednávky. Skúška ešte neprebehla.",
+      "risks": ["R13"]
+    }
+  ]
+}

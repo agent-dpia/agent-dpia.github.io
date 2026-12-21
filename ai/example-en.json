@@ -1,0 +1,83 @@
+{
+  "format": "agentdpia-interview",
+  "version": 1,
+  "lang": "en",
+  "name": "Example · Kniha 42 · Where is my parcel?",
+  "items": [
+    {
+      "kind": "user",
+      "to": ["S.controller", "F01"],
+      "text": "Kniha 42, s. r. o.",
+      "source": "Fictional interview, answer 1 on the controller"
+    },
+    {
+      "kind": "user",
+      "to": ["S.country"],
+      "text": "Slovakia",
+      "source": "Fictional interview, answer 1 on the country of deployment"
+    },
+    {
+      "kind": "user",
+      "to": ["S.sector"],
+      "text": "Online bookseller",
+      "source": "Fictional interview, answer 1 on the business"
+    },
+    {
+      "kind": "user",
+      "to": ["S.operation", "F14", "F19"],
+      "text": "When a signed-in customer asks about a parcel, the AI assistant looks up the status of the selected order and drafts a reply for the support team.",
+      "source": "Fictional interview, answer 2 on the purpose of the assistant"
+    },
+    {
+      "kind": "document",
+      "to": ["F13", "F22"],
+      "text": "The service design calls for the assistant to read the order number, parcel status, collection point and expected delivery date. It excludes the list of books.",
+      "source": "Fictional service design, section 2 on order data"
+    },
+    {
+      "kind": "user",
+      "to": ["S.decision", "F19", "F33"],
+      "text": "A member of staff checks the draft against the order and can edit or discard it. They send the reply themselves. The assistant has no permission to change the address or cancel the order.",
+      "source": "Fictional interview, answer 3 on permissions"
+    },
+    {
+      "kind": "user",
+      "to": ["S.scale", "F17"],
+      "text": "Over four weeks, the assistant will help three support staff handle up to 120 enquiries in total.",
+      "source": "Fictional interview, answer 4 on the pilot"
+    },
+    {
+      "kind": "question",
+      "to": ["F09"],
+      "text": "Which supervisory authority lists apply to this service? Record the source, review date and findings for Slovakia.",
+      "source": "The country was identified but the local lists have not been checked.",
+      "owner": "Legal team"
+    },
+    {
+      "kind": "assumption",
+      "to": ["F23"],
+      "text": "Part of the previous conversation might remain in memory when staff open another order.",
+      "source": "The service design does not specify when the assistant clears its memory."
+    },
+    {
+      "kind": "question",
+      "to": ["F28"],
+      "text": "Where are unused drafts stored, how long are they kept and who can access them?",
+      "source": "The interview did not cover draft retention.",
+      "owner": "Support system administrator"
+    },
+    {
+      "kind": "proposal",
+      "to": ["R13"],
+      "text": "If the tool retrieves someone else’s order, a support worker could reveal where and when another person will collect a parcel.",
+      "source": "Possible consequence of mixing up orders when reading the data in section 2 of the service design."
+    },
+    {
+      "kind": "proposal",
+      "to": ["C08"],
+      "text": "Have the server check that each order belongs to the signed-in customer before reading it. Use two test accounts to verify that each can retrieve its own order and gets no data for the other account’s order.",
+      "source": "Proposed safeguard against disclosure of another customer’s order. The test has yet to run.",
+      "risks": ["R13"]
+    }
+  ]
+}
