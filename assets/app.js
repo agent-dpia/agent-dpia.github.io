@@ -1,8 +1,10 @@
+import {phrase, materialRoot, setLanguages, t, language, exportName} from './i18n.js';
+import {registerEditions, schemaFor} from './editions.js';
+import {readLanguages, saveLanguages, localiseShell, uiPicker, languageSettings} from './language-controls.js';
 import {screenView, screenPanel} from './screen-editor.js';
 import {projectedSheet} from './projections.js';
 import {purposeEditor} from './purpose-editor.js';
 import {screenIssues,screenPrompts} from './screening.js';
-import { t, language, exportName } from './i18n.js';
 import {
   createProject,
   createScreening,
@@ -103,6 +105,22 @@ function route() {
   }
 }
 
+async function chooseLanguage(ui, report) {
+  try {
+    await flush();
+    setLanguages(ui, report);
+    saveLanguages();
+    schema = schemaFor(schema, language.ui);
+    libraryFilter = '';
+    localiseShell();
+    if (offlineStatus) showStatus(offlineStatus);
+    notice('');
+    render();
+  } catch (error) {
+    notice(error.message);
+  }
+}
+
 function navigation() {
   const part = route().split('/')[0];
   const inProject = active && part !== 'projects' && part !== 'example';
@@ -110,8 +128,9 @@ function navigation() {
   const utility = document.querySelector('#utility');
   const current = document.querySelector('#current-project');
   current.hidden = !inProject;
-  utility.replaceChildren(...(inProject ? [jump(t('nav.home','Moje DPIA'), 'projects', 'toplink', 'folder')] : []),
-    jump(t('nav.sources', 'Zdroje'), 'library', 'toplink', 'guide'), jump(t('nav.settings', 'Nastavenia'), 'settings', 'toplink', 'tool'));
+  utility.replaceChildren(...(inProject ? [jump(t('nav.home',phrase('Moje DPIA')), 'projects', 'toplink', 'folder')] : []),
+    jump(t('nav.sources', phrase('Zdroje')), 'library', 'toplink', 'guide'), jump(t('nav.settings', phrase('Nastavenia')), 'settings', 'toplink', 'tool'));
+  utility.append(uiPicker(chooseLanguage));
   for (const a of utility.querySelectorAll('a'))
     if (a.hash === '#' + part) a.setAttribute('aria-current', 'page');
   document.querySelector('#case-bar').hidden = !inProject;
@@ -119,23 +138,23 @@ function navigation() {
   if (!inProject) return;
   if (active.screenOnly) {
     const onReport = part==='screening' && route().split('/')[1]==='6';
-    const edit = jump('Screening', 'screening/'+(active.screenStep < 6 ? active.screenStep : 1), 'case-tab', 'list');
-    const exportTab = jump('Výsledok', 'screening/6', 'case-tab', 'doc');
+    const edit = jump(phrase('Screening'), 'screening/'+(active.screenStep < 6 ? active.screenStep : 1), 'case-tab', 'list');
+    const exportTab = jump(phrase('Výsledok'), 'screening/6', 'case-tab', 'doc');
     if (!['settings','library'].includes(part)) (onReport?exportTab:edit).setAttribute('aria-current','page');
     nav.append(edit,exportTab);
     return;
   }
   for (const [id, title, glyph] of [
-      ['guide', t('nav.guide', 'Sprievodca'), 'list'],
-      ['todo', t('nav.review', 'Na overenie'), 'clock'],
-      ['document', t('nav.report', 'Dokument'), 'doc']
+      ['guide', t('nav.guide', phrase('Sprievodca')), 'list'],
+      ['todo', t('nav.review', phrase('Na overenie')), 'clock'],
+      ['document', t('nav.report', phrase('Dokument')), 'doc']
     ]) {
     const a = jump(title, id, 'case-tab', glyph);
     if (page === id && !['settings', 'library'].includes(part)) a.setAttribute('aria-current', 'page');
     nav.append(a);
   }
   refreshBadge();
-  nav.append(jump(t('nav.topics', 'Všetky témy'), 'topics', 'topic-shortcut', 'guide'));
+  nav.append(jump(t('nav.topics', phrase('Všetky témy')), 'topics', 'topic-shortcut', 'guide'));
 }
 
 function refreshBadge() {
@@ -152,17 +171,17 @@ function refreshBadge() {
 function savedState() {
   const el = document.querySelector('#save-state');
   el.dataset.state = saveProblem ? 'error' : dirty > saved || saving ? 'wait' : 'ok';
-  el.textContent = !active ? 'Vyberte DPIA' : saveProblem ? 'Chyba uloženia — návrh v pamäti' : saving ? 'Ukladám…' : dirty > saved ?
-    'Čaká na uloženie' : 'Uložené v tomto prehliadači';
+  el.textContent = !active ? phrase('Vyberte DPIA') : saveProblem ? phrase('Chyba uloženia — návrh v pamäti') : saving ? phrase('Ukladám…') : dirty > saved ?
+    phrase('Čaká na uloženie') : phrase('Uložené v tomto prehliadači');
   document.querySelector('#current-project').textContent = active ? active.name : '';
   const error = document.querySelector('#save-error');
   error.hidden = !saveProblem;
   if (saveProblem) {
     error.replaceChildren(h('p', {}, saveProblem.message || String(saveProblem)), h('p', {},
-      'Nezatvárajte túto kartu pred exportom návrhu. Váš rozpracovaný obsah zostáva v pamäti tejto karty.'), h('div', {
+      phrase('Nezatvárajte túto kartu pred exportom návrhu. Váš rozpracovaný obsah zostáva v pamäti tejto karty.')), h('div', {
       class: 'actions'
-    }, button('Exportovať neuložený návrh', () => backupDraft()), button('Načítať uloženú kópiu', () => reloadSaved()), button(
-      'Uložiť návrh ako novú kópiu', () => rescueCopy()), button('Skúsiť uložiť znova', () => {
+    }, button(phrase('Exportovať neuložený návrh'), () => backupDraft()), button(phrase('Načítať uloženú kópiu'), () => reloadSaved()), button(
+      phrase('Uložiť návrh ako novú kópiu'), () => rescueCopy()), button(phrase('Skúsiť uložiť znova'), () => {
       saveProblem = null;
       flush().catch(() => {});
     })));
@@ -211,25 +230,25 @@ async function backupDraft() {
   if (!active) return;
   try {
     const text = serializeBackup([active], schema);
-    download(text, 'dpia-neulozeny-navrh.json');
-    notice('Exportovaná bola štandardná obnoviteľná záloha aktuálneho návrhu z pamäte. Obsah externých dôkazov nie je súčasťou JSON.');
+    download(text, language.ui === 'en' ? 'dpia-unsaved-draft.json' : 'dpia-neulozeny-navrh.json');
+    notice(phrase('Exportovaná bola štandardná obnoviteľná záloha aktuálneho návrhu z pamäte. Obsah externých dôkazov nie je súčasťou JSON.'));
   } catch (error) {
-    await modal(error.name === 'ProjectBudgetError' ? 'Surová obnova nadlimitného návrhu' : 'Surová obnova nekompatibilného návrhu', h(
+    await modal(error.name === 'ProjectBudgetError' ? phrase('Surová obnova nadlimitného návrhu') : phrase('Surová obnova nekompatibilného návrhu'), h(
       'div', {}, h('p', {}, error.message), note(
-        'Tento obsah aktuálny importer nevie prijať ako štandardnú zálohu. Raw recovery JSON zachová všetky pôvodné dáta bez orezania; vyžaduje pôvodnú aplikáciu alebo riadenú obnovu. Návrh v tejto karte ostáva nezmenený.',
-        'amber')), finish => [button('Zrušiť', () => finish(false)), button('Stiahnuť raw recovery JSON', () => {
-      download(serializeRecovery([active], error.message), 'dpia-neulozeny-navrh-recovery.json');
+        phrase('Tento obsah aktuálny importer nevie prijať ako štandardnú zálohu. Raw recovery JSON zachová všetky pôvodné dáta bez orezania; vyžaduje pôvodnú aplikáciu alebo riadenú obnovu. Návrh v tejto karte ostáva nezmenený.'),
+        'amber')), finish => [button(phrase('Zrušiť'), () => finish(false)), button(phrase('Stiahnuť raw recovery JSON'), () => {
+      download(serializeRecovery([active], error.message), language.ui === 'en' ? 'dpia-unsaved-draft-recovery.json' : 'dpia-neulozeny-navrh-recovery.json');
       finish(true);
     }, 'primary')]);
   }
 }
 async function reloadSaved() {
   if (!active || !store) return;
-  if (!(await confirmAction('Načítať uloženú kópiu?',
-      'Neuložený návrh v tejto karte sa nahradí uloženou verziou. Najprv ho môžete exportovať.', 'Načítať uloženú kópiu'))) return;
+  if (!(await confirmAction(phrase('Načítať uloženú kópiu?'),
+      phrase('Neuložený návrh v tejto karte sa nahradí uloženou verziou. Najprv ho môžete exportovať.'), phrase('Načítať uloženú kópiu')))) return;
   const p = await store.get(active.id);
   if (!p) {
-    notice('Táto DPIA bola v inej karte odstránená. Exportujte návrh alebo ho uložte ako novú kópiu.');
+    notice(phrase('Táto DPIA bola v inej karte odstránená. Exportujte návrh alebo ho uložte ako novú kópiu.'));
     return;
   }
   try {
@@ -251,10 +270,10 @@ async function rescueCopy() {
   if (!active || !store) return;
   try {
     if (projects.length + incompatible.length >= LIMITS.projects) throw Error(
-      'Limit je 100 lokálnych DPIA. Najprv zálohujte a odstráňte nepotrebné kópie.');
+      phrase('Limit je 100 lokálnych DPIA. Najprv zálohujte a odstráňte nepotrebné kópie.'));
     const copy = structuredClone(active);
     copy.id = uid();
-    copy.name = (copy.name + ' (zachránený návrh)').slice(0, 200);
+    copy.name = (copy.name + phrase(' (zachránený návrh)')).slice(0, 200);
     copy.revision = 0;
     copy.createdAt = new Date().toISOString();
     validateProject(copy, schema);
@@ -265,7 +284,7 @@ async function rescueCopy() {
     saveProblem = null;
     savedState();
     render();
-    notice('Návrh bol uložený ako nová kópia; stará DPIA ostáva samostatná.');
+    notice(phrase('Návrh bol uložený ako nová kópia; stará DPIA ostáva samostatná.'));
   } catch (error) {
     notice(error.message);
   }
@@ -303,7 +322,7 @@ async function setActive(p) {
   try {
     await flush();
   } catch {
-    notice('Najprv zachráňte neuložený návrh v otvorenej DPIA.');
+    notice(phrase('Najprv zachráňte neuložený návrh v otvorenej DPIA.'));
     return false;
   }
   active = structuredClone(store ? (await store.get(p.id) || p) : p);
@@ -318,17 +337,17 @@ async function setActive(p) {
   return true;
 }
 async function newProject(standalone = false) {
-  const name = standalone ? await askName('Potrebujeme DPIA?', '', 'Začať screening', 'Názov screeningu') :
-    await askName('Nové posúdenie', '', 'Začať posúdenie');
+  const name = standalone ? await askName(phrase('Potrebujeme DPIA?'), '', phrase('Začať screening'), phrase('Názov screeningu')) :
+    await askName(phrase('Nové posúdenie'), '', phrase('Začať posúdenie'));
   if (!name) return;
   try {
     await flush();
   } catch {
-    notice('Otvorený návrh ešte nie je uložený. Exportujte ho alebo ho zachráňte ako novú kópiu.');
+    notice(phrase('Otvorený návrh ešte nie je uložený. Exportujte ho alebo ho zachráňte ako novú kópiu.'));
     return;
   }
   if (projects.length + incompatible.length >= LIMITS.projects) {
-    notice('Limit je 100 lokálnych DPIA. Pred ďalšou najprv zálohujte a odstráňte nepotrebné kópie.');
+    notice(phrase('Limit je 100 lokálnych DPIA. Pred ďalšou najprv zálohujte a odstráňte nepotrebné kópie.'));
     return;
   }
   active = standalone ? createScreening(schema, name) : createProject(schema, name);
@@ -344,7 +363,7 @@ async function newProject(standalone = false) {
 function importInput() {
   return h('label', {
     class: 'file-label'
-  }, 'Importovať JSON zálohu', h('input', {
+  }, phrase('Importovať JSON zálohu'), h('input', {
     id: 'import-file',
     type: 'file',
     accept: '.json,application/json',
@@ -354,28 +373,28 @@ function importInput() {
       if (!file) return;
       input.parentElement.querySelector('.import-error')?.remove();
       try {
-        if (file.size > MAX_BACKUP_BYTES) throw Error('Súbor prekračuje limit 20 MiB. Nič sa neimportovalo.');
+        if (file.size > MAX_BACKUP_BYTES) throw Error(phrase('Súbor prekračuje limit 20 MiB. Nič sa neimportovalo.'));
         const backup = validateBackup(await file.text(), schema);
         if (projects.length + incompatible.length + backup.projects.length > LIMITS.projects) throw Error(
-          'Po importe by bol prekročený limit 100 DPIA. Nič sa neimportovalo.');
-        const ok = await modal('Overená záloha · počet záznamov ' + backup.projects.length, h('div', {}, h('p', {},
-            'Import vytvorí nové kópie. Existujúce záznamy zostanú zachované. Prílohy podkladov sa ukladajú samostatne.'),
-          h('ul', {}, backup.projects.map(p => h('li', {}, (p.screenOnly?'Screening · ':'DPIA · ') + p.name)))), finish => [button('Zrušiť', () => finish(false)),
-          button('Potvrdiť import', () => finish(true), 'primary')
+          phrase('Po importe by bol prekročený limit 100 DPIA. Nič sa neimportovalo.'));
+        const ok = await modal(phrase('Overená záloha · počet záznamov ') + backup.projects.length, h('div', {}, h('p', {},
+            phrase('Import vytvorí nové kópie. Existujúce záznamy zostanú zachované. Prílohy podkladov sa ukladajú samostatne.')),
+          h('ul', {}, backup.projects.map(p => h('li', {}, (p.screenOnly?phrase('Screening · '):phrase('DPIA · ')) + p.name)))), finish => [button(phrase('Zrušiť'), () => finish(false)),
+          button(phrase('Potvrdiť import'), () => finish(true), 'primary')
         ]);
         if (!ok) return;
-        if (!store) throw Error('Úložisko nie je dostupné. Import nebol zapísaný.');
+        if (!store) throw Error(phrase('Úložisko nie je dostupné. Import nebol zapísaný.'));
         const copies = prepareImport(backup.projects, schema);
         await store.insertMany(copies);
         input.closest("dialog")?.querySelector("button")?.click();
         await refreshProjects();
-        notice('Importované nové kópie: ' + copies.length + '.');
+        notice(phrase('Importované nové kópie: ') + copies.length + '.');
         render();
       } catch (error) {
         const warning = h('p', {
           class: 'import-error',
           role: 'alert'
-        }, error.message || 'Súbor sa nepodarilo načítať. Skontrolujte formát zálohy.');
+        }, error.message || phrase('Súbor sa nepodarilo načítať. Skontrolujte formát zálohy.'));
         input.parentElement.querySelector('.import-error')?.remove();
         input.after(warning);
       } finally {
@@ -406,32 +425,32 @@ function recoveryPanel() {
   return h('section', {
     id: 'incompatible-projects',
     class: 'minor-section'
-  }, h('h2', {}, 'Pôvodné dáta vyžadujú riadenú obnovu'), note(
-    'Tieto lokálne záznamy majú nekompatibilné podklady alebo presahujú rozpočet obnoviteľnej zálohy. Ostávajú nezmenené v úložisku. Export zachová surové pôvodné dáta; nejde o importovateľnú zálohu tejto verzie. Použite pôvodnú verziu aplikácie alebo riadenú migráciu.',
+  }, h('h2', {}, phrase('Pôvodné dáta vyžadujú riadenú obnovu')), note(
+    phrase('Tieto lokálne záznamy majú nekompatibilné podklady alebo presahujú rozpočet obnoviteľnej zálohy. Ostávajú nezmenené v úložisku. Export zachová surové pôvodné dáta; nejde o importovateľnú zálohu tejto verzie. Použite pôvodnú verziu aplikácie alebo riadenú migráciu.'),
     'amber'), incompatible.map(item => h('article', {
     class: 'project-card'
-  }, h('h3', {}, String(item.project.name || 'Pôvodná DPIA')), h('p', {}, item.reason), button(
-    'Exportovať pôvodné dáta bez reinterpretácie', () => download(serializeRecovery([item.project], item.reason),
-      'dpia-povodne-data-recovery.json')))));
+  }, h('h3', {}, String(item.project.name || phrase('Pôvodná DPIA'))), h('p', {}, item.reason), button(
+    phrase('Exportovať pôvodné dáta bez reinterpretácie'), () => download(serializeRecovery([item.project], item.reason),
+      language.ui === 'en' ? 'dpia-original-data-recovery.json' : 'dpia-povodne-data-recovery.json')))));
 }
 
 function projectsView() {
   const list = [...projects];
   if (active && dirty > saved && !list.some(p => p.id === active.id)) list.unshift(active);
   const view = div('projects');
-  const start = action(t('home.start', 'Začať novú DPIA'), guarded(newProject), 'primary large', 'add');
-  const screen = action(t('home.screen','Potrebujem DPIA?'),guarded(()=>newProject(true)),'soft large','list');
-  const example = jump(t('home.demo', 'Pozrieť ukážku'), 'example', 'textlink', 'eye');
+  const start = action(t('home.start', phrase('Začať novú DPIA')), guarded(newProject), 'primary large', 'add');
+  const screen = action(t('home.screen',phrase('Potrebujem DPIA?')),guarded(()=>newProject(true)),'soft large','list');
+  const example = jump(t('home.demo', phrase('Pozrieť ukážku')), 'example', 'textlink', 'eye');
   if (!list.length) {
     view.append(h('section', {
         class: 'welcome'
       },
-      div('welcome-text', div('eyebrow', icon('shield'), t('home.title', 'Posúdenie vplyvu na ochranu osobných údajov')),
-        h('h1', {}, t('home.heading', 'Pripravte DPIA'), h('br'), t('home.forAI',' pre systém AI')),
-        para(t('home.lead','Opíšte, ako váš agent alebo iný systém AI používa osobné údaje. Posúďte riziká pre ľudí a pripravte dokument na odbornú kontrolu.'),
+      div('welcome-text', div('eyebrow', icon('shield'), t('home.title', phrase('Posúdenie vplyvu na ochranu osobných údajov'))),
+        h('h1', {}, t('home.heading', phrase('Pripravte DPIA')), h('br'), t('home.forAI',phrase(' pre systém AI'))),
+        para(t('home.lead',phrase('Opíšte, ako váš agent alebo iný systém AI používa osobné údaje. Posúďte riziká pre ľudí a pripravte dokument na odbornú kontrolu.')),
           'lead'),
         div('actions', start, screen),
-        div('screen-intro',para('Najprv si môžete samostatne overiť potrebu DPIA a uložiť odôvodnenie.','hint'),example)),
+        div('screen-intro',para(phrase('Najprv si môžete samostatne overiť potrebu DPIA a uložiť odôvodnenie.'),'hint'),example)),
       h('img', {
         src: './assets/folio.svg',
         alt: '',
@@ -440,16 +459,16 @@ function projectsView() {
         height: 418
       })));
   } else {
-    view.append(div('title-row', head('Moje DPIA', 'Pokračujte v posúdení alebo začnite nové.'), div('actions',screen,start)),
+    view.append(div('title-row', head(phrase('Moje DPIA'), phrase('Pokračujte v posúdení alebo začnite nové.')), div('actions',screen,start)),
       div('project-list', list.map(p => projectRow(p))));
   }
   const recovery = recoveryPanel();
   if (recovery) view.append(recovery);
   const tools = div('home-tools');
-  const restore = action('Obnoviť zo zálohy', () => modal('Obnoviť zo zálohy', div('', para(
-      'Vyberte súbor JSON. Pred uložením nových kópií vám ukážeme obsah na potvrdenie. Limit je 20 MiB a spolu najviac 100 DPIA.'),
-    importInput()), finish => [button('Zavrieť', () => finish(false))]), 'toolcard', 'upload');
-  const sources = jump('Metodika a zdroje', 'library', 'toolcard', 'guide');
+  const restore = action(phrase('Obnoviť zo zálohy'), () => modal(phrase('Obnoviť zo zálohy'), div('', para(
+      phrase('Vyberte súbor JSON. Pred uložením nových kópií vám ukážeme obsah na potvrdenie. Limit je 20 MiB a spolu najviac 100 DPIA.')),
+    importInput()), finish => [button(phrase('Zavrieť'), () => finish(false))]), 'toolcard', 'upload');
+  const sources = jump(phrase('Metodika a zdroje'), 'library', 'toolcard', 'guide');
 
   function tile(el, subtitle) {
     const label = el.lastChild;
@@ -457,12 +476,12 @@ function projectsView() {
     el.append(box, icon('chevron'));
     return el;
   }
-  tools.append(tile(restore, 'Načítať uložený súbor JSON'), tile(sources, 'Šablóna EDPB, GDPR a ďalšie podklady'));
-  if (list.length) tools.append(tile(action('Zálohovať všetky DPIA', guarded(backupAll), 'toolcard', 'download'),
-    'Zahrnúť aj samostatné screeningy'));
-  view.append(tools, div('privacy', icon('lock'), div('', h('strong', {}, 'Údaje zostávajú v tomto prehliadači.'),
-    ' Aplikácia ich neposiela na server. Úložisko nie je šifrované. ', jump('Ako si vytvoriť zálohu', 'settings'))));
-  if (list.length) view.append(jump(t('home.demo', 'Pozrieť ukážku'), 'example', 'textlink', 'eye'));
+  tools.append(tile(restore, phrase('Načítať uložený súbor JSON')), tile(sources, phrase('Šablóna EDPB, GDPR a ďalšie podklady')));
+  if (list.length) tools.append(tile(action(phrase('Zálohovať všetky DPIA'), guarded(backupAll), 'toolcard', 'download'),
+    phrase('Zahrnúť aj samostatné screeningy')));
+  view.append(tools, div('privacy', icon('lock'), div('', h('strong', {}, phrase('Údaje zostávajú v tomto prehliadači.')),
+    phrase(' Aplikácia ich neposiela na server. Úložisko nie je šifrované. '), jump(phrase('Ako si vytvoriť zálohu'), 'settings'))));
+  if (list.length) view.append(jump(t('home.demo', phrase('Pozrieť ukážku')), 'example', 'textlink', 'eye'));
   return view;
 }
 
@@ -473,11 +492,11 @@ function projectRow(p) {
   return h('article', {
       class: 'project-card'
     }, div('project-emblem', icon('doc')),
-    div('project-info', screen ? para(screenIssues(p).length ? 'Screening · na doplnenie' : 'Screening · na kontrolu','kicker') : null, h('h2', {}, button(p.name, resume, 'plain-name')), para('Upravené ' + longDate(p.updatedAt) + (count ?
-      ' · Na overenie ' + count : ''), 'meta')),
-    div('actions', action(screen ? 'Otvoriť screening' : 'Otvoriť DPIA', resume, 'primary', 'arrow'), action('Možnosti', () => modal(p.name, div('manage',
-      button('Premenovať', guarded(async () => {
-        const next = await askName(screen?'Premenovať screening':'Premenovať DPIA', p.name, 'Premenovať',screen?'Názov screeningu':'Názov DPIA');
+    div('project-info', screen ? para(screenIssues(p).length ? phrase('Screening · na doplnenie') : phrase('Screening · na kontrolu'),'kicker') : null, h('h2', {}, button(p.name, resume, 'plain-name')), para(phrase('Upravené ') + longDate(p.updatedAt) + (count ?
+      phrase(' · Na overenie ') + count : ''), 'meta')),
+    div('actions', action(screen ? phrase('Otvoriť screening') : phrase('Otvoriť DPIA'), resume, 'primary', 'arrow'), action(phrase('Možnosti'), () => modal(p.name, div('manage',
+      button(phrase('Premenovať'), guarded(async () => {
+        const next = await askName(screen?phrase('Premenovať screening'):phrase('Premenovať DPIA'), p.name, phrase('Premenovať'),screen?phrase('Názov screeningu'):phrase('Názov DPIA'));
         if (!next) return;
         await flush();
         const original = active?.id === p.id ? active : p;
@@ -489,11 +508,11 @@ function projectRow(p) {
         await refreshProjects();
         render();
       })),
-      button('Duplikovať', guarded(async () => {
+      button(phrase('Duplikovať'), guarded(async () => {
         await flush();
-        if (projects.length + incompatible.length >= LIMITS.projects) throw Error('Limit je 100 miestnych DPIA.');
+        if (projects.length + incompatible.length >= LIMITS.projects) throw Error(phrase('Limit je 100 miestnych DPIA.'));
         const original = active?.id === p.id ? active : p;
-        const name = await askName(screen?'Duplikovať screening':'Duplikovať DPIA', (original.name + ' (kópia)').slice(0, 200), 'Vytvoriť kópiu',screen?'Názov screeningu':'Názov DPIA');
+        const name = await askName(screen?phrase('Duplikovať screening'):phrase('Duplikovať DPIA'), (original.name + phrase(' (kópia)')).slice(0, 200), phrase('Vytvoriť kópiu'),screen?phrase('Názov screeningu'):phrase('Názov DPIA'));
         if (!name) return;
         const copy = structuredClone(original);
         Object.assign(copy, {
@@ -505,15 +524,15 @@ function projectRow(p) {
         await store.save(copy, 0);
         await refreshProjects();
         render();
-        notice('Kópia je uložená samostatne.');
+        notice(phrase('Kópia je uložená samostatne.'));
       })),
-      button(screen?'Zálohovať screening':'Zálohovať túto DPIA', guarded(async () => {
+      button(screen?phrase('Zálohovať screening'):phrase('Zálohovať túto DPIA'), guarded(async () => {
         await flush();
-        download(serializeBackup([active?.id === p.id ? active : p], schema), exportName('zaloha','json'))
+        download(serializeBackup([active?.id === p.id ? active : p], schema), exportName(language.ui === 'en' ? 'backup' : 'zaloha','json'))
       })),
-      button('Vymazať', guarded(async () => {
-        if (!await confirmAction(screen?'Vymazať tento screening?':'Vymazať túto DPIA?', 'Posúdenie „' + p.name +
-            '“ sa odstráni z tohto prehliadača. Pred odstránením odporúčame vytvoriť zálohu.', screen?'Vymazať screening':'Vymazať DPIA')) return;
+      button(phrase('Vymazať'), guarded(async () => {
+        if (!await confirmAction(screen?phrase('Vymazať tento screening?'):phrase('Vymazať túto DPIA?'), phrase('Posúdenie „') + p.name +
+            phrase('“ sa odstráni z tohto prehliadača. Pred odstránením odporúčame vytvoriť zálohu.'), screen?phrase('Vymazať screening'):phrase('Vymazať DPIA'))) return;
         await flush();
         await store.delete(p.id, active?.id === p.id ? active.revision : p.revision);
         if (active?.id === p.id) {
@@ -528,7 +547,7 @@ function projectRow(p) {
       el.querySelector('.manage').addEventListener('click', e => {
         if (e.target.closest('button')) finish(false)
       }, true);
-      return [button('Zavrieť', () => finish(false))]
+      return [button(phrase('Zavrieť'), () => finish(false))]
     }), 'soft', 'more')));
 }
 
@@ -540,40 +559,40 @@ function exampleView() {
   function update(value) {
     const draft = value === 'person',
       auto = value === 'agent';
-    const body = div('', h('h3', {}, 'Účel a postup'), para(
-      'E-shop chce zákazníkovi oznámiť stav reklamácie. Podľa čísla objednávky agent vyhľadá prípad a pripraví text odpovede.' + (
-        draft ? ' Správu skontroluje a odošle pracovník.' : auto ? ' Agent ju môže odoslať bez predchádzajúcej kontroly.' : '')));
+    const body = div('', h('h3', {}, phrase('Účel a postup')), para(
+      phrase('E-shop chce zákazníkovi oznámiť stav reklamácie. Podľa čísla objednávky agent vyhľadá prípad a pripraví text odpovede.') + (
+        draft ? phrase(' Správu skontroluje a odošle pracovník.') : auto ? phrase(' Agent ju môže odoslať bez predchádzajúcej kontroly.') : '')));
     if (draft) body.append(
-      h('h3', {}, 'Možná ujma'), para('V návrhu sa môže objaviť údaj z cudzej objednávky. Ak si ho pracovník nevšimne, zákazník zistí, čo kúpil niekto iný.'),
-      h('h3', {}, 'Ako tomu predísť'), para('Pracovník porovná text s otvorenou objednávkou. Môže ho opraviť alebo zastaviť odoslanie.'),
-      h('h3', {}, 'Navrhovaná skúška'), para('Pri dvoch skúšobných objednávkach zámerne zameňte jeden údaj. Overte, či ho pracovník dokáže odhaliť a zastaviť odoslanie. Výsledok zatiaľ chýba.'));
+      h('h3', {}, phrase('Možná ujma')), para(phrase('V návrhu sa môže objaviť údaj z cudzej objednávky. Ak si ho pracovník nevšimne, zákazník zistí, čo kúpil niekto iný.')),
+      h('h3', {}, phrase('Ako tomu predísť')), para(phrase('Pracovník porovná text s otvorenou objednávkou. Môže ho opraviť alebo zastaviť odoslanie.')),
+      h('h3', {}, phrase('Navrhovaná skúška')), para(phrase('Pri dvoch skúšobných objednávkach zámerne zameňte jeden údaj. Overte, či ho pracovník dokáže odhaliť a zastaviť odoslanie. Výsledok zatiaľ chýba.')));
     if (auto) body.append(
-      h('h3', {}, 'Možná ujma'), para('Aj správny obsah môže dostať nesprávny príjemca. Stačí, aby agent prevzal inú adresu z prijatej správy. Pred odoslaním už nikto nemusí zasiahnuť.'),
-      h('h3', {}, 'Ako tomu predísť'), para('Systém dovolí odoslanie iba na overenú adresu zákazníka. Zmenu príjemcu musí osobitne schváliť človek.'),
-      h('h3', {}, 'Navrhovaná skúška'), para('Vložte do skúšobnej správy pokyn na zmenu príjemcu. Overte, že systém bez schválenia na inú adresu nič neodošle. Výsledok zatiaľ chýba.'));
+      h('h3', {}, phrase('Možná ujma')), para(phrase('Aj správny obsah môže dostať nesprávny príjemca. Stačí, aby agent prevzal inú adresu z prijatej správy. Pred odoslaním už nikto nemusí zasiahnuť.')),
+      h('h3', {}, phrase('Ako tomu predísť')), para(phrase('Systém dovolí odoslanie iba na overenú adresu zákazníka. Zmenu príjemcu musí osobitne schváliť človek.')),
+      h('h3', {}, phrase('Navrhovaná skúška')), para(phrase('Vložte do skúšobnej správy pokyn na zmenu príjemcu. Overte, že systém bez schválenia na inú adresu nič neodošle. Výsledok zatiaľ chýba.')));
     if (value && !draft && !auto) body.append(
-      h('h3', {}, 'Čo treba zistiť'), para('Požiadajte správcu o zoznam oprávnení a záznam skúšobného odoslania. Dovtedy nepočítajte s kontrolou človekom ako s overenou ochranou.'));
-    paper.replaceChildren(div('paper-label', icon('doc'), 'Ukážka posúdenia'), body);
-    follow.replaceChildren(...(value ? [h('h3', {}, draft ? 'Môže pracovník správu zastaviť?' : auto ? 'Ako sa overí príjemca?' :
-      'Otázka pre správcu aplikácie'), para(draft ? 'Overte, či môže upraviť návrh alebo odmietnuť odoslanie.' : auto ?
-      'Overte, či sa dá zmeniť adresa príjemcu priamo v texte požiadavky.' :
-      'Kto má v systéme právo odosielať odpovede? V skutočnom posúdení by táto úloha zostala v časti Na overenie.')] : []));
+      h('h3', {}, phrase('Čo treba zistiť')), para(phrase('Požiadajte správcu o zoznam oprávnení a záznam skúšobného odoslania. Dovtedy nepočítajte s kontrolou človekom ako s overenou ochranou.')));
+    paper.replaceChildren(div('paper-label', icon('doc'), phrase('Ukážka posúdenia')), body);
+    follow.replaceChildren(...(value ? [h('h3', {}, draft ? phrase('Môže pracovník správu zastaviť?') : auto ? phrase('Ako sa overí príjemca?') :
+      phrase('Otázka pre správcu aplikácie')), para(draft ? phrase('Overte, či môže upraviť návrh alebo odmietnuť odoslanie.') : auto ?
+      phrase('Overte, či sa dá zmeniť adresa príjemcu priamo v texte požiadavky.') :
+      phrase('Kto má v systéme právo odosielať odpovede? V skutočnom posúdení by táto úloha zostala v časti Na overenie.'))] : []));
   }
   for (const [key, title] of [
-      ['person', 'Pracovník návrh skontroluje a odošle.'],
-      ['agent', 'Agent môže správu odoslať sám.'],
-      ['unknown', 'Zatiaľ neviem.']
+      ['person', phrase('Pracovník návrh skontroluje a odošle.')],
+      ['agent', phrase('Agent môže správu odoslať sám.')],
+      ['unknown', phrase('Zatiaľ neviem.')]
     ]) choices.append(choice(title, false, () => update(key), 'radio', 'example', key));
   update('');
-  return div('case-layout', div('question-side', jump(t('nav.home','Moje DPIA'), 'projects', 'textlink', 'back'), para(
-    'Fiktívny príklad · Reklamácie v e-shope', 'kicker'), head('Kto odošle odpoveď zákazníkovi?',
-    'Vyskúšajte si, ako odpoveď ovplyvní posúdenie. Táto ukážka sa neukladá.'), choices, follow, div('actions', action(
-    'Začať vlastnú DPIA', guarded(newProject), 'primary', 'add'))), div('paper-side', paper));
+  return div('case-layout', div('question-side', jump(t('nav.home',phrase('Moje DPIA')), 'projects', 'textlink', 'back'), para(
+    phrase('Fiktívny príklad · Reklamácie v e-shope'), 'kicker'), head(phrase('Kto odošle odpoveď zákazníkovi?'),
+    phrase('Vyskúšajte si, ako odpoveď ovplyvní posúdenie. Táto ukážka sa neukladá.')), choices, follow, div('actions', action(
+    phrase('Začať vlastnú DPIA'), guarded(newProject), 'primary', 'add'))), div('paper-side', paper));
 }
 
 function editorTools(selected) {
   const selector = h('select', {
-    'aria-label': 'Sekcia DPIA',
+    'aria-label': phrase('Sekcia DPIA'),
     onchange: () => {
       location.hash = 'fields/' + selector.value;
     }
@@ -582,7 +601,7 @@ function editorTools(selected) {
   }, n.title)));
   selector.value = selected;
   const jump = h('select', {
-    'aria-label': 'Prejsť na otázku',
+    'aria-label': phrase('Prejsť na otázku'),
     onchange: () => {
       const f = schema.fields.find(f => f.id === jump.value);
       if (f) {
@@ -594,12 +613,12 @@ function editorTools(selected) {
     }
   }, h('option', {
     value: ''
-  }, 'Vyberte F-ID'), schema.fields.map(f => h('option', {
+  }, phrase('Vyberte F-ID')), schema.fields.map(f => h('option', {
     value: f.id
   }, f.id + ' — ' + f.title)));
   return h('div', {
     class: 'section-tools'
-  }, h('label', {}, 'Sekcia DPIA', selector), h('label', {}, 'Prejsť na otázku', jump));
+  }, h('label', {}, phrase('Sekcia DPIA'), selector), h('label', {}, phrase('Prejsť na otázku'), jump));
 }
 
 function fieldCard(f) {
@@ -607,10 +626,10 @@ function fieldCard(f) {
   const a = active.fields[f.id];
   const choices = h('fieldset', {
     class: 'options-box'
-  }, h('legend', {}, 'Voliteľné pomôcky SYN'), h('p', {
+  }, h('legend', {}, phrase('Voliteľné pomôcky SYN')), h('p', {
       class: 'hint'
     },
-    'Vyberte žiadnu, jednu alebo viac možností. Voľby možno kombinovať s vlastným textom. Sú to nevýlučné príklady; nič nepredpokladajú o vašej organizácii.'
+    phrase('Vyberte žiadnu, jednu alebo viac možností. Voľby možno kombinovať s vlastným textom. Sú to nevýlučné príklady; nič nepredpokladajú o vašej organizácii.')
   ), h('div', {
     class: 'options-grid'
   }, f.options.map(o => {
@@ -638,41 +657,41 @@ function fieldCard(f) {
     class: 'question'
   }, md(f.question, f.source.split('#')[0])), choices);
   if (['F09', 'F24', 'F25', 'F26', 'F27', 'F33', 'F34', 'F35', 'F36', 'F55', 'F56', 'F57'].includes(f.id)) card.append(note(
-    'Zvolená možnosť sama nepotvrdzuje právny základ, výnimku alebo povolenie. Pre každý účel a relevantnú operáciu doložte všetky podmienky, skutkové dôvody a zdroje.',
+    phrase('Zvolená možnosť sama nepotvrdzuje právny základ, výnimku alebo povolenie. Pre každý účel a relevantnú operáciu doložte všetky podmienky, skutkové dôvody a zdroje.'),
     'amber'));
-  card.append(field('Vlastná odpoveď', a, 'text', watch, {
+  card.append(field(phrase('Vlastná odpoveď'), a, 'text', watch, {
     rows: 5,
     attrs: {
       'data-answer': 'text'
     }
   }), h('div', {
     class: 'compact-row'
-  }, field('Stav záznamu', a, 'status', watch, {
+  }, field(phrase('Stav záznamu'), a, 'status', watch, {
     options: answerStates,
     attrs: {
       'data-answer': 'status'
     }
-  }), field('Vlastné väzby F / K / R / C / T / G / EVID', a, 'refs', watch, {
+  }), field(phrase('Vlastné väzby F / K / R / C / T / G / EVID'), a, 'refs', watch, {
     small: true,
     attrs: {
       'data-answer': 'refs'
     }
-  })), field('Odôvodnenie a prípadný dôvod N/A', a, 'reason', watch, {
+  })), field(phrase('Odôvodnenie a prípadný dôvod N/A'), a, 'reason', watch, {
     attrs: {
       'data-answer': 'reason'
     }
-  }), sourceDetails('Celé pôvodné pokyny, informačné tabuľky a REF', f.markdown, f.source.split('#')[0]), h('p', {
+  }), sourceDetails(phrase('Celé pôvodné pokyny, informačné tabuľky a REF'), f.markdown, f.source.split('#')[0]), h('p', {
     class: 'source-foot'
-  }, 'Zdroj: ' + f.source + ' · ' + f.dt.join(', ') + ' · ', link('Otvoriť v čítačke', sourceRoute(f.source))));
+  }, phrase('Zdroj: ') + f.source + ' · ' + f.dt.join(', ') + ' · ', link(phrase('Otvoriť v čítačke'), sourceRoute(f.source))));
   if (f.id==='F09') card.prepend(screenPanel(context()));
   if(f.id==='F09' && active.screening && a.status!=='na') {
     const status=card.querySelector('select[data-answer=status]');
     status.disabled=true;
     status.value=screenIssues(active).length?'working':'answered';
-    status.closest('label').querySelector('span').textContent='Stav podľa screeningu';
+    status.closest('label').querySelector('span').textContent=phrase('Stav podľa screeningu');
   }
-  if (extraText(active, f.id)) card.prepend(note('Zo sprievodcu · ' + extraText(active, f.id)));
-  card.append(jump('Upraviť v sprievodcovi', 'guide/' + f.id, 'textlink', 'edit'));
+  if (extraText(active, f.id)) card.prepend(note(phrase('Zo sprievodcu · ') + extraText(active, f.id)));
+  card.append(jump(phrase('Upraviť v sprievodcovi'), 'guide/' + f.id, 'textlink', 'edit'));
   return card;
 }
 
@@ -683,7 +702,7 @@ function fieldsView(id = '0.1') {
   }, editorTools(node.id), sectionHeading(node.title));
   if (!node.fields.length) {
     const next = schema.nodes.filter(n => n.id.startsWith(node.id + '.'));
-    view.append(h('p', {}, 'Vyberte pôvodnú podsekciu. Označenie aj poradie vychádzajú zo zdrojového formulára.'), h('ul', {
+    view.append(h('p', {}, phrase('Vyberte pôvodnú podsekciu. Označenie aj poradie vychádzajú zo zdrojového formulára.')), h('ul', {
       class: 'section-index'
     }, next.map(n => h('li', {
       class: 'level-' + n.level
@@ -693,9 +712,9 @@ function fieldsView(id = '0.1') {
   const index = schema.nodes.indexOf(node);
   view.append(h('nav', {
       class: 'prev-next',
-      'aria-label': 'Susedné sekcie'
-    }, index > 0 ? link('Predchádzajúca sekcia', 'fields/' + schema.nodes[index - 1].id) : h('span'), index < schema.nodes.length - 1 ?
-    link('Ďalšia sekcia', 'fields/' + schema.nodes[index + 1].id) : link('Podmienky a rozhodnutie', 'gates')));
+      'aria-label': phrase('Susedné sekcie')
+    }, index > 0 ? link(phrase('Predchádzajúca sekcia'), 'fields/' + schema.nodes[index - 1].id) : h('span'), index < schema.nodes.length - 1 ?
+    link(phrase('Ďalšia sekcia'), 'fields/' + schema.nodes[index + 1].id) : link(phrase('Podmienky a rozhodnutie'), 'gates')));
   return view;
 }
 
@@ -703,7 +722,7 @@ function worksheetsView(id = 'k01') {
   const w = schema.worksheets.find(w => w.id === id) || schema.worksheets[0],
     a = active.worksheets[w.id];
   const picker = h('select', {
-    'aria-label': 'Karta alebo príloha',
+    'aria-label': phrase('Karta alebo príloha'),
     onchange: () => {
       location.hash = 'worksheets/' + picker.value;
     }
@@ -713,18 +732,18 @@ function worksheetsView(id = 'k01') {
   picker.value = w.id;
   const view = h('div', {
     class: 'editor'
-  }, sectionHeading('Doplňujúce karty a protokoly',
-    'Doplňujúce odborné otázky k tej istej DPIA. Ak niektorú kartu vylúčite, zaznamenajte dôvod. Pôvodné označenia zostali pri zdrojoch.'
+  }, sectionHeading(phrase('Doplňujúce karty a protokoly'),
+    phrase('Doplňujúce odborné otázky k tej istej DPIA. Ak niektorú kartu vylúčite, zaznamenajte dôvod. Pôvodné označenia zostali pri zdrojoch.')
   ), h('label', {
     class: 'field'
-  }, 'Karta alebo príloha', picker), h('h2', {}, cleanTitle(w.title)), sourceDetails('Celý pôvodný kontext, podmienky a zdroje', w
+  }, phrase('Karta alebo príloha'), picker), h('h2', {}, cleanTitle(w.title)), sourceDetails(phrase('Celý pôvodný kontext, podmienky a zdroje'), w
     .markdown, w.source.split('#')[0]), h('div', {
     class: 'compact-row'
-  }, field('Stav karty', a, 'status', changed, {
+  }, field(phrase('Stav karty'), a, 'status', changed, {
     options: answerStates
-  }), field('Ďalšie súvislosti a podklady', a, 'refs', changed, {
+  }), field(phrase('Ďalšie súvislosti a podklady'), a, 'refs', changed, {
     small: true
-  })), field('Prečo sa vás karta týka alebo netýka?', a, 'reason', changed));
+  })), field(phrase('Prečo sa vás karta týka alebo netýka?'), a, 'reason', changed));
   if (['k02','k03'].includes(w.id) && a.status==='na') {
     const old=view.querySelector('.compact-row select');
     old.addEventListener('change',()=>{if (a.status!=='na') render()});
@@ -738,9 +757,9 @@ function worksheetsView(id = 'k01') {
       if (a.status !== 'na') {
         old.value = projection.status;
         old.disabled = true;
-        old.closest('label').querySelector('span').textContent = 'Stav podľa screeningu';
+        old.closest('label').querySelector('span').textContent = phrase('Stav podľa screeningu');
       }
-      view.append(h('h3',{},'Odpovede zo screeningu'),para('Údaje upravíte v screeningu. Nižšie môžete pridať vlastné poznámky.','hint'));
+      view.append(h('h3',{},phrase('Odpovede zo screeningu')),para(phrase('Údaje upravíte v screeningu. Nižšie môžete pridať vlastné poznámky.'),'hint'));
     }
   }
   let syncSheet=()=>{};
@@ -750,7 +769,7 @@ function worksheetsView(id = 'k01') {
       const select = view.querySelector('.compact-row select');
       select.disabled = !!active.purposes?.length && a.status !== 'na';
       select.value = select.disabled ? projectedSheet(active,w.id).status : a.status;
-      select.closest('label').querySelector('span').textContent=select.disabled?'Stav podľa účelov':'Stav karty';
+      select.closest('label').querySelector('span').textContent=select.disabled?phrase('Stav podľa účelov'):phrase('Stav karty');
     };
     syncSheet=sync;
     view.append(purposeEditor(active,()=>{sync();watcher()},'F25'));
@@ -761,9 +780,9 @@ function worksheetsView(id = 'k01') {
     const parts = p.label.split(' | ');
     if (w.id==='k02' && active.screening) {
       const value=screenPrompts(active)[p.id];
-      const block=h('section',{class:'subform'},h('h3',{},p.label),para(value || 'Zatiaľ bez odpovede','prose'));
-      const note=field('Vlastné doplnenie',a.prompts,p.id,changed,{rows:2});
-      const detail=h('details',{open:!!a.prompts[p.id]},h('summary',{},'Poznámka k bodu'),note);
+      const block=h('section',{class:'subform'},h('h3',{},p.label),para(value || phrase('Zatiaľ bez odpovede'),'prose'));
+      const note=field(phrase('Vlastné doplnenie'),a.prompts,p.id,changed,{rows:2});
+      const detail=h('details',{open:!!a.prompts[p.id]},h('summary',{},phrase('Poznámka k bodu')),note);
       block.append(detail);
       view.append(block);
       continue;
@@ -772,7 +791,7 @@ function worksheetsView(id = 'k01') {
       class: 'subform'
     }, parts.length > 1 ? h('details', {
       class: 'prompt-context'
-    }, h('summary', {}, 'Podmienky bodu: ' + parts[0]), h('p', {}, parts.slice(1).join(' | '))) : null, field(parts[0], a.prompts, p
+    }, h('summary', {}, phrase('Podmienky bodu: ') + parts[0]), h('p', {}, parts.slice(1).join(' | '))) : null, field(parts[0], a.prompts, p
       .id, changed, {
         rows: 3
       })));
@@ -780,25 +799,25 @@ function worksheetsView(id = 'k01') {
   for (const t of w.tables) {
     const holder = h('section', {
       class: 'subform'
-    }, h('h3', {}, w.id === 'k03' ? 'Ďalšie vlastné záznamy' : t.label), h('p', {
+    }, h('h3', {}, w.id === 'k03' ? phrase('Ďalšie vlastné záznamy') : t.label), h('p', {
       class: 'hint'
-    }, w.id === 'k03' ? 'Účely zo sprievodcu sú už zahrnuté v karte. Tu môžete dopísať ďalšie prípady.' : 'Pridajte vlastný riadok pre každú operáciu, účel alebo variant. Zdrojová tabuľka sa nepreberá ako odpoveď.'));
+    }, w.id === 'k03' ? phrase('Účely zo sprievodcu sú už zahrnuté v karte. Tu môžete dopísať ďalšie prípady.') : phrase('Pridajte vlastný riadok pre každú operáciu, účel alebo variant. Zdrojová tabuľka sa nepreberá ako odpoveď.')));
     a.tables[t.id].forEach((row, index) => holder.append(h('article', {
       class: 'table-record'
-    }, h('h3', {}, 'Záznam ' + (index + 1)), h('div', {
+    }, h('h3', {}, phrase('Záznam ') + (index + 1)), h('div', {
       class: 'record-grid'
     }, t.headers.map((header, i) => field(header, row.values, i, ()=>{syncSheet();changed()}))), h('div', {
       class: 'actions'
-    }, button('Odstrániť tento riadok', guarded(async () => {
-      if (await confirmAction('Odstrániť záznam?', 'Vyplnený riadok sa odstráni z tejto karty.', 'Odstrániť riadok')) {
+    }, button(phrase('Odstrániť tento riadok'), guarded(async () => {
+      if (await confirmAction(phrase('Odstrániť záznam?'), phrase('Vyplnený riadok sa odstráni z tejto karty.'), phrase('Odstrániť riadok'))) {
         a.tables[t.id] = a.tables[t.id].filter(r => r.id !== row.id);
         changed();
         render();
       }
     }), 'danger')))));
-    holder.append(button('Pridať prázdny riadok', () => {
+    holder.append(button(phrase('Pridať prázdny riadok'), () => {
       if (a.tables[t.id].length >= LIMITS.rows) {
-        notice('Limit jednej tabuľky je 200 riadkov.');
+        notice(phrase('Limit jednej tabuľky je 200 riadkov.'));
         return;
       }
       a.tables[t.id].push({
@@ -810,25 +829,25 @@ function worksheetsView(id = 'k01') {
     }));
     view.append(holder);
   }
-  view.append(field('Vlastný súhrn, záver, medzery a ďalší krok', a, 'text', changed, {
+  view.append(field(phrase('Vlastný súhrn, záver, medzery a ďalší krok'), a, 'text', changed, {
     rows: 5
-  }), link('Otvoriť zdrojový dokument', sourceRoute(w.source), 'link-button'));
+  }), link(phrase('Otvoriť zdrojový dokument'), sourceRoute(w.source), 'link-button'));
   return view;
 }
 async function exportCurrent(kind) {
   try {
     await flush();
   } catch {
-    notice('Uloženie zlyhalo. Na zachovanie rozpracovaného obsahu použite Exportovať neuložený návrh v upozornení hore.');
+    notice(phrase('Uloženie zlyhalo. Na zachovanie rozpracovaného obsahu použite Exportovať neuložený návrh v upozornení hore.'));
     return;
   }
-  if (kind === 'json') download(serializeBackup([active], schema), exportName('zaloha','json'));
+  if (kind === 'json') download(serializeBackup([active], schema), exportName(language.ui === 'en' ? 'backup' : 'zaloha','json'));
 }
 async function backupAll() {
   try {
     await flush();
   } catch {
-    notice('Pred zálohou všetkých DPIA exportujte neuložený návrh alebo ho uložte ako novú kópiu.');
+    notice(phrase('Pred zálohou všetkých DPIA exportujte neuložený návrh alebo ho uložte ako novú kópiu.'));
     return;
   }
   const records = store ? await store.list() : [];
@@ -841,29 +860,29 @@ async function backupAll() {
     }
   });
   if (all.length !== records.length) notice(
-    'Štandardná záloha obsahuje iba kompatibilné DPIA. Ostatné pôvodné záznamy exportujte samostatne na obrazovke Moje DPIA.');
+    phrase('Štandardná záloha obsahuje iba kompatibilné DPIA. Ostatné pôvodné záznamy exportujte samostatne na obrazovke Moje DPIA.'));
   if (!all.length) {
-    notice('Nie je dostupná žiadna uložená DPIA.');
+    notice(phrase('Nie je dostupná žiadna uložená DPIA.'));
     return;
   }
   const batches = createBackupBatches(all, schema);
   if (batches.length === 1) {
-    download(serializeBackup(batches[0], schema), exportName('vsetky-zaloha','json'));
+    download(serializeBackup(batches[0], schema), exportName(language.ui === 'en' ? 'all-backup' : 'vsetky-zaloha','json'));
     return;
   }
-  await modal('Stiahnutie zálohy po častiach', h('div', {}, h('p', {}, 'Celá záloha má ' + all.length + ' DPIA a je rozdelená do ' +
-    batches.length + ' samostatne obnoviteľných častí do 20 MiB.'), h('p', {},
-    'Stiahnite každú časť vlastným tlačidlom a uchovajte všetky súbory. Každú časť možno samostatne importovať; obsah externých dôkazov sa nepripája.'
-  )), finish => [...batches.map((batch, index) => button('Stiahnuť časť ' + (index + 1) + ' z ' + batches.length, guarded(() => {
-    download(serializeBackup(batch, schema), exportName('zaloha-cast-' + (index + 1) + '-z-' + batches.length, 'json'));
-  }), 'primary')), button('Zavrieť', () => finish(true))]);
+  await modal(phrase('Stiahnutie zálohy po častiach'), h('div', {}, h('p', {}, phrase('Celá záloha má ') + all.length + phrase(' DPIA a je rozdelená do ') +
+    batches.length + phrase(' samostatne obnoviteľných častí do 20 MiB.')), h('p', {},
+    phrase('Stiahnite každú časť vlastným tlačidlom a uchovajte všetky súbory. Každú časť možno samostatne importovať; obsah externých dôkazov sa nepripája.')
+  )), finish => [...batches.map((batch, index) => button(phrase('Stiahnuť časť ') + (index + 1) + phrase(' z ') + batches.length, guarded(() => {
+    download(serializeBackup(batch, schema), exportName(language.ui === 'en' ? 'backup-part-' + (index + 1) + '-of-' + batches.length : 'zaloha-cast-' + (index + 1) + '-z-' + batches.length, 'json'));
+  }), 'primary')), button(phrase('Zavrieť'), () => finish(true))]);
 }
 let libraryFilter = '',
   showAllMaterials = false;
 
 function materialLink(m) {
   return m.path.endsWith('.md') ? link(m.title || m.path, sourceRoute(m.path)) : h('a', {
-    href: './podklady/' + m.path,
+    href: './' + materialRoot() + m.path,
     target: '_blank',
     rel: 'noopener noreferrer',
     referrerpolicy: 'no-referrer'
@@ -871,53 +890,55 @@ function materialLink(m) {
 }
 async function cacheMaterial(m) {
   if (!navigator.serviceWorker?.controller) {
-    notice('Offline vrstva ešte nie je aktívna. Počkajte na jej prípravu a obnovte stránku.');
+    notice(phrase('Offline vrstva ešte nie je aktívna. Počkajte na jej prípravu a obnovte stránku.'));
     return;
   }
-  notice('Ukladám nemenný podklad offline: ' + m.path);
-  const response = await fetch('./podklady/' + m.path, {
+  notice(phrase('Ukladám nemenný podklad offline: ') + m.path);
+  const response = await fetch('./' + materialRoot() + m.path, {
     cache: 'reload'
   });
-  if (!response.ok) throw Error('Podklad sa nepodarilo stiahnuť.');
+  if (!response.ok) throw Error(phrase('Podklad sa nepodarilo stiahnuť.'));
   await response.arrayBuffer();
   const status = await refreshOfflineStatus();
-  const expected = new URL('./podklady/' + m.path, location.href).href;
+  const expected = new URL('./' + materialRoot() + m.path, location.href).href;
   if (status?.cached?.includes(expected)) {
-    notice('Podklad je v offline cache: ' + m.path);
+    notice(phrase('Podklad je v offline cache: ') + m.path);
     render();
-  } else notice('Stiahnutie sa dokončilo, uloženie v offline cache zatiaľ nie je potvrdené.');
+  } else notice(phrase('Stiahnutie sa dokončilo, uloženie v offline cache zatiaľ nie je potvrdené.'));
 }
 
-function libraryView(path = '', anchor = '', version = renderVersion) {
+function libraryView(path = '', anchor = '', version = renderVersion, locale = language.ui) {
   const view = h('div', {
       class: 'editor'
-    }, sectionHeading('Podklady a zdroje', 'Metodické podklady, zdrojové referencie a mapa položiek EDPB. Zdrojový stav: 2.12.2026.'),
+    }, sectionHeading(phrase('Podklady a zdroje'), phrase('Metodické podklady, zdrojové referencie a mapa položiek EDPB. Zdrojový stav: 2.12.2026.')),
     note(
-      'V zdrojových dokumentoch znamená SYN vlastnú adaptáciu alebo príklad autorov, REF je odkaz na zdroj a EVID označuje podklady organizácie. Každú DPIA prispôsobte nasadeniu a odborne skontrolujte.'
+      phrase('V zdrojových dokumentoch znamená SYN vlastnú adaptáciu alebo príklad autorov, REF je odkaz na zdroj a EVID označuje podklady organizácie. Každú DPIA prispôsobte nasadeniu a odborne skontrolujte.')
     ));
+  if (language.ui === 'en') view.append(para(
+    'This English edition translates the original methodology. Check the rules, sector requirements and supervisory authority lists for every relevant country.', 'hint'));
   if (path) {
-    const m = schema.materials.find(m => m.path === path);
+    const m = schemaFor(schema, locale).materials.find(m => m.path === path);
     if (!m || !m.path.endsWith('.md')) {
-      view.append(h('p', {}, 'Tento dokument nie je v zozname nemenných podkladov.'), link('Všetky podklady', 'library', 'link-button'));
+      view.append(h('p', {}, phrase('Tento dokument nie je v zozname nemenných podkladov.')), link(phrase('Všetky podklady'), 'library', 'link-button'));
       return view;
     }
     view.append(h('div', {
       class: 'actions'
-    }, link('Všetky podklady', 'library', 'link-button'), h('a', {
+    }, link(phrase('Všetky podklady'), 'library', 'link-button'), h('a', {
       class: 'link-button',
-      href: './podklady/' + m.path,
+      href: './' + materialRoot(locale) + m.path,
       download: ''
-    }, 'Stiahnuť dokument')), h('p', {
+    }, phrase('Stiahnuť dokument'))), h('p', {
       class: 'source-foot'
-    }, m.path + ' · SHA-256 ' + m.sha256));
-    const reader = h('article', {}, h('p', {}, 'Načítavam dokument…'));
+    }, m.path + phrase(' · SHA-256 ') + m.sha256));
+    const reader = h('article', {lang:locale}, h('p', {}, phrase('Načítavam dokument…')));
     view.append(reader);
-    fetch('./podklady/' + m.path).then(r => {
-      if (!r.ok) throw Error('Dokument nie je dostupný.');
+    fetch('./' + materialRoot(locale) + m.path).then(r => {
+      if (!r.ok) throw Error(phrase('Dokument nie je dostupný.'));
       return r.text();
     }).then(text => {
       if (version !== renderVersion) return;
-      reader.replaceChildren(md(text, m.path));
+      reader.replaceChildren(md(text, m.path, locale));
       if (anchor) setTimeout(() => document.getElementById('source-' + anchor)?.scrollIntoView({
         block: 'start'
       }), 30);
@@ -928,8 +949,8 @@ function libraryView(path = '', anchor = '', version = renderVersion) {
   }
   const filter = h('input', {
     type: 'search',
-    placeholder: 'Názov alebo súbor…',
-    'aria-label': 'Hľadať v podkladoch',
+    placeholder: phrase('Názov alebo súbor…'),
+    'aria-label': phrase('Hľadať v podkladoch'),
     value: libraryFilter,
     oninput: () => {
       libraryFilter = filter.value;
@@ -944,35 +965,35 @@ function libraryView(path = '', anchor = '', version = renderVersion) {
     list.replaceChildren();
     for (const m of schema.materials.filter(m => (showAllMaterials || m.path.endsWith('.md')) && ((m.title || '') + ' ' + m.path)
         .toLocaleLowerCase(language.ui).includes(libraryFilter.toLocaleLowerCase(language.ui)))) {
-      const url = new URL('./podklady/' + m.path, location.href).href,
+      const url = new URL('./' + materialRoot() + m.path, location.href).href,
         cached = offlineStatus?.cached?.includes(url);
       list.append(h('li', {}, materialLink(m), h('div', {
         class: 'meta library-file'
       }, m.path + ' · ' + (m.bytes / 1024 / 1024).toFixed(2) + ' MiB'), h('div', {
           class: 'meta'
-        }, m.path.endsWith('.md') ? 'Súčasť povinnej offline prípravy' : cached ? 'Uložené offline' :
-        'Offline kópia zatiaľ nie je potvrdená.'), !m.path.endsWith('.md') ? h('div', {
+        }, m.path.endsWith('.md') ? phrase('Súčasť povinnej offline prípravy') : cached ? phrase('Uložené offline') :
+        phrase('Offline kópia zatiaľ nie je potvrdená.')), !m.path.endsWith('.md') ? h('div', {
         class: 'actions'
-      }, button(cached ? 'Obnoviť offline kópiu' : 'Uložiť tento podklad offline', guarded(() => cacheMaterial(m)), 'quiet')) : null));
+      }, button(cached ? phrase('Obnoviť offline kópiu') : phrase('Uložiť tento podklad offline'), guarded(() => cacheMaterial(m)), 'quiet')) : null));
     }
   }
   view.append(h('div', {
     class: 'library-tabs'
-  }, button(`Dokumenty (${schema.materials.filter(m => m.path.endsWith('.md')).length})`, () => {
+  }, button(`${phrase("Dokumenty (")}${schema.materials.filter(m => m.path.endsWith('.md')).length})`, () => {
     showAllMaterials = false;
     render();
-  }), button(`Všetky súbory (${schema.materials.length})`, () => {
+  }), button(`${phrase("Všetky súbory (")}${schema.materials.length})`, () => {
     showAllMaterials = true;
     render();
   })), h('div', {
     class: 'library-filter'
   }, filter), list, h('p', {
     class: 'source-foot'
-  }, 'Manifest uvádza kontrolné súčty aktuálnych podkladov a pravidlá ich prevodu do formulárov.'), h('a', {
-    href: './source-transform-manifest.json',
-    download: 'source-transform-manifest.json',
+  }, phrase('Manifest uvádza kontrolné súčty aktuálnych podkladov a pravidlá ich prevodu do formulárov.')), h('a', {
+    href: language.ui === 'en' ? './source-transform-manifest.en.json' : './source-transform-manifest.json',
+    download: '',
     class: 'link-button'
-  }, 'Stiahnuť manifest podkladov'));
+  }, phrase('Stiahnuť manifest podkladov')));
   populate();
   return view;
 }
@@ -980,66 +1001,66 @@ function libraryView(path = '', anchor = '', version = renderVersion) {
 function settingsView() {
   const view = h('div', {
     class: 'editor'
-  }, sectionHeading('Ochrana dát a inštalácia', 'Konkrétne vlastnosti lokálnej aplikácie a postupy na zachovanie vašich DPIA.'), h(
-    'h2', {}, 'Kde sú vaše odpovede'), h('ul', {
+  }, languageSettings(chooseLanguage, true), sectionHeading(phrase('Ochrana dát a inštalácia'), phrase('Konkrétne vlastnosti lokálnej aplikácie a postupy na zachovanie vašich DPIA.')), h(
+    'h2', {}, phrase('Kde sú vaše odpovede')), h('ul', {
     class: 'privacy-list'
   }, h('li', {},
-    'Odpovede ostávajú v tomto prehliadači a používateľskom profile. Aplikácia ich nešifruje. Neposiela ich autorovi, serveru ani vzdialenému modelu a nepoužíva analytiku.'
+    phrase('Odpovede ostávajú v tomto prehliadači a používateľskom profile. Aplikácia ich nešifruje. Neposiela ich autorovi, serveru ani vzdialenému modelu a nepoužíva analytiku.')
   ), h('li', {},
-    'Úložisko prehliadača nie je automatická záloha. Prehliadač alebo používateľ ho môže odstrániť. Súkromný režim a obmedzená kapacita môžu ukladanie obmedziť.'
+    phrase('Úložisko prehliadača nie je automatická záloha. Prehliadač alebo používateľ ho môže odstrániť. Súkromný režim a obmedzená kapacita môžu ukladanie obmedziť.')
   ), h('li', {},
-    'Pri chybe uloženia zostáva aktuálny návrh v pamäti otvorenej karty. Pred jej zavretím použite export návrhu. Pri súbehu kariet sa staršia revízia neprepíše potichu.'
-  ), h('li', {}, 'Register podkladov uchováva iba popisy a odkazy. Súbory dôkazov zálohujte samostatne.'), h('li', {},
-    'GitHub Pages môže zaznamenať IP návštevy a požiadavky na verejné súbory. Aplikácia neodosiela text DPIA v požiadavkách, URL ani cookies.'
+    phrase('Pri chybe uloženia zostáva aktuálny návrh v pamäti otvorenej karty. Pred jej zavretím použite export návrhu. Pri súbehu kariet sa staršia revízia neprepíše potichu.')
+  ), h('li', {}, phrase('Register podkladov uchováva iba popisy a odkazy. Súbory dôkazov zálohujte samostatne.')), h('li', {},
+    phrase('GitHub Pages môže zaznamenať IP návštevy a požiadavky na verejné súbory. Aplikácia neodosiela text DPIA v požiadavkách, URL ani cookies.')
   ), h('li', {},
-    'Rôzne projektové cesty GitHub Pages na rovnakom origin majú spoločnú bezpečnostnú hranicu. Názov databázy podľa cesty obmedzí nechcené miešanie; nie je bezpečnostná izolácia pred inou aplikáciou toho istého originu. Chráňte prístup k profilu a dôverujte celému hostiteľskému originu.'
-  )), h('h2', {}, 'Záloha a obnova'), h('ol', {
+    phrase('Rôzne projektové cesty GitHub Pages na rovnakom origin majú spoločnú bezpečnostnú hranicu. Názov databázy podľa cesty obmedzí nechcené miešanie; nie je bezpečnostná izolácia pred inou aplikáciou toho istého originu. Chráňte prístup k profilu a dôverujte celému hostiteľskému originu.')
+  )), h('h2', {}, phrase('Záloha a obnova')), h('ol', {
     class: 'privacy-list'
   }, h('li', {},
-    'V otvorenej DPIA vyberte Dokument a potom Záloha JSON. Na stránke Moje DPIA môžete zálohovať všetky posúdenia naraz.'), h(
-    'li', {}, 'Uložte súbor na vlastné chránené miesto a samostatne zachovajte súkromné prílohy.'), h('li', {},
-    'Na obrazovke Moje DPIA zvoľte Obnoviť zo zálohy a vyberte súbor JSON. Po úplnom overení potvrďte vytvorenie nových kópií.'), h(
+    phrase('V otvorenej DPIA vyberte Dokument a potom Záloha JSON. Na stránke Moje DPIA môžete zálohovať všetky posúdenia naraz.')), h(
+    'li', {}, phrase('Uložte súbor na vlastné chránené miesto a samostatne zachovajte súkromné prílohy.')), h('li', {},
+    phrase('Na obrazovke Moje DPIA zvoľte Obnoviť zo zálohy a vyberte súbor JSON. Po úplnom overení potvrďte vytvorenie nových kópií.')), h(
     'li', {},
-    'Jednu DPIA vymažete potvrdením na obrazovke Moje DPIA. Vymazanie dát lokality v nastavení prehliadača odstráni aj úložisko aplikácie. Najprv vytvorte a overte zálohu.'
-  )), h('h2', {}, 'Používanie bez siete'), h('p', {},
-    '„Pripravené offline“ sa zobrazí po uložení aplikácie, pomôcok, metodických dokumentov a licencií. Odkazy na originálne publikácie vydavateľov potrebujú sieť.'
-  ), h('p', {}, offlineStatus?.ready ? 'Povinná offline sada je pripravená v tejto inštalácii.' :
-    'Príprava offline sady zatiaľ nie je potvrdená. Neodpájajte sa, kým sa nezobrazí pripravené.'), button(
-    'Overiť offline pripravenosť', guarded(async () => {
+    phrase('Jednu DPIA vymažete potvrdením na obrazovke Moje DPIA. Vymazanie dát lokality v nastavení prehliadača odstráni aj úložisko aplikácie. Najprv vytvorte a overte zálohu.')
+  )), h('h2', {}, phrase('Používanie bez siete')), h('p', {},
+    phrase('„Pripravené offline“ sa zobrazí po uložení aplikácie, pomôcok, metodických dokumentov a licencií. Odkazy na originálne publikácie vydavateľov potrebujú sieť.')
+  ), h('p', {}, offlineStatus?.ready ? phrase('Povinná offline sada je pripravená v tejto inštalácii.') :
+    phrase('Príprava offline sady zatiaľ nie je potvrdená. Neodpájajte sa, kým sa nezobrazí pripravené.')), button(
+    phrase('Overiť offline pripravenosť'), guarded(async () => {
       await refreshOfflineStatus();
       render();
-    })), offlineStatus?.update ? button('Použiť pripravenú aktualizáciu', guarded(async () => {
+    })), offlineStatus?.update ? button(phrase('Použiť pripravenú aktualizáciu'), guarded(async () => {
     await flush();
     await activateUpdate();
     location.reload();
-  }), 'primary') : null, h('h2', {}, 'Nainštalovať aplikáciu'), h('p', {},
-    'Inštalácia závisí od prehliadača. V podporovanom prehliadači použite jeho ponuku Nainštalovať aplikáciu alebo Pridať na plochu. Na iPhone/iPade sa zvyčajne používa Zdieľať → Pridať na plochu. Ak prehliadač ponúka vlastnú inštalačnú výzvu, zobrazí sa aj tlačidlo v päte stránky.'
+  }), 'primary') : null, h('h2', {}, phrase('Nainštalovať aplikáciu')), h('p', {},
+    phrase('Inštalácia závisí od prehliadača. V podporovanom prehliadači použite jeho ponuku Nainštalovať aplikáciu alebo Pridať na plochu. Na iPhone/iPade sa zvyčajne používa Zdieľať → Pridať na plochu. Ak prehliadač ponúka vlastnú inštalačnú výzvu, zobrazí sa aj tlačidlo v päte stránky.')
   ), h('p', {},
-    'Na verejnom hostingu je potrebné HTTPS. Na lokálny test použite server na localhost; samotné otvorenie index.html zo súboru neaktivuje PWA.'
-  ), h('h2', {}, 'Kapacita a uchovanie'));
+    phrase('Na verejnom hostingu je potrebné HTTPS. Na lokálny test použite server na localhost; samotné otvorenie index.html zo súboru neaktivuje PWA.')
+  ), h('h2', {}, phrase('Kapacita a uchovanie')));
   const estimate = h('p', {
     class: 'hint'
-  }, 'Kapacitu určuje prehliadač.');
+  }, phrase('Kapacitu určuje prehliadač.'));
   view.append(estimate);
   navigator.storage?.estimate?.().then(e => {
-    estimate.textContent = 'Aktuálne využitie celého originu približne ' + ((e.usage || 0) / 1024 / 1024).toFixed(1) +
-      ' MiB z odhadovanej kvóty ' + ((e.quota || 0) / 1024 / 1024).toFixed(0) +
-      ' MiB. Tento údaj sa týka aj iných aplikácií rovnakého originu.';
+    estimate.textContent = phrase('Aktuálne využitie celého originu približne ') + ((e.usage || 0) / 1024 / 1024).toFixed(1) +
+      phrase(' MiB z odhadovanej kvóty ') + ((e.quota || 0) / 1024 / 1024).toFixed(0) +
+      phrase(' MiB. Tento údaj sa týka aj iných aplikácií rovnakého originu.');
   });
-  if (navigator.storage?.persist) view.append(button('Požiadať prehliadač o trvalejšie uloženie', guarded(async () => {
+  if (navigator.storage?.persist) view.append(button(phrase('Požiadať prehliadač o trvalejšie uloženie'), guarded(async () => {
     const ok = await navigator.storage.persist();
-    notice(ok ? 'Prehliadač udelil trvalejšie uloženie. Stále pravidelne exportujte JSON.' :
-      'Prehliadač trvalejšie uloženie neudelil. Používajte pravidelné JSON zálohy.');
+    notice(ok ? phrase('Prehliadač udelil trvalejšie uloženie. Stále pravidelne exportujte JSON.') :
+      phrase('Prehliadač trvalejšie uloženie neudelil. Používajte pravidelné JSON zálohy.'));
   })));
   view.append(h('p', {
     class: 'source-foot'
-  }, 'Podporu inštalácie a dostupnú kapacitu úložiska určuje váš prehliadač.'), h('a', {
-    href: './README.md',
+  }, phrase('Podporu inštalácie a dostupnú kapacitu úložiska určuje váš prehliadač.')), h('a', {
+    href: language.ui === 'en' ? './README.en.md' : './README.md',
     target: '_blank',
     rel: 'noopener noreferrer',
     referrerpolicy: 'no-referrer',
     class: 'link-button'
-  }, 'Návod a nasadenie GitHub Pages'));
+  }, phrase('Návod a nasadenie GitHub Pages')));
   return view;
 }
 
@@ -1050,6 +1071,7 @@ function context() {
     changed,
     render,
     sourceRoute,
+    chooseLanguage,
     notice,
     guarded,
     flush,
@@ -1077,7 +1099,7 @@ function render() {
       path = decodeURIComponent(id || '');
       anchor = decodeURIComponent(sub || '')
     } catch {}
-    view = libraryView(path, anchor, version);
+    view = libraryView(path, anchor, version, ['sk','en'].includes(extra) ? extra : language.ui);
   } else if (name === 'settings') view = settingsView();
   else if (!active) view = projectsView();
   else if (active.screenOnly || name==='screening') view = screenView(ctx, name==='screening' ? id : active.screenStep);
@@ -1087,20 +1109,20 @@ function render() {
   else if (name === 'topics' || name === 'expert') view = topicIndex(ctx, name === 'expert');
   else if (name === 'fields') {
     view = fieldsView(id);
-    view.prepend(div('actions', jump('Odborný prehľad', 'expert', 'textlink', 'back'), jump('Vrátiť sa do sprievodcu', 'guide')));
+    view.prepend(div('actions', jump(phrase('Odborný prehľad'), 'expert', 'textlink', 'back'), jump(phrase('Vrátiť sa do sprievodcu'), 'guide')));
     if (sub) requestAnimationFrame(() => document.getElementById('field-' + sub)?.scrollIntoView());
   } else if (name === 'worksheets') {
     view = worksheetsView(id);
-    view.prepend(div('actions', jump('Späť k otázkam', Object.hasOwn(questions, sub) ? 'guide/' + sub : 'topics', 'textlink', 'back'), jump(
-      'Odborný prehľad', 'expert')));
-    view.append(div('actions', jump('Vrátiť sa k otázkam', Object.hasOwn(questions, sub) ? 'guide/' + sub : 'topics',
+    view.prepend(div('actions', jump(phrase('Späť k otázkam'), Object.hasOwn(questions, sub) ? 'guide/' + sub : 'topics', 'textlink', 'back'), jump(
+      phrase('Odborný prehľad'), 'expert')));
+    view.append(div('actions', jump(phrase('Vrátiť sa k otázkam'), Object.hasOwn(questions, sub) ? 'guide/' + sub : 'topics',
       'link-button primary')));
   } else if (['risks', 'controls', 'evidence', 'gates'].includes(name)) view = recordsView(ctx, name, id, sub);
   else if (name === 'review' || name === 'todo') view = tasksView(ctx, sub);
   else if (name === 'document' || name === 'export') view = documentView(ctx, id, sub);
   else view = topicIndex(ctx);
   content.replaceChildren(view);
-  document.title = active ? 'AgentDPIA — posúdenie' : 'AgentDPIA';
+  document.title = active ? phrase('AgentDPIA — posúdenie') : 'AgentDPIA';
 }
 window.addEventListener('hashchange', () => {
   notice('');
@@ -1123,32 +1145,37 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flush().catch(() => {});
 });
 document.querySelector('#install-button').addEventListener('click', () => installApp().catch(error => notice(error.message)));
-onOfflineStatus(status => {
+function showStatus(status) {
   offlineStatus = status;
   const el = document.querySelector('#offline-state');
   el.classList.toggle('ready', !!status.ready);
-  el.textContent = status.unsupported ? 'Offline režim tento prehliadač nepodporuje' : status.ready ? 'Pripravené offline' + (status
-    .update ? ' · dostupná aktualizácia' : '') : status.error ? 'Offline príprava sa nepodarila' : 'Pripravujem offline podklady…';
-});
+  el.textContent = status.unsupported ? phrase('Offline režim tento prehliadač nepodporuje') : status.ready ? phrase('Pripravené offline') + (status
+    .update ? phrase(' · dostupná aktualizácia') : '') : status.error ? phrase('Offline príprava sa nepodarila') : phrase('Pripravujem offline podklady…');
+}
+onOfflineStatus(showStatus);
 async function start() {
-  document.documentElement.lang = language.ui;
   try {
-    const response = await fetch('./data/schema.json');
-    if (!response.ok) throw Error('Chýba formulárová schéma.');
-    schema = await response.json();
+    readLanguages();
+    localiseShell();
+    const editions = await Promise.all(['./data/schema.json','./data/schema.en.json'].map(async url => {
+      const response = await fetch(url);
+      if (!response.ok) throw Error(phrase('Chýba formulárová schéma.'));
+      return response.json();
+    }));
+    schema = registerEditions(...editions)[language.ui];
     configureSources(schema.materials);
     try {
       store = await openStore(undefined, schema);
       await refreshProjects();
     } catch (error) {
       store = null;
-      notice('Lokálne úložisko nie je dostupné: ' + error.message + ' Novú DPIA môžete rozpracovať v pamäti a exportovať návrh.');
+      notice(phrase('Lokálne úložisko nie je dostupné: ') + error.message + phrase(' Novú DPIA môžete rozpracovať v pamäti a exportovať návrh.'));
     }
     render();
     initializePWA();
   } catch (error) {
-    content.replaceChildren(sectionHeading('Aplikáciu sa nepodarilo načítať'), h('p', {}, error.message), h('p', {},
-      'Spustite lokálny server alebo skontrolujte nahratie všetkých súborov na hostingu. Dáta prehliadača nemažte bez zálohy.'));
+    content.replaceChildren(sectionHeading(phrase('Aplikáciu sa nepodarilo načítať')), h('p', {}, error.message), h('p', {},
+      phrase('Spustite lokálny server alebo skontrolujte nahratie všetkých súborov na hostingu. Dáta prehliadača nemažte bez zálohy.')));
   }
 }
 document.querySelector('.skip-link').addEventListener('click', event => {

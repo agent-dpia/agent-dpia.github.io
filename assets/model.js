@@ -1,9 +1,11 @@
+import {canonicalSchema, schemaFor} from './editions.js';
+import {phrase, inReport, language} from './i18n.js';
 import {freshScreening, validateScreening, screenIssues, screenReport} from './screening.js';
 import {validatePurposes} from './purposes.js';
 import {validateActionDetails} from './system.js';
 import {projectedSheet, usesNewFormat} from './projections.js';
 import { createDeployment, assessmentRegistry, systemKinds, actionTypes, authorities, actionLimit } from './project.js';
-import { catalogName } from './catalog-names.js';
+import { catalogName, recordTitle, localisedRecords } from './catalog-names.js';
 import {
   referenceLevel,
   flowKeys,
@@ -64,6 +66,7 @@ export const answer = () => ({
 // A full deterministic semantic snapshot avoids relying on option IDs alone.
 // This is provenance metadata, never a set of prefilled user answers.
 export function sourceBinding(schema) {
+  schema = canonicalSchema(schema);
   const semanticSnapshot = JSON.stringify([schema.version, schema.methodology, schema.legalSourceStatus, schema.nodes.map(n => [n.id, n
       .level, n.title, n.fields
     ]), schema.fields.map(f => [f.id, f.nodeId, f.title, f.question, f.source, f.options.map(o => [o.id, o.label])]), schema.worksheets
@@ -101,13 +104,13 @@ function bindingMatches(binding, expected) {
 export class SchemaMismatchError extends Error {
   constructor() {
     super(
-      'Táto DPIA patrí k inej verzii schémy, možností alebo zdrojových podkladov. Dáta sa nepreberú ani nepreinterpretujú. Použite pôvodnú verziu aplikácie alebo export pôvodných dát na riadenú obnovu.'
+      phrase('Táto DPIA patrí k inej verzii schémy, možností alebo zdrojových podkladov. Dáta sa nepreberú ani nepreinterpretujú. Použite pôvodnú verziu aplikácie alebo export pôvodných dát na riadenú obnovu.')
     );
     this.name = 'SchemaMismatchError';
   }
 }
 export function createProject(schema, name) {
-  if (typeof name !== 'string' || !name.trim() || name.length > 200) throw Error('Zadajte názov DPIA (najviac 200 znakov).');
+  if (typeof name !== 'string' || !name.trim() || name.length > 200) throw Error(phrase('Zadajte názov DPIA (najviac 200 znakov).'));
   const shared = createDeployment(name);
   const project = modulesFor(schema).create(shared, ['dpia']);
   return flattenDpia(project.shared, project.assessments.dpia);
@@ -118,7 +121,7 @@ export function createScreening(schema, name) {
 }
 
 export function continueToDpia(p) {
-  if (!p.screening || p.screenOnly !== true) throw Error('Chýba samostatný screening.');
+  if (!p.screening || p.screenOnly !== true) throw Error(phrase('Chýba samostatný screening.'));
   delete p.screenOnly;
   delete p.screenStep;
   p.fields.F09.status = screenIssues(p).length ? 'working' : 'answered';
@@ -182,19 +185,19 @@ function backupEnvelope(projects) {
 export function projectBudgetBytes(project) {
   const actualBytes = utf8Bytes(backupEnvelope([project]));
   const metadataBytes = MUTABLE_METADATA.reduce((sum, key) => sum + utf8Bytes(JSON.stringify(project[key])), 0);
-  if (metadataBytes > PROJECT_METADATA_RESERVE_BYTES) throw Error('Metadata DPIA presahujú rezervu obnoviteľnej zálohy.');
+  if (metadataBytes > PROJECT_METADATA_RESERVE_BYTES) throw Error(phrase('Metadata DPIA presahujú rezervu obnoviteľnej zálohy.'));
   return actualBytes - metadataBytes + PROJECT_METADATA_RESERVE_BYTES;
 }
 export class ProjectBudgetError extends Error {
   constructor() {
     super(
-      'DPIA prekračuje rozpočet 20 MiB vrátane rezervy metadát. Obsah sa neodrezáva. Zmenšite rozsiahle texty alebo použite výslovný raw recovery export; taký súbor nie je štandardná obnoviteľná záloha.'
+      phrase('DPIA prekračuje rozpočet 20 MiB vrátane rezervy metadát. Obsah sa neodrezáva. Zmenšite rozsiahle texty alebo použite výslovný raw recovery export; taký súbor nie je štandardná obnoviteľná záloha.')
     );
     this.name = 'ProjectBudgetError';
   }
 }
 export function serializeBackup(projects, schema) {
-  if (!schema) throw Error('Štandardná obnoviteľná záloha vyžaduje zdrojovú schému.');
+  if (!schema) throw Error(phrase('Štandardná obnoviteľná záloha vyžaduje zdrojovú schému.'));
   // Validate both projects and the exact bytes/counts that will be downloaded.
   for (const p of projects) validateProject(p, schema);
   const text = backupEnvelope(projects);
@@ -211,8 +214,8 @@ export function serializeRecovery(projects, reason) {
   }, null, 2);
 }
 export function createBackupBatches(projects, schema) {
-  list(projects, 'projekty', LIMITS.projects);
-  unique(projects.map(p => p.id), 'projekty');
+  list(projects, phrase('projekty'), LIMITS.projects);
+  unique(projects.map(p => p.id), phrase('projekty'));
   if (!projects.length) return [];
   const wrapperBytes = utf8Bytes(backupEnvelope([{}])) - 6; // four spaces + {}.
   const batches = [];
@@ -236,33 +239,33 @@ export function createBackupBatches(projects, schema) {
   return batches;
 }
 
-function invalid(path, detail = 'neplatná hodnota') {
-  throw Error(`Neplatná záloha: ${path} — ${detail}. Nič sa neimportovalo.`);
+function invalid(path, detail = phrase('neplatná hodnota')) {
+  throw Error(`${phrase("Neplatná záloha: ")}${path} — ${detail}${phrase(". Nič sa neimportovalo.")}`);
 }
 
 function record(value, path) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) invalid(path,
-    'očakávaný objekt');
+    phrase('očakávaný objekt'));
 }
 
 function keys(value, expected, path) {
   record(value, path);
   const actual = Object.keys(value);
-  if (actual.length !== expected.length || actual.some(k => !expected.includes(k))) invalid(path, 'neznáme alebo chýbajúce polia');
+  if (actual.length !== expected.length || actual.some(k => !expected.includes(k))) invalid(path, phrase('neznáme alebo chýbajúce polia'));
 }
 
 function str(value, path, max = LIMITS.text) {
   if (typeof value !== 'string' || value.length > max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(value)) invalid(path,
-    'neplatný text alebo prekročený limit');
+    phrase('neplatný text alebo prekročený limit'));
 }
 
 function enumeration(value, values, path) {
   str(value, path, 100);
-  if (!Object.hasOwn(values, value)) invalid(path, 'neznáma voľba');
+  if (!Object.hasOwn(values, value)) invalid(path, phrase('neznáma voľba'));
 }
 
 function list(value, path, max = LIMITS.records) {
-  if (!Array.isArray(value) || value.length > max) invalid(path, 'neplatný zoznam alebo prekročený limit');
+  if (!Array.isArray(value) || value.length > max) invalid(path, phrase('neplatný zoznam alebo prekročený limit'));
 }
 
 function knownStrings(value, fields, enums, path, extra = []) {
@@ -271,16 +274,16 @@ function knownStrings(value, fields, enums, path, extra = []) {
 }
 
 function unique(values, path) {
-  if (new Set(values).size !== values.length) invalid(path, 'duplicitná identita alebo voľba');
+  if (new Set(values).size !== values.length) invalid(path, phrase('duplicitná identita alebo voľba'));
 }
 
 function identity(v, path) {
-  if (typeof v !== 'string' || !idPattern.test(v)) invalid(path, 'neplatné ID');
+  if (typeof v !== 'string' || !idPattern.test(v)) invalid(path, phrase('neplatné ID'));
 }
 
 function timestamp(v, path) {
   str(v, path, 50);
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v) || !Number.isFinite(Date.parse(v))) invalid(path, 'neplatný dátum');
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v) || !Number.isFinite(Date.parse(v))) invalid(path, phrase('neplatný dátum'));
 }
 
 function validateGuide(p, schema, path) {
@@ -304,7 +307,7 @@ function validateGuide(p, schema, path) {
       for (const value of Object.values(row)) str(value, path, 1000);
     }
   }
-  if (g.version !== 1 || !order.includes(g.last)) invalid(path, 'verzia alebo krok sprievodcu');
+  if (g.version !== 1 || !order.includes(g.last)) invalid(path, phrase('verzia alebo krok sprievodcu'));
   keys(g.purpose, ['result', 'people', 'data', 'why'], path);
   for (const val of Object.values(g.purpose)) str(val, path);
   enumeration(g.send, {
@@ -319,7 +322,7 @@ function validateGuide(p, schema, path) {
     ...recipients
   }, path);
   if ((g.checks.includes('only') && g.checks.length > 1) || (g.send !== 'person' && g.checks.length) || (g.send !== 'agent' && g.recipient))
-    invalid(path, 'neplatná kombinácia oprávnení');
+    invalid(path, phrase('neplatná kombinácia oprávnení'));
   str(g.detail, path);
   const ids = new Set(schema.fields.map(f => f.id));
   list(g.tasks, path);
@@ -352,14 +355,14 @@ function validateGuide(p, schema, path) {
     const relatesToRecord = fromSections.has(l.from) && (risks.has(l.to) || controls.has(l.to) || evidence.has(l.to));
     const protects = risks.has(l.from) && controls.has(l.to);
     const documents = (risks.has(l.from) || controls.has(l.from)) && evidence.has(l.to);
-    if (!relatesToRecord && !protects && !documents) invalid(path, 'neplatné prepojenie');
+    if (!relatesToRecord && !protects && !documents) invalid(path, phrase('neplatné prepojenie'));
     pairs.push(l.from + '|' + l.to);
   }
   unique(pairs, path);
 }
 
 
-export function validateProject(p, schema, path = 'projekt') {
+export function validateProject(p, schema, path = phrase('projekt')) {
   record(p, path);
   const expectedBinding = sourceBinding(schema);
   if (!p.binding || !bindingMatches(p.binding, expectedBinding)) throw new SchemaMismatchError();
@@ -387,7 +390,7 @@ export function validateProject(p, schema, path = 'projekt') {
   }
   identity(p.id, `${path}.id`);
   str(p.name, `${path}.name`, 200);
-  if (!p.name.trim()) invalid(path + '.name', 'prázdny názov');
+  if (!p.name.trim()) invalid(path + '.name', phrase('prázdny názov'));
   timestamp(p.createdAt, path + '.createdAt');
   timestamp(p.updatedAt, path + '.updatedAt');
   if (!Number.isSafeInteger(p.revision) || p.revision < 0) invalid(path + '.revision');
@@ -464,28 +467,28 @@ export function validateProject(p, schema, path = 'projekt') {
   return p;
 }
 export function validateBackup(text, schema) {
-  if (typeof text !== 'string' || new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES) invalid('súbor', 'limit je 20 MiB');
+  if (typeof text !== 'string' || new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES) invalid(phrase('súbor'), phrase('limit je 20 MiB'));
   let b;
   try {
     b = JSON.parse(text, (key, value) => {
-      if (['__proto__', 'prototype', 'constructor'].includes(key)) invalid(key, 'zakázaný kľúč');
+      if (['__proto__', 'prototype', 'constructor'].includes(key)) invalid(key, phrase('zakázaný kľúč'));
       return value;
     });
   } catch (e) {
-    if (e.message.startsWith('Neplatná záloha')) throw e;
-    invalid('JSON', 'súbor nie je platný JSON');
+    if (e.message.startsWith(phrase('Neplatná záloha'))) throw e;
+    invalid('JSON', phrase('súbor nie je platný JSON'));
   }
-  keys(b, ['format', 'version', 'methodology', 'exportedAt', 'projects'], 'záloha');
+  keys(b, ['format', 'version', 'methodology', 'exportedAt', 'projects'], phrase('záloha'));
   if (!((b.format === 'agentdpia-app' && [3, 4, 5, 6].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
     .methodology !== '0.4')
-    invalid('verzia', 'nepodporovaný formát/verzia');
+    invalid(phrase('verzia'), phrase('nepodporovaný formát/verzia'));
   timestamp(b.exportedAt, 'exportedAt');
   list(b.projects, 'projects', LIMITS.projects);
-  if (!b.projects.length) invalid('projects', 'prázdny import');
-  if (b.version < 6 && b.projects.some(p=>p && usesNewFormat(p))) invalid('verzia');
-  if (b.version < 5 && b.projects.some(p => p?.system)) invalid('verzia');
-  if (b.version < 4 && b.projects.some(p => p?.guide?.facts || p?.guide?.firstPass)) invalid('verzia');
-  if (b.version === 2 && b.projects.some(p => p && Object.hasOwn(p, 'guide'))) invalid('verzia');
+  if (!b.projects.length) invalid('projects', phrase('prázdny import'));
+  if (b.version < 6 && b.projects.some(p=>p && usesNewFormat(p))) invalid(phrase('verzia'));
+  if (b.version < 5 && b.projects.some(p => p?.system)) invalid(phrase('verzia'));
+  if (b.version < 4 && b.projects.some(p => p?.guide?.facts || p?.guide?.firstPass)) invalid(phrase('verzia'));
+  if (b.version === 2 && b.projects.some(p => p && Object.hasOwn(p, 'guide'))) invalid(phrase('verzia'));
   unique(b.projects.map(p => p.id), 'projects');
   b.projects.forEach((p, i) => validateProject(p, schema, 'projects.' + i));
   return b;
@@ -496,7 +499,7 @@ export function prepareImport(projects, schema) {
     const copy = structuredClone(p);
     copy.id = uid();
     copy.revision = 0;
-    copy.name = (p.name + ' (importovaná kópia)').slice(0, 200);
+    copy.name = (p.name + phrase(' (importovaná kópia)')).slice(0, 200);
     copy.createdAt = new Date().toISOString();
     copy.updatedAt = copy.createdAt;
     validateProject(copy, schema);
@@ -519,33 +522,33 @@ export function checkProject(p, schema) {
       gap = fieldGap(p, f.id),
       route = 'guide/' + f.id;
     if (gap) add('fields.' + f.id + (a.status === 'na' ? '.reason' : ''), gap, route);
-    else if (!(f.id==='F09' && p.screening) && !['answered', 'na'].includes(a.status)) add('fields.' + f.id + '.status', 'Potvrďte odpoveď alebo ju nechajte otvorenú.',
+    else if (!(f.id==='F09' && p.screening) && !['answered', 'na'].includes(a.status)) add('fields.' + f.id + '.status', phrase('Potvrďte odpoveď alebo ju nechajte otvorenú.'),
       route);
   }
   for (const w of schema.worksheets) {
     const a = projectedSheet(p,w.id),
       route = `worksheets/${w.id}`;
     if (a.status === 'na') {
-      if (!filled(a.reason)) add(`worksheets.${w.id}.reason`, `${w.title}: N/A potrebuje odôvodnenie.`, route);
+      if (!filled(a.reason)) add(`worksheets.${w.id}.reason`, `${w.title}${phrase(": N/A potrebuje odôvodnenie.")}`, route);
       continue;
     }
-    if (a.status !== 'answered') add(`worksheets.${w.id}.status`, `${w.title}: uplatniteľnosť a obsah nie sú uzavreté.`, route);
+    if (a.status !== 'answered') add(`worksheets.${w.id}.status`, `${w.title}${phrase(": uplatniteľnosť a obsah nie sú uzavreté.")}`, route);
     for (const prompt of w.prompts)
       if (!filled(a.prompts[prompt.id])) add(`worksheets.${w.id}.prompts.${prompt.id}`,
-        `${w.title}: prázdny bod „${prompt.label}“.`, route);
+        `${w.title}${phrase(": prázdny bod „")}${prompt.label}${phrase("“.")}`, route);
     for (const t of w.tables) {
-      if (!a.tables[t.id].length) add(`worksheets.${w.id}.tables.${t.id}`, `${w.title}: prázdna opakovateľná tabuľka (${t.label}).`, route);
+      if (!a.tables[t.id].length) add(`worksheets.${w.id}.tables.${t.id}`, `${w.title}${phrase(": prázdna opakovateľná tabuľka (")}${t.label}).`, route);
       for (const r of p.worksheets[w.id].tables[t.id])
-        if (r.values.some(v => !filled(v))) add(`worksheets.${w.id}.tables.${t.id}.${r.id}`, `${w.title}: neúplný pridaný riadok.`, route);
+        if (r.values.some(v => !filled(v))) add(`worksheets.${w.id}.tables.${t.id}.${r.id}`, `${w.title}${phrase(": neúplný pridaný riadok.")}`, route);
     }
-    if (!w.prompts.length && !w.tables.length && !filled(a.text)) add(`worksheets.${w.id}`, `${w.title}: chýba vlastný záznam.`, route);
+    if (!w.prompts.length && !w.tables.length && !filled(a.text)) add(`worksheets.${w.id}`, `${w.title}${phrase(": chýba vlastný záznam.")}`, route);
   }
   for (const r of schema.risks) {
     const d = p.dispositions[r.id];
     if (!d.status || d.status === 'uncertain' || !filled(d.reason)) add(`dispositions.${r.id}`,
-      `${catalogName(r.id)} · treba posúdiť, či sa vás situácia týka, a uviesť dôvod.`, 'risks');
+      `${catalogName(r.id)}${phrase(" · treba posúdiť, či sa vás situácia týka, a uviesť dôvod.")}`, 'risks');
     if (d.status === 'yes' && !p.risks.some(x => x.sourceId === r.id)) add(`dispositions.${r.id}.local`,
-      `${catalogName(r.id)} · pridajte konkrétne riziko.`, 'risks');
+      `${catalogName(r.id)}${phrase(" · pridajte konkrétne riziko.")}`, 'risks');
   }
   for (const r of p.risks)
     for (const k of ['title', 'type', 'scope', 'cause', 'harm', 'method', 'horizon', 'baseline', 'initialControls', 'inherentSeverity',
@@ -553,33 +556,33 @@ export function checkProject(p, schema) {
         'residualBasis', 'residualReason', 'evidence', 'owner', 'legalHigh', 'legalHighReason', 'review'
       ])
       if (!filled(r[k]) && !(k === 'evidence' && linked(p, r.id).some(x => x.classes))) add(`risks.${r.id}.${k}`,
-        `${r.title || catalogName(r.sourceId) || r.code || 'Riziko'} · doplňte „${riskFields[k]}“.`, 'risks');
+        `${recordTitle(r) || catalogName(r.sourceId) || r.code || phrase('Riziko')}${phrase(" · doplňte „")}${riskFields[k]}${phrase("“.")}`, 'risks');
   for (const c of p.controls) {
     for (const k of ['title', 'reason', 'scope', 'critical', 'state', 'owner', 'verifier', 'criterion', 'method', 'cases', 'positive',
         'negative', 'configuration', 'testData', 'date', 'results', 'limits', 'validation', 'evidence'
       ])
       if (!filled(c[k]) && !(k === 'evidence' && linked(p, c.id).some(x => x.classes))) add(`controls.${c.id}.${k}`,
-        `${c.title || catalogName(c.sourceId) || c.code || 'Opatrenie'} · doplňte „${controlFields[k]}“.`, 'controls');
+        `${recordTitle(c) || catalogName(c.sourceId) || c.code || phrase('Opatrenie')}${phrase(" · doplňte „")}${controlFields[k]}${phrase("“.")}`, 'controls');
     if (c.critical === 'yes' && c.validation !== 'pass') add(`controls.${c.id}.critical`,
-      `${c.code || c.sourceId}: kritická skúška nemá doložený úspešný výsledok.`, 'controls');
+      `${c.code || c.sourceId}${phrase(": kritická skúška nemá doložený úspešný výsledok.")}`, 'controls');
   }
   for (const e of p.evidence) {
     for (const k of ['code', 'content', 'location', 'version', 'scope', 'configuration', 'owner', 'verifier', 'date', 'validUntil',
         'status', 'limits', 'refs'
       ])
-      if (!filled(e[k])) add(`evidence.${e.id}.${k}`, `${e.code || 'EVID'} · doplňte „${evidenceFields[k]}“.`, 'evidence');
-    if (e.status === 'na' && !filled(e.reason)) add(`evidence.${e.id}.reason`, `${e.code || 'EVID'}: N/A nemá dôvod.`, 'evidence');
+      if (!filled(e[k])) add(`evidence.${e.id}.${k}`, `${e.code || 'EVID'}${phrase(" · doplňte „")}${evidenceFields[k]}${phrase("“.")}`, 'evidence');
+    if (e.status === 'na' && !filled(e.reason)) add(`evidence.${e.id}.reason`, `${e.code || 'EVID'}${phrase(": N/A nemá dôvod.")}`, 'evidence');
   }
   for (const g of schema.gates) {
     const a = p.gates[g.id];
     for (const k of Object.keys(gateFields))
       if (!filled(a[k]) && !(k === 'evidence' && linked(p, g.id).some(x => x.classes))) add(`gates.${g.id}.${k}`,
-        `${g.id} · doplňte „${gateFields[k]}“.`, 'gates');
+        `${g.id}${phrase(" · doplňte „")}${gateFields[k]}${phrase("“.")}`, 'gates');
     if (a.result === 'blocked' || a.result === 'unproven' || a.applicability === 'uncertain') add(`gates.${g.id}.open`,
-      `${g.id}: prekážka, nepreukázané alebo neistá uplatniteľnosť.`, 'gates');
+      `${g.id}${phrase(": prekážka, nepreukázané alebo neistá uplatniteľnosť.")}`, 'gates');
   }
   for (const k of Object.keys(decisionFields))
-    if (!filled(p.decision[k])) add(`decision.${k}`, `Rozhodnutie · doplňte „${decisionFields[k]}“.`, 'gates');
+    if (!filled(p.decision[k])) add(`decision.${k}`, `${phrase("Rozhodnutie · doplňte „")}${decisionFields[k]}${phrase("“.")}`, 'gates');
   const evidCodes = new Set(p.evidence.map(e => e.code.trim()).filter(Boolean));
   for (const [type, rows] of [
       ['risks', p.risks],
@@ -588,7 +591,7 @@ export function checkProject(p, schema) {
     ])
     for (const row of rows)
       for (const code of row.evidence?.match(/\bEVID-[\p{L}\p{N}_-]+/gu) || [])
-        if (!evidCodes.has(code)) add(`${type}.reference.${code}`, `Odkaz ${code} nemá záznam v EVID registri.`, type);
+        if (!evidCodes.has(code)) add(`${type}.reference.${code}`, `${phrase("Odkaz ")}${code}${phrase(" nemá záznam v EVID registri.")}`, type);
   for (const issue of issues) {
     const [type, id, key] = issue.path.split('.');
     if (['risks', 'controls', 'evidence'].includes(type)) {
@@ -599,7 +602,7 @@ export function checkProject(p, schema) {
   }
   const flags = checks(p);
   if (p.decision.state === 'phase' && issues.length && !flags.some(x => x.path === 'decision.conflict')) {
-    add('decision.conflict', 'Pri zaznamenanom povolení fázy zostávajú v posúdení otvorené body. Preverte ich význam pre rozhodnutie.',
+    add('decision.conflict', phrase('Pri zaznamenanom povolení fázy zostávajú v posúdení otvorené body. Preverte ich význam pre rozhodnutie.'),
       'gates');
   }
   issues.push(...flags);
@@ -614,6 +617,9 @@ export function asCase(p) {
   return {shared, assessments: {dpia}};
 }
 const flattenDpia = (shared, dpia) => ({...dpia, ...shared});
+function renderDpia(p, edition, mode) {
+  return generateReport(p, edition, mode, checkProject(p, edition), escapeMarkdown);
+}
 export function dpiaModule(schema) {
   return {
     id: 'dpia',
@@ -627,11 +633,12 @@ export function dpiaModule(schema) {
     report(shared, answers, mode = 'all') {
       const p = flattenDpia(shared, answers);
       validateProject(p, schema);
-      if (mode === 'screening' || p.screenOnly) {
-        if (!p.screening) throw Error('Najprv vyplňte posúdenie potreby DPIA.');
-        return screenReport(p, schema, escapeMarkdown);
-      }
-      return generateReport(p, schema, mode, checkProject(p, schema), escapeMarkdown);
+      if ((mode === 'screening' || p.screenOnly) && !p.screening)
+        throw Error(phrase('Najprv vyplňte posúdenie potreby DPIA.'));
+      const edition = schemaFor(schema, language.report);
+      return inReport(() => mode === 'screening' || p.screenOnly
+        ? screenReport(p, edition, escapeMarkdown)
+        : renderDpia(localisedRecords(p), edition, mode));
     }
   };
 }

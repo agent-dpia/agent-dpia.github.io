@@ -1,6 +1,10 @@
 # AgentDPIA
 
-Slovenský sprievodca prípravou posúdenia vplyvu na ochranu osobných údajov (DPIA) pri používaní systémov AI vrátane AI agentov podľa GDPR. Funguje v prehliadači aj bez internetového pripojenia po prvom úplnom načítaní. Nevyžaduje účet, server na ukladanie údajov ani kľúč k službe umelej inteligencie.
+[English user guide](README.en.md)
+
+Slovenský a anglický sprievodca prípravou posúdenia vplyvu na ochranu osobných údajov (DPIA) pri používaní systémov AI vrátane AI agentov podľa GDPR. Funguje v prehliadači aj bez internetového pripojenia po prvom úplnom načítaní. Nevyžaduje účet, server na ukladanie údajov ani kľúč k službe umelej inteligencie.
+
+Jazyk zmeníte v hlavičke aplikácie alebo v časti **Nastavenia**. Anglické rozhranie otvoríte aj pridaním `?lang=en` k adrese aplikácie. Jazyk dokumentu štandardne zodpovedá rozhraniu. Môžete ho nastaviť samostatne aj vo výsledku screeningu alebo v časti **Dokument**. Výber jazyka nemení obsah odpovedí, jurisdikciu ani rozhodnutie o potrebe DPIA. Vaše texty sa neprekladajú.
 
 ## Potrebujem DPIA?
 
@@ -55,7 +59,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 2.2** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 2.3** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.
@@ -80,13 +84,13 @@ Konkrétnu DPIA prispôsobte nasadeniu a odborne skontrolujte. Rozhodnutie prij�
 
 ## Jazyky a posúdenia
 
-Sprievodca a dokument sú dostupné v slovenčine. Jazyk rozhrania a jazyk dokumentu sa v `assets/i18n.js` spracúvajú oddelene. Jazyk neurčuje uplatniteľné vnútroštátne pravidlá. Pri doplnení jazyka do `assets/locales/` zachovajte identifikátory, odkazy, premenné a pôvodný text odpovedí. Skontrolujte aj skloňovanie, dátumy, náhľady, tlač a zálohu. Jazyk zaraďte medzi dostupné až po kontrole úplnosti a odbornej revízii.
+Sprievodca a dokument sú dostupné v slovenčine aj angličtine. Záloha obsahuje pôvodné slovenské znenie otázok a možností ako súčasť identifikácie metodiky. Anglická edícia v `podklady-en/` má samostatný manifest a kontrolu zhody identifikátorov. Jazyk rozhrania a jazyk dokumentu sa v `assets/i18n.js` spracúvajú oddelene. Jazyk neurčuje uplatniteľné vnútroštátne pravidlá. Pri doplnení jazyka do `assets/locales/` zachovajte identifikátory, odkazy, premenné a pôvodný text odpovedí. Skontrolujte aj skloňovanie, dátumy, náhľady, tlač a zálohu. Jazyk zaraďte medzi dostupné až po kontrole úplnosti a odbornej revízii.
 
 V `assets/project.js` sú typ systému a jeho úkony spoločnými údajmi o nasadení. Každý modul vytvára vlastné odpovede, vyhodnocuje ich podľa vlastných pravidiel a zostavuje svoj dokument. Dostupná je DPIA vrátane samostatne použiteľného posúdenia jej potreby. Pri ďalšom type posúdenia spracujte jeho stupnicu, rozhodnutie a podklady samostatne. Overte aj samostatný chod modulu, súbežné použitie a obnovu zo zálohy.
 
 ## Úpravy a kontrola
 
-Moduly a štýly sú v `assets/`, schéma a voľby v `data/`, zdrojové dokumenty v `podklady/`. Pri zmene otázok alebo volieb overte aj dátovú kompatibilitu. Po úpravách publikovaných súborov vždy obnovte offline manifest. Na spustenie testov potrebujete Node.js, Python s Playwrightom a Chromium. Voliteľná premenná `DPIA_CHROMIUM` určuje cestu k prehliadaču. Testy spustia vlastný lokálny server a používajú dočasné údaje.
+Moduly a štýly sú v `assets/`, schéma a voľby v `data/`, zdrojové dokumenty v `podklady/` a `podklady-en/`. Pri zmene otázok alebo volieb overte aj dátovú kompatibilitu. Po úpravách publikovaných súborov vždy obnovte offline manifest. Na spustenie testov potrebujete Node.js, Python s Playwrightom a Chromium. Voliteľná premenná `DPIA_CHROMIUM` určuje cestu k prehliadaču. Testy spustia vlastný lokálny server a používajú dočasné údaje.
 
 ```sh
 python3 scripts/verify_sources.py
@@ -95,4 +99,4 @@ node tests/all.test.mjs
 python3 tests/run_browser_tests.py
 ```
 
-Pri vedomej zmene vstupov metodiky najprv použite `python3 scripts/generate_schema.py` a overte mapovanie. Znovuvytvorenie ikon vyžaduje Pillow. Na samotnú prevádzku pri zverejnení cez Pages nie sú potrebné žiadne ďalšie balíky.
+Pri vedomej zmene vstupov metodiky najprv použite `python3 scripts/generate_schema.py` aj `python3 scripts/generate_schema.py --lang en` a overte mapovanie. Znovuvytvorenie ikon vyžaduje Pillow. Na samotnú prevádzku pri zverejnení cez Pages nie sú potrebné žiadne ďalšie balíky.

@@ -1,3 +1,4 @@
+import {phrase} from './i18n.js';
 // Read-only views. The source worksheets in a backup hold only the user's manual entries.
 import {screenIssues, screenPrompts} from './screening.js';
 import {purposeRows, purposeGaps} from './purposes.js';
@@ -7,7 +8,7 @@ export function projectedSheet(p, id) {
   if (id === 'k02' && p.screening) {
     const screen = screenPrompts(p);
     const prompts = Object.fromEntries(Object.entries(saved.prompts).map(([key, text]) =>
-      [key, [screen[key], text.trim() && 'Doplnenie z odbornej karty · ' + text].filter(Boolean).join('\n\n')]));
+      [key, [screen[key], text.trim() && phrase('Doplnenie z odbornej karty · ') + text].filter(Boolean).join('\n\n')]));
     return {...saved, status:screenIssues(p).length ? 'working' : 'answered', prompts};
   }
   if (id === 'k03' && p.purposes?.length) {
@@ -22,7 +23,7 @@ export function screeningGap(p) {
   if (p.screening) return screenIssues(p)[0]?.message || '';
   const sheet = p.worksheets.k02;
   if (sheet.status === 'answered' && Object.values(sheet.prompts).every(v=>v.trim())) return '';
-  return 'Preverte potrebu DPIA vrátane kritérií a zoznamov príslušných úradov. Otvorte screening alebo doplňte odbornú kartu.';
+  return phrase('Preverte potrebu DPIA vrátane kritérií a zoznamov príslušných úradov. Otvorte screening alebo doplňte odbornú kartu.');
 }
 
 export function usesNewFormat(p) {

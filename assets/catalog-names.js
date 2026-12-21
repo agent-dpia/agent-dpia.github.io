@@ -1,5 +1,5 @@
+import {phrase, bindLabels, isDefaultText, t} from './i18n.js';
 // These labels are for display. Source titles and identifiers remain in the audit record.
-import { t } from './i18n.js';
 
 const riskNames = [
   'Agent si vytvorí príliš podrobný obraz o človeku', 'Agent si pamätá údaje dlhšie, než treba', 'Údaje sa použijú na iný účel',
@@ -25,25 +25,45 @@ const controlNames = [
   'Skúšať, či model neprezradí zapamätaný text', 'Zrozumiteľne informovať ľudí a umožniť im voľbu'
 ];
 
-export function catalogName(sourceId, translate = t) {
+function catalogSource(sourceId) {
   if (!/^[RC]\d{2}$/.test(sourceId)) return '';
-  const fallback = (sourceId[0] === 'R' ? riskNames : controlNames)[Number(sourceId.slice(1)) - 1];
-  return fallback ? translate('catalog.' + sourceId, fallback) : '';
+  return (sourceId[0] === 'R' ? riskNames : controlNames)[Number(sourceId.slice(1)) - 1];
+}
+export function catalogName(sourceId, translate = t) {
+  const source = catalogSource(sourceId);
+  return source ? translate('catalog.' + sourceId, phrase(source,translate.locale)) : '';
+}
+export function recordTitle(record) {
+  const source = catalogSource(record.sourceId);
+  return source && isDefaultText(record.title,source) ? phrase(source) : record.title;
+}
+export function localisedRecords(p) {
+  const present = row => {
+    const title = recordTitle(row);
+    return title === row.title ? row : {...row, title};
+  };
+  return {...p,risks:p.risks.map(present),controls:p.controls.map(present)};
 }
 
-export const severity = {
-  '': 'Vyberte závažnosť',
-  Z1: 'Krátka a ľahko napraviteľná ujma',
-  Z2: 'Napraviteľná ujma, ktorá si vyžaduje zásah',
-  Z3: 'Vážna, dlhotrvajúca alebo ťažko napraviteľná ujma',
-  Z4: 'Mimoriadne vážna alebo nenapraviteľná ujma',
-  unknown: 'Chýbajú podklady na odhad'
-};
-export const probability = {
-  '': 'Vyberte pravdepodobnosť',
-  P1: 'Skôr nepravdepodobná',
-  P2: 'Vierohodne možná',
-  P3: 'Pravdepodobná',
-  P4: 'Veľmi pravdepodobná alebo systematická',
-  unknown: 'Chýbajú podklady na odhad'
-};
+export let severity;
+bindLabels(() => {
+  severity = {
+    '': phrase('Vyberte závažnosť'),
+    Z1: phrase('Krátka a ľahko napraviteľná ujma'),
+    Z2: phrase('Napraviteľná ujma, ktorá si vyžaduje zásah'),
+    Z3: phrase('Vážna, dlhotrvajúca alebo ťažko napraviteľná ujma'),
+    Z4: phrase('Mimoriadne vážna alebo nenapraviteľná ujma'),
+    unknown: phrase('Chýbajú podklady na odhad')
+  };
+});
+export let probability;
+bindLabels(() => {
+  probability = {
+    '': phrase('Vyberte pravdepodobnosť'),
+    P1: phrase('Skôr nepravdepodobná'),
+    P2: phrase('Vierohodne možná'),
+    P3: phrase('Pravdepodobná'),
+    P4: phrase('Veľmi pravdepodobná alebo systematická'),
+    unknown: phrase('Chýbajú podklady na odhad')
+  };
+});

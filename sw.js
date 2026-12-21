@@ -1,6 +1,6 @@
 /* Only bundled static URLs are cached. User data is never read by this worker. */
 // update_cache.py replaces this marker from a canonical digest of the core.
-const RELEASE = 'v2-a3b0c6fe9743d4a3';
+const RELEASE = 'v2-593430752605aab2';
 const PREFIX = 'dpia-pracovna:' + encodeURIComponent(self.registration.scope) + ':';
 let manifestPromise;
 const getManifest = () => manifestPromise || (manifestPromise = fetch(new URL('./data/offline.json', self.registration.scope), {
@@ -63,6 +63,9 @@ self.addEventListener('fetch', event => {
   // Navigation Requests may retain a fragment although HTTP never sends it.
   // Cache identity belongs to the static URL, independent of the hash route.
   url.hash = '';
+  // Only the two supported language entry points share our static shell.
+  if (req.mode === 'navigate' && /^\?lang=(en|sk)$/.test(url.search) &&
+      [absolute('./'), absolute('./index.html')].includes(url.origin + url.pathname)) url.search = '';
   if (req.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope) || url.search) return;
   event.respondWith((async () => {
     const manifest = await installedManifest();

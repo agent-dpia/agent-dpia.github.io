@@ -1,6 +1,7 @@
+import {phrase, bindLabels, materialRoot, t, tr, formatDate} from './i18n.js';
+import {changeMessage} from './defaults.js';
 import {projectedSheet} from './projections.js';
-import { t, tr, formatDate } from './i18n.js';
-import { catalogName, severity, probability } from './catalog-names.js';
+import { recordTitle as localTitle, catalogName, severity, probability } from './catalog-names.js';
 import {
   answerStates,
   riskFields,
@@ -32,18 +33,21 @@ import {
   factsGap
 } from './assessment.js';
 
-export const reportNames = {
-  summary: t('report.tab.summary', 'Zhrnutie'),
-  full: t('report.tab.full', 'Úplné posúdenie'),
-  audit: t('report.tab.audit', 'Auditná príloha'),
-  all: t('report.tab.all', 'Celý dokument')
-};
-export const recordName = (x, s, translate = t) => x.title?.trim() || (x.sourceId && catalogName(x.sourceId, translate)) ||
+export let reportNames;
+bindLabels(() => {
+  reportNames = {
+    summary: t('report.tab.summary', phrase('Zhrnutie')),
+    full: t('report.tab.full', phrase('Úplné posúdenie')),
+    audit: t('report.tab.audit', phrase('Auditná príloha')),
+    all: t('report.tab.all', phrase('Celý dokument'))
+  };
+});
+export const recordName = (x, s, translate = t) => localTitle(x)?.trim() || (x.sourceId && catalogName(x.sourceId, translate)) ||
   x.code?.trim() ||
   s.controls.find(c => c.id === x.sourceId)?.title || s.risks.find(r => r.id === x.sourceId)?.title ||
-  x.content?.trim() || translate('report.unnamed', 'Záznam bez názvu');
-const pin = (path, label = 'Zdroj') => '[' + label + '](podklady/' + path + ')';
-const status = (p, id) => p.fields[id].status === 'na' ? 'Vylúčené z posúdenia' : complete(p, id) ? '' : 'Na doplnenie';
+  x.content?.trim() || translate('report.unnamed', phrase('Záznam bez názvu'));
+const pin = (path, label = phrase('Zdroj')) => '[' + label + '](' + materialRoot() + path + ')';
+const status = (p, id) => p.fields[id].status === 'na' ? phrase('Vylúčené z posúdenia') : complete(p, id) ? '' : phrase('Na doplnenie');
 const base = 'dpia-agenticka-ai/';
 const line = (label, val) => val ? '**' + label + '**\n\n' + val + '\n\n' : '';
 
@@ -71,22 +75,22 @@ function reportLinks(records, edges) {
 
 function initialText(r) {
   const {name, value, message, pending} = estimate(r, 'inherent');
-  const level = r.inherentLevel ? (pending ? tr('report.unconfirmed', 'Nepotvrdený odhad') + ' · ' : '') + value :
-    tr('report.missingLevel', 'treba doplniť');
+  const level = r.inherentLevel ? (pending ? tr('report.unconfirmed', phrase('Nepotvrdený odhad')) + ' · ' : '') + value :
+    tr('report.missingLevel', phrase('treba doplniť'));
   return name + ' · ' + level + (message ? '. ' + message : '');
 }
 
 function stageInputs(r, stage) {
   const z = r[stage + 'Severity'], p = r[stage + 'Likelihood'];
-  return [z && detail(tr('report.severity', 'Závažnosť'), tr('severity.' + z, severity[z])),
-    p && detail(tr('report.likelihood', 'Pravdepodobnosť'), tr('probability.' + p, probability[p]))].filter(Boolean).join(' / ');
+  return [z && detail(tr('report.severity', phrase('Závažnosť')), tr('severity.' + z, severity[z])),
+    p && detail(tr('report.likelihood', phrase('Pravdepodobnosť')), tr('probability.' + p, probability[p]))].filter(Boolean).join(' / ');
 }
 
 const detail = (label, value) => value?.trim() ? label + ' · ' + value : '';
 const hasRisk = item => item.harm !== undefined;
 const hasControl = item => item.state !== undefined && item.validation !== undefined;
 const hasEvidence = item => Array.isArray(item.classes);
-const ownerText = item => detail(tr('report.owner', 'Zodpovedá'), item.owner);
+const ownerText = item => detail(tr('report.owner', phrase('Zodpovedá')), item.owner);
 const taskText = task => [task.question, task.owner, task.due].filter(Boolean).join(' · ');
 
 export function generateReport(p, s, mode, issues, esc) {
@@ -99,8 +103,8 @@ export function generateReport(p, s, mode, issues, esc) {
       answer = fieldText(p, item, tr),
       picks = selection(item, a, tr);
     if (!picks.length || a.status === 'na') return answer;
-    const caption = id === 'F16' ? tr('report.activities', 'Činnosti') :
-      complete(p, id) ? tr('report.selected', 'Vybrané možnosti') : tr('report.toVerify', 'Na preverenie');
+    const caption = id === 'F16' ? tr('report.activities', phrase('Činnosti')) :
+      complete(p, id) ? tr('report.selected', phrase('Vybrané možnosti')) : tr('report.toVerify', phrase('Na preverenie'));
     return [answer, caption + ' · ' + picks.join(' · ')].filter(Boolean).join('\n\n');
   };
   const records = [...p.risks, ...p.controls, ...p.evidence];
@@ -108,13 +112,13 @@ export function generateReport(p, s, mode, issues, esc) {
   const tasks = g?.tasks.filter(t => !t.done) || [],
     warnings = issues.filter(x => /\.(conflict|high|protection|excluded|unrated|unlinked)$/.test(x.path) || x.path.startsWith('changes.'))
       .sort((a, b) => Number(b.path === 'decision.conflict') - Number(a.path === 'decision.conflict'));
-  const title = mode === 'audit' ? tr('report.audit', 'Auditná príloha') : mode === 'summary' ?
-    tr('report.summary', 'Zhrnutie posúdenia') : tr('report.full', 'Posúdenie vplyvu na ochranu osobných údajov');
-  const evidenceLabel = tr('report.evidence', 'Podklad');
-  const riskLabel = tr('report.risk', 'Riziko');
-  const controlLabel = tr('report.control', 'Opatrenie');
+  const title = mode === 'audit' ? tr('report.audit', phrase('Auditná príloha')) : mode === 'summary' ?
+    tr('report.summary', phrase('Zhrnutie posúdenia')) : tr('report.full', phrase('Posúdenie vplyvu na ochranu osobných údajov'));
+  const evidenceLabel = tr('report.evidence', phrase('Podklad'));
+  const riskLabel = tr('report.risk', phrase('Riziko'));
+  const controlLabel = tr('report.control', phrase('Opatrenie'));
   const evidenceNames = new Map(p.evidence.map((e, i) => [e.id, e.code.trim() || tr('report.untitledEvidence',
-    'Podklad č. {number}', {number: i + 1})]));
+    phrase('Podklad č. {number}'), {number: i + 1})]));
   const name = x => evidenceNames.get(x.id) || recordName(x, s, tr);
   const names = x => esc(name(x));
   const links = id => related(id).map(x => (hasEvidence(x) ? evidenceLabel : hasRisk(x) ? riskLabel : controlLabel) + ' · ' + names(x))
@@ -126,7 +130,7 @@ export function generateReport(p, s, mode, issues, esc) {
     const a = text(id);
     const gap = factsGap(p, id);
     const caution = gap && p.fields[id].status !== 'na' ? gap : '';
-    if (a || p.fields[id].choices.length) add(line(label + (complete(p, id) ? '' : ' · na doplnenie'),
+    if (a || p.fields[id].choices.length) add(line(label + (complete(p, id) ? '' : phrase(' · na doplnenie')),
       [esc(a), caution].filter(Boolean).join('\n\n')));
   };
   const recordTitle = record => names(record) +
@@ -135,84 +139,84 @@ export function generateReport(p, s, mode, issues, esc) {
   const evidenceRows = record => {
     const evidence = related(record.id).filter(hasEvidence);
     if (!record.evidence.trim() && !evidence.length)
-      return [hasRisk(record) ? tr('report.noRiskEvidence', 'K hodnoteniu rizika chýba podklad.') :
-        tr('report.noControlEvidence', 'K opatreniu chýba podklad.')];
-    return [detail(tr('report.statedEvidence', 'Uvedený podklad'), record.evidence),
+      return [hasRisk(record) ? tr('report.noRiskEvidence', phrase('K hodnoteniu rizika chýba podklad.')) :
+        tr('report.noControlEvidence', phrase('K opatreniu chýba podklad.'))];
+    return [detail(tr('report.statedEvidence', phrase('Uvedený podklad')), record.evidence),
       ...evidence.map(e => evidenceLabel + ' · ' + name(e) + ' · ' + evidenceEnums.status[e.status])];
   };
   const controlsFor = r => {
     const cs = related(r.id).filter(hasControl);
     return cs.length ? cs.map(c => controlLabel + ' · ' + name(c) + ' · ' + controlState(c)) :
-      [tr('report.noControl', 'Priradenie opatrení treba preveriť.')];
+      [tr('report.noControl', phrase('Priradenie opatrení treba preveriť.'))];
   };
   const before = r => [
-    detail(tr('report.harm', 'Možná ujma'), r.harm) || tr('report.noHarm', 'Chýba opis ujmy.'),
+    detail(tr('report.harm', phrase('Možná ujma')), r.harm) || tr('report.noHarm', phrase('Chýba opis ujmy.')),
     initialText(r), stageInputs(r, 'inherent'),
-    detail(tr('report.basisBefore', 'Dôvod východiskového odhadu'), r.inherentReason)
+    detail(tr('report.basisBefore', phrase('Dôvod východiskového odhadu')), r.inherentReason)
   ];
   const after = r => [
-    detail(tr('report.after', 'Po opatreniach'), riskState(r, issues)), stageInputs(r, 'residual'),
+    detail(tr('report.after', phrase('Po opatreniach')), riskState(r, issues)), stageInputs(r, 'residual'),
     estimate(r, 'residual').message,
-    detail(tr('report.scopeAfter', 'Čo sa skutočne overilo'), r.residualScope),
-    detail(tr('report.basisAfter', 'Dôvody a neistoty po opatreniach'), r.residualReason),
-    detail(tr('report.next', 'Odôvodnenie a ďalší krok'), r.legalHighReason)
+    detail(tr('report.scopeAfter', phrase('Čo sa skutočne overilo')), r.residualScope),
+    detail(tr('report.basisAfter', phrase('Dôvody a neistoty po opatreniach')), r.residualReason),
+    detail(tr('report.next', phrase('Odôvodnenie a ďalší krok')), r.legalHighReason)
   ];
-  const riskOwner = r => ownerText(r) || tr('report.noOwner', 'Treba určiť, kto za riziko zodpovedá.');
+  const riskOwner = r => ownerText(r) || tr('report.noOwner', phrase('Treba určiť, kto za riziko zodpovedá.'));
   const controlDetails = c => {
     const risks = related(c.id).filter(hasRisk);
     return lines([
-      detail(tr('report.controlStatus', 'Zavedenie a skúška'), controlState(c)),
-      risks.length ? detail(tr('report.associatedRisks', 'Prepojené riziká'), risks.map(name).join(' / ')) :
-        tr('report.unlinked', 'Opatrenie nie je priradené k riziku. Preverte, čo chráni.'),
-      c.description, c.reason, detail(tr('report.criterion', 'Kritérium skúšky'), c.criterion),
-      detail(tr('report.results', 'Zistenia zo skúšky'), c.results),
-      detail(tr('report.limits', 'Čo zostalo neisté'), c.limits),
-      ...evidenceRows(c), ownerText(c), detail(tr('report.deadline', 'Termín'), c.deadline)
+      detail(tr('report.controlStatus', phrase('Zavedenie a skúška')), controlState(c)),
+      risks.length ? detail(tr('report.associatedRisks', phrase('Prepojené riziká')), risks.map(name).join(' / ')) :
+        tr('report.unlinked', phrase('Opatrenie nie je priradené k riziku. Preverte, čo chráni.')),
+      c.description, c.reason, detail(tr('report.criterion', phrase('Kritérium skúšky')), c.criterion),
+      detail(tr('report.results', phrase('Zistenia zo skúšky')), c.results),
+      detail(tr('report.limits', phrase('Čo zostalo neisté')), c.limits),
+      ...evidenceRows(c), ownerText(c), detail(tr('report.deadline', phrase('Termín')), c.deadline)
     ]);
   };
   const addTasks = () => {
-    if (tasks.length) add(line(tr('report.tasks', 'Úlohy na overenie') + ' · ' + tasks.length,
+    if (tasks.length) add(line(tr('report.tasks', phrase('Úlohy na overenie')) + ' · ' + tasks.length,
       tasks.map(t => '- ' + esc(taskText(t))).join('\n')));
   };
   add('# ' + esc(p.name));
-  add('**' + title + '** · ' + formatDate(p.updatedAt, 'report') + ' · ' + (issues.length ?
-    tr('report.open', 'Otvorené body na posúdenie') : tr('report.review', 'Na odbornú kontrolu')));
-  if (p.fields.F12.choices.includes('F12-05')) add(line(tr('report.unredacted', 'Export bez automatickej redakcie'),
-    tr('report.redactionWarning', 'Voľba redakcie zaznamenáva zámer. Citlivé údaje môžu v dokumente zostať. Pred odoslaním skontrolujte celý súbor.')));
+  add('**' + title + '** · ' + formatDate(p.updatedAt, 'report', tr.locale === 'en' ? {dateStyle:'long'} : undefined) + ' · ' + (issues.length ?
+    tr('report.open', phrase('Otvorené body na posúdenie')) : tr('report.review', phrase('Na odbornú kontrolu'))));
+  if (p.fields.F12.choices.includes('F12-05')) add(line(tr('report.unredacted', phrase('Export bez automatickej redakcie')),
+    tr('report.redactionWarning', phrase('Voľba redakcie zaznamenáva zámer. Citlivé údaje môžu v dokumente zostať. Pred odoslaním skontrolujte celý súbor.'))));
   if (mode !== 'audit') {
-    add(tr('report.responsibility', 'Stav dokumentu vyjadruje úplnosť záznamov. Posúdenie aj rozhodnutie o konkrétnej fáze patria prevádzkovateľovi.'));
-    if (warnings.length) add(line(tr('report.warnings', 'Vyžaduje pozornosť') + ' · ' + warnings.length,
+    add(tr('report.responsibility', phrase('Stav dokumentu vyjadruje úplnosť záznamov. Posúdenie aj rozhodnutie o konkrétnej fáze patria prevádzkovateľovi.')));
+    if (warnings.length) add(line(tr('report.warnings', phrase('Vyžaduje pozornosť')) + ' · ' + warnings.length,
       warnings.map(x => '- ' + esc(x.message)).join('\n')));
   }
   if (mode === 'summary' || mode === 'all') {
-    if (mode === 'all') add('## ' + tr('report.decisionSummary', 'Zhrnutie pre rozhodnutie'));
-    add(line(tr('report.decisionState', 'Stav rozhodnutia'), p.decision.state ?
-      tr('report.recordedDecision', 'Záznam prevádzkovateľa') + ' · ' + decisionEnums.state[p.decision.state] :
-      tr('report.noDecision', 'Rozhodnutie prevádzkovateľa zatiaľ nie je zaznamenané.')));
-    if (p.decision.scope) add(line(tr('report.decisionScope', 'Rozsah rozhodnutia'), esc(p.decision.scope)));
-    add(line(tr('report.decidedBy', 'Kto a kedy rozhodol'), esc([p.decision.actor, p.decision.authority, p.decision.date]
+    if (mode === 'all') add('## ' + tr('report.decisionSummary', phrase('Zhrnutie pre rozhodnutie')));
+    add(line(tr('report.decisionState', phrase('Stav rozhodnutia')), p.decision.state ?
+      tr('report.recordedDecision', phrase('Záznam prevádzkovateľa')) + ' · ' + decisionEnums.state[p.decision.state] :
+      tr('report.noDecision', phrase('Rozhodnutie prevádzkovateľa zatiaľ nie je zaznamenané.'))));
+    if (p.decision.scope) add(line(tr('report.decisionScope', phrase('Rozsah rozhodnutia')), esc(p.decision.scope)));
+    add(line(tr('report.decidedBy', phrase('Kto a kedy rozhodol')), esc([p.decision.actor, p.decision.authority, p.decision.date]
       .filter(Boolean).join(' · '))));
     add(links('decision'));
     for (const gate of s.gates) {
       const data = p.gates[gate.id];
       if (data.result === 'blocked' || data.result === 'unproven' || data.applicability === 'uncertain')
         add(line(gate.title + ' · ' + gateEnums.result[data.result], lines([
-          data.applicability === 'uncertain' && tr('report.gateUncertain', 'Treba preveriť, či sa podmienka uplatní.'),
+          data.applicability === 'uncertain' && tr('report.gateUncertain', phrase('Treba preveriť, či sa podmienka uplatní.')),
           data.reason, data.condition, ownerText(data), data.evidence
-        ]) || tr('report.gateMissing', 'Doplňte dôvod a ďalší krok.')));
+        ]) || tr('report.gateMissing', phrase('Doplňte dôvod a ďalší krok.'))));
     }
-    head('F10', tr('report.F10', 'Rozsah posúdenia'));
-    head('F14', tr('report.F14', 'Účel spracúvania'));
-    head('F19', tr('report.F19', 'Úloha AI systému a zásah človeka'));
-    head('F13', tr('report.F13', 'Dotknuté osoby a údaje'));
-    head('F09', tr('report.F09', 'Potreba posúdenia'));
-    head('F25', tr('report.F25', 'Právny základ'));
-    if (p.purposes?.some(row=>row.basis === 'f')) head('F26',tr('report.F26','Oprávnené záujmy'));
-    head('F27', tr('report.F27', 'Citlivé údaje'));
-    head('F41', tr('report.F41', 'Posúdené alternatívy'));
-    head('F42', tr('report.F42', 'Primeranosť'));
-    if (!p.risks.length) add('**' + tr('overview.title', 'Riziká pre ľudí') + '** · ' +
-      tr('report.emptyRisks', 'Konkrétne scenáre ešte treba posúdiť.'));
+    head('F10', tr('report.F10', phrase('Rozsah posúdenia')));
+    head('F14', tr('report.F14', phrase('Účel spracúvania')));
+    head('F19', tr('report.F19', phrase('Úloha AI systému a zásah človeka')));
+    head('F13', tr('report.F13', phrase('Dotknuté osoby a údaje')));
+    head('F09', tr('report.F09', phrase('Potreba posúdenia')));
+    head('F25', tr('report.F25', phrase('Právny základ')));
+    if (p.purposes?.some(row=>row.basis === 'f')) head('F26',tr('report.F26',phrase('Oprávnené záujmy')));
+    head('F27', tr('report.F27', phrase('Citlivé údaje')));
+    head('F41', tr('report.F41', phrase('Posúdené alternatívy')));
+    head('F42', tr('report.F42', phrase('Primeranosť')));
+    if (!p.risks.length) add('**' + tr('overview.title', phrase('Riziká pre ľudí')) + '** · ' +
+      tr('report.emptyRisks', phrase('Konkrétne scenáre ešte treba posúdiť.')));
     // A vertical register stays readable on narrow displays and printed pages.
     for (const [i, r] of p.risks.entries()) {
       add(line(riskLabel + ' ' + (i + 1) + ' · ' + recordTitle(r), lines([
@@ -221,17 +225,17 @@ export function generateReport(p, s, mode, issues, esc) {
     }
     for (const [i, c] of p.controls.entries())
       add(line(controlLabel + ' ' + (i + 1) + ' · ' + recordTitle(c), controlDetails(c)));
-    head('F48', tr('report.remaining', 'Zostávajúce riziká a neistoty'));
-    head('F56', tr('report.consultation', 'Predchádzajúca konzultácia'));
-    head('F57', tr('report.reasons', 'Dôvody rozhodnutia'));
-    add(line(tr('report.advice', 'Rada zodpovednej osoby a reakcia prevádzkovateľa'), esc(p.decision.dpo)));
-    add(line(tr('report.conditions', 'Podmienky a termíny'), esc(p.decision.conditions)));
-    add(line(tr('report.nextReview', 'Ďalšia kontrola'), esc(p.decision.review)));
+    head('F48', tr('report.remaining', phrase('Zostávajúce riziká a neistoty')));
+    head('F56', tr('report.consultation', phrase('Predchádzajúca konzultácia')));
+    head('F57', tr('report.reasons', phrase('Dôvody rozhodnutia')));
+    add(line(tr('report.advice', phrase('Rada zodpovednej osoby a reakcia prevádzkovateľa')), esc(p.decision.dpo)));
+    add(line(tr('report.conditions', phrase('Podmienky a termíny')), esc(p.decision.conditions)));
+    add(line(tr('report.nextReview', phrase('Ďalšia kontrola')), esc(p.decision.review)));
     addTasks();
     const open = topics.filter(t => t.ids.some(id => questions[id] && !complete(p, id))).map(t => t.name);
-    if (open.length) add('**' + tr('report.openTopics', 'Rozpracované témy') + '** · ' + open.join(', ') + '.');
+    if (open.length) add('**' + tr('report.openTopics', phrase('Rozpracované témy')) + '** · ' + open.join(', ') + '.');
     if (issues.length) add(tr('report.reviewOpen',
-      'Pred rozhodnutím skontrolujte otvorené otázky, podklady a podmienky v úplnom posúdení a auditnej prílohe.'));
+      phrase('Pred rozhodnutím skontrolujte otvorené otázky, podklady a podmienky v úplnom posúdení a auditnej prílohe.')));
   }
   if (mode === 'full' || mode === 'all') {
     for (const node of s.nodes) {
@@ -241,13 +245,13 @@ export function generateReport(p, s, mode, issues, esc) {
         const val = text(id),
           st = status(p, id);
         if (val) add(line(plainTitle(f(id), tr) + (st ? ' · ' + st : ''), esc(val)));
-        if (['F03', 'F06'].includes(id) && p.fields[id].refs.trim()) add(line(id === 'F03' ? 'Evidencia' : 'Dátum alebo podklad', esc(p
+        if (['F03', 'F06'].includes(id) && p.fields[id].refs.trim()) add(line(id === 'F03' ? phrase('Evidencia') : phrase('Dátum alebo podklad'), esc(p
           .fields[id].refs)));
         add(links(id));
         if (!val || !complete(p, id)) missing.push(p.fields[id].status !== 'na' && factsGap(p, id) || questions[id][0]);
         if (id === 'F46')
           for (const r of p.risks)
-            add(line(recordTitle(r), lines([r.cause, detail(tr('report.baseline', 'Východisková ochrana'), r.baseline),
+            add(line(recordTitle(r), lines([r.cause, detail(tr('report.baseline', phrase('Východisková ochrana')), r.baseline),
               ...before(r), ...evidenceRows(r), riskOwner(r)])));
         if (id === 'F47')
           for (const c of p.controls) add(line(recordTitle(c), controlDetails(c)));
@@ -261,30 +265,30 @@ export function generateReport(p, s, mode, issues, esc) {
             add('**' + gate.title + '** · ' + gateEnums.result[data.result] + (data.reason ? ' · ' + esc(data.reason) : ''));
             add(links(gate.id))
           }
-          add(line('Rozhodnutie prevádzkovateľa', show(p.decision, decisionFields, decisionEnums, esc) ||
-            'Treba zaznamenať rozhodnutie a podmienky pre konkrétnu fázu.'));
+          add(line(phrase('Rozhodnutie prevádzkovateľa'), show(p.decision, decisionFields, decisionEnums, esc) ||
+            phrase('Treba zaznamenať rozhodnutie a podmienky pre konkrétnu fázu.')));
           add(links('decision'));
           addTasks();
         }
       }
-      if (missing.length) add('**' + tr('report.toComplete', 'Doplniť') + '** · ' + missing.join(' '));
+      if (missing.length) add('**' + tr('report.toComplete', phrase('Doplniť')) + '** · ' + missing.join(' '));
     }
   }
   if (mode === 'audit' || mode === 'all') {
-    add('## ' + tr('report.audit', 'Auditná príloha'));
-    add('Posúdenie vplyvu na ochranu osobných údajov — vlastné záznamy používateľa.');
-    add('Verzia metodiky ' + s.methodology + ' · zdrojový stav ' + s.legalSourceStatus + ' · záznam ' + esc(p.id) + ' · revízia ' + p
+    add('## ' + tr('report.audit', phrase('Auditná príloha')));
+    add(phrase('Posúdenie vplyvu na ochranu osobných údajov — vlastné záznamy používateľa.'));
+    add(phrase('Verzia metodiky ') + s.methodology + phrase(' · zdrojový stav ') + s.legalSourceStatus + phrase(' · záznam ') + esc(p.id) + phrase(' · revízia ') + p
       .revision + ' · ' + esc(p.updatedAt));
     add(
-      'SYN znamená autorskú adaptáciu alebo príklad, REF označuje zdroj. Otázky sprievodcu sú zjednodušené formulácie pôvodných položiek. Zvolené pomôcky samy osebe nepotvrdzujú skutkový ani právny záver.'
+      phrase('SYN znamená autorskú adaptáciu alebo príklad, REF označuje zdroj. Otázky sprievodcu sú zjednodušené formulácie pôvodných položiek. Zvolené pomôcky samy osebe nepotvrdzujú skutkový ani právny záver.')
       );
-    add('Podklady · ' + pin(base + '04-register-zdrojov.md', 'Register zdrojov') + ' · ' + pin(base + '05-crosswalk-a-zdrojova-stopa.md',
-      'Mapa položiek') + ' · ' + pin(base + '07-inventar-originalu-edpb.md', 'Inventár EDPB'));
+    add(phrase('Podklady · ') + pin(base + '04-register-zdrojov.md', phrase('Register zdrojov')) + ' · ' + pin(base + '05-crosswalk-a-zdrojova-stopa.md',
+      phrase('Mapa položiek')) + ' · ' + pin(base + '07-inventar-originalu-edpb.md', phrase('Inventár EDPB')));
     add(
-      'Porovnanie odhadov používa voliteľnú stupnicu SYN-M1 v [prílohe 09](podklady/dpia-agenticka-ai/09-firemny-postup-a-prilohy.md#syn-m1). Výsledok neurčuje právny záver.');
-    add('### Otvorené body');
+      phrase('Porovnanie odhadov používa voliteľnú stupnicu SYN-M1 v [prílohe 09](podklady/dpia-agenticka-ai/09-firemny-postup-a-prilohy.md#syn-m1). Výsledok neurčuje právny záver.'));
+    add(phrase('### Otvorené body'));
     if (issues.length) {
-      add('Nevyplnené alebo neuzavreté položky sú zoskupené podľa témy. Vecnú správnosť a účinnosť opatrení musí preskúmať človek.');
+      add(phrase('Nevyplnené alebo neuzavreté položky sú zoskupené podľa témy. Vecnú správnosť a účinnosť opatrení musí preskúmať človek.'));
       for (const t of topics) {
         const pending = t.ids.filter(id => questions[id] && !complete(p, id));
         if (pending.length) add('**' + t.name + '** · ' + pending.join(', '));
@@ -295,55 +299,55 @@ export function generateReport(p, s, mode, issues, esc) {
         const [type, id] = issue.path.split('.');
         if (type === 'fields' || warned.has(issue.path)) continue;
         const label = ({
-          worksheets: 'Doplňujúce karty',
-          dispositions: 'Posúdenie scenárov',
-          risks: 'Riziká',
-          controls: 'Opatrenia a skúšky',
-          evidence: 'Podklady',
-          gates: 'Podmienky rozhodnutia',
-          decision: 'Rozhodnutie',
-          tasks: 'Úlohy',
-          changes: 'Zmeny'
-        })[type] || 'Skontrolovať';
+          worksheets: phrase('Doplňujúce karty'),
+          dispositions: phrase('Posúdenie scenárov'),
+          risks: phrase('Riziká'),
+          controls: phrase('Opatrenia a skúšky'),
+          evidence: phrase('Podklady'),
+          gates: phrase('Podmienky rozhodnutia'),
+          decision: phrase('Rozhodnutie'),
+          tasks: phrase('Úlohy'),
+          changes: phrase('Zmeny')
+        })[type] || phrase('Skontrolovať');
         if (!other.has(label)) other.set(label, new Set());
         other.get(label).add(type === 'worksheets' || type === 'dispositions' || type === 'gates' ? id : issue.message);
       }
       for (const [key, items] of other) add(line(key, [...items].map(esc).join(' · ')));
       for (const warning of warnings)
-        if (!['tasks', 'changes'].includes(warning.path.split('.')[0])) add('**Preveriť** · ' + esc(warning.message));
-    } else add('Kontrola vyplnenia nenašla medzery. Výsledok nepotvrdzuje súlad ani povolenie začať.');
-    for (const t of g?.tasks || []) add(line(t.done ? 'Vybavená úloha' : 'Otvorená úloha', esc([t.field, t.question, t.owner, t.due, t
+        if (!['tasks', 'changes'].includes(warning.path.split('.')[0])) add(phrase('**Preveriť** · ') + esc(warning.message));
+    } else add(phrase('Kontrola vyplnenia nenašla medzery. Výsledok nepotvrdzuje súlad ani povolenie začať.'));
+    for (const t of g?.tasks || []) add(line(t.done ? phrase('Vybavená úloha') : phrase('Otvorená úloha'), esc([t.field, t.question, t.owner, t.due, t
       .reply
     ].filter(Boolean).join(' · '))));
-    for (const x of g?.changes || []) add(line('Zmena · ' + x.field + ' · ' + x.date, esc([x.message, 'Pred zmenou', x.previous, x
-      .resolution ? 'Výsledok kontroly · ' + x.resolution : 'Na nové posúdenie'
+    for (const x of g?.changes || []) add(line(phrase('Zmena · ') + x.field + ' · ' + x.date, esc([changeMessage(x), phrase('Pred zmenou'), x.previous, x
+      .resolution ? phrase('Výsledok kontroly · ') + x.resolution : phrase('Na nové posúdenie')
     ].join('\n\n'))));
-    add('### Odpovede a zdroje');
+    add(phrase('### Odpovede a zdroje'));
     for (const item of s.fields) {
       const a = p.fields[item.id];
-      add('**' + item.id + ' — ' + item.title + ' (SYN)** · ' + (complete(p, item.id) ? answerStates[item.id==='F09' && p.screening ? 'answered' : a.status] : 'Na doplnenie') + ' · ' +
+      add('**' + item.id + ' — ' + item.title + ' (SYN)** · ' + (complete(p, item.id) ? answerStates[item.id==='F09' && p.screening ? 'answered' : a.status] : phrase('Na doplnenie')) + ' · ' +
         pin(item.source) + ' · ' + item.dt.join(
           ', '));
       add(questions[item.id][0]);
-      add(line('Vybrané pomôcky', a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
-      add(line('Údaje zo sprievodcu', esc(extraText(p, item.id, tr))));
-      if (item.id === 'F19' && g?.send === 'unknown') add('Oprávnenie na odoslanie · zatiaľ neznáme.');
-      add(line('Odpoveď', esc(a.text)));
-      add(line('Odôvodnenie', esc(a.reason)));
-      add(line('Podklady', esc(a.refs)));
+      add(line(phrase('Vybrané pomôcky'), a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
+      add(line(phrase('Údaje zo sprievodcu'), esc(extraText(p, item.id, tr))));
+      if (item.id === 'F19' && g?.send === 'unknown') add(phrase('Oprávnenie na odoslanie · zatiaľ neznáme.'));
+      add(line(phrase('Odpoveď'), esc(a.text)));
+      add(line(phrase('Odôvodnenie'), esc(a.reason)));
+      add(line(phrase('Podklady'), esc(a.refs)));
       add(links(item.id));
-      add(item.refs.join('\n\n').replaceAll('](04-register-zdrojov.md', '](podklady/' + base + '04-register-zdrojov.md'));
+      add(item.refs.join('\n\n').replaceAll('](04-register-zdrojov.md', '](' + materialRoot() + base + '04-register-zdrojov.md'));
     }
-    add('## Karty a prílohy 09');
+    add(phrase('## Karty a prílohy 09'));
     for (const w of s.worksheets) {
       const a = projectedSheet(p,w.id);
       add('### ' + w.title);
       add(pin(w.source) + ' · ' + answerStates[a.status]);
       add(links(w.id));
       add(show(a, {
-        reason: 'Odôvodnenie',
-        text: 'Záver',
-        refs: 'Podklady'
+        reason: phrase('Odôvodnenie'),
+        text: phrase('Záver'),
+        refs: phrase('Podklady')
       }, {}, esc));
       for (const k of w.prompts)
         if (a.prompts[k.id].trim()) add(line(esc(k.label), esc(a.prompts[k.id])));
@@ -355,54 +359,54 @@ export function generateReport(p, s, mode, issues, esc) {
           });
         }
     }
-    add('## Výber rizík');
+    add(phrase('## Výber rizík'));
     for (const r of s.risks) {
       const d = p.dispositions[r.id];
       add('**' + r.id + ' ' + r.title + '** · ' + ({
-        '': 'Otvorené',
-        yes: 'Relevantné',
-        no: 'Vylúčené',
-        uncertain: 'Neisté'
+        '': phrase('Otvorené'),
+        yes: phrase('Relevantné'),
+        no: phrase('Vylúčené'),
+        uncertain: phrase('Neisté')
       })[d.status] + ' · ' + pin(r.source) + (d.reason ? '\n\n' + esc(d.reason) : ''));
     }
     for (const [label, arr, fields, enums] of [
-        ['Riziká pre ľudí', p.risks, riskFields, riskEnums],
-        ['Opatrenia a skúšky', p.controls, controlFields, controlEnums],
-        ['Register podkladov', p.evidence, evidenceFields, evidenceEnums]
+        [phrase('Riziká pre ľudí'), p.risks, riskFields, riskEnums],
+        [phrase('Opatrenia a skúšky'), p.controls, controlFields, controlEnums],
+        [phrase('Register podkladov'), p.evidence, evidenceFields, evidenceEnums]
       ]) {
       add('## ' + label);
-      if (!arr.length) add('Bez pridaných záznamov.');
+      if (!arr.length) add(phrase('Bez pridaných záznamov.'));
       for (const r of arr) {
         add('### ' + recordTitle(r));
-        add('Označenie · ' + esc(r.id));
+        add(phrase('Označenie · ') + esc(r.id));
         const src = [...s.controls, ...s.risks].find(x => x.id === r.sourceId);
         if (src) {
           add(pin(src.source, src.id) + (src.testId ? ' · ' + pin(src.source.split('#')[0] + '#' + src.testId.toLowerCase(), src.testId) :
             ''));
-          add(src.refs.join('\n\n').replaceAll('](04-register-zdrojov.md', '](podklady/' + base + '04-register-zdrojov.md'))
+          add(src.refs.join('\n\n').replaceAll('](04-register-zdrojov.md', '](' + materialRoot() + base + '04-register-zdrojov.md'))
         }
         add(show(r, fields, enums, esc));
-        if (r.classes?.length) add('Druh podkladu · ' + r.classes.map(k => evidenceClasses[k]).join(' · '));
+        if (r.classes?.length) add(phrase('Druh podkladu · ') + r.classes.map(k => evidenceClasses[k]).join(' · '));
         for (const l of g?.links || [])
           if (l.from === r.id || l.to === r.id) {
             const id = l.from === r.id ? l.to : l.from,
               x = records.find(item => item.id === id);
-            add('Prepojenie · ' + (x ? names(x) + ' · ' : '') + esc(id));
+            add(phrase('Prepojenie · ') + (x ? names(x) + ' · ' : '') + esc(id));
           }
       }
     }
-    add('## Podmienky rozhodnutia');
-    add(pin(base + '09-firemny-postup-a-prilohy.md#rozhodnutie', 'Metodika rozhodovania'));
+    add(phrase('## Podmienky rozhodnutia'));
+    add(pin(base + '09-firemny-postup-a-prilohy.md#rozhodnutie', phrase('Metodika rozhodovania')));
     for (const gate of s.gates) {
       add('### ' + gate.id + ' ' + gate.title);
-      add(show(p.gates[gate.id], gateFields, gateEnums, esc) || 'Na posúdenie.');
+      add(show(p.gates[gate.id], gateFields, gateEnums, esc) || phrase('Na posúdenie.'));
       add(links(gate.id))
     }
-    add('## Rozhodnutie prevádzkovateľa');
+    add(phrase('## Rozhodnutie prevádzkovateľa'));
     add(links('decision'));
-    add(show(p.decision, decisionFields, decisionEnums, esc) || 'Rozhodnutie ešte nebolo zaznamenané.');
+    add(show(p.decision, decisionFields, decisionEnums, esc) || phrase('Rozhodnutie ešte nebolo zaznamenané.'));
     add(
-      'Odkazy na podklady sú relatívne k súborom aplikácie. Externé dôkazy uchovávajte osobitne. Tento dokument neslúži na obnovenie údajov v aplikácii.'
+      phrase('Odkazy na podklady sú relatívne k súborom aplikácie. Externé dôkazy uchovávajte osobitne. Tento dokument neslúži na obnovenie údajov v aplikácii.')
       );
   }
   return parts.join('\n\n') + '\n';

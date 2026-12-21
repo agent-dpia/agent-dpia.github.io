@@ -1,0 +1,102 @@
+# AgentDPIA
+
+[Slovensky](README.md) · [English user guide](README.en.md)
+
+AgentDPIA guides you through a data protection impact assessment (DPIA) under the GDPR for an AI system, including an AI agent. It runs in your browser and works offline after the first complete load. No account, data storage server or AI service key is needed.
+
+For the English interface, append `?lang=en` to the app address, for example `https://example.org/agentdpia/?lang=en`. Select the interface language in **Settings**. The document follows the interface language by default. You can choose a different document language in **Settings** or **Document**. Switching language leaves your own answers, evidence and project names unchanged. JSON backups retain the original Slovak template wording as internal metadata to verify the identity of questions and choices. For an English document, use Markdown or print to PDF.
+
+## Do I need a DPIA?
+
+If you are still deciding whether your organisation needs a DPIA, choose **Do I need a DPIA?** on the home page. Give the screening a name and go through the five steps. The record stays in this browser.
+
+1. Describe who will process the data, why and who will be affected.
+2. Consider all nine [WP248 rev.01](https://ec.europa.eu/newsroom/article29/items/611236/en/) criteria. Give a reason for each answer or leave it open for review.
+3. Consider the individual cases in Article 35 GDPR, the specific conditions for an exception and whether an earlier assessment applies.
+4. Add each relevant country or supervisory authority. Record the exact source, date and result of your check. The app does not look up national lists for you.
+5. Record the conclusion, reasons, advice from the data protection officer (DPO) or an explanation, responsibility and review arrangements. The controller reaches the conclusion. Counting criteria alone cannot determine it.
+
+Print the **Result**, save it as PDF or download it as Markdown, including any open items. Save a JSON backup to continue working later. **Continue to full DPIA** expands the same record. To retain the original state, back it up or duplicate it first. Your answers remain in the section on the need for a DPIA and in expert worksheet K02. You can also access the screening result from the full DPIA document. The guide distinguishes completeness of the record, the legal conclusion on whether a DPIA is needed and the decision to begin processing.
+
+## Your first assessment
+
+1. Try **View example**. An online shop complaint illustrates what changes when a person or an agent sends a message. The example is not saved.
+2. Select **Start a new DPIA** and enter a name. Each assessment begins with blank answers. Describe one specific task, whom it helps and why it needs the data.
+3. In **Guide**, follow the seven topics in sequence or use **All topics**. Combine suggested options and add your own wording. **Why do we ask?** leads to the full wording and source. **Expert view** and **Guide** use the same assessment. Describe actions separately. For instance, a person might approve customer replies while the system independently records instalment plans.
+4. If information is missing, choose **I don’t know yet**. Find the question, assignee and due date under **To verify**. You can copy a question for a colleague. The app does not send it. Record the result and update the corresponding answer after checking. **Not applicable** requires a reason. Skipped questions stay open.
+5. Consider harm to people even when the system works as intended. For each specific harm, identify a safeguard, an owner, how you will test it and supporting evidence. Distinguish planned safeguards, actual implementation and verified results. Review the other scenarios and add your own.
+6. In **Document**, choose the summary, full assessment, audit annex or all sections. From a paragraph in the full assessment you can jump to an answer, edit it and return. Download the selected sections as Markdown or print them. To create a PDF, choose the save-to-file option in the print dialogue. Turn off browser headers and footers if needed.
+7. Before sharing, check outstanding issues, sources, annexes and the decision record. Save a separate **JSON backup** to continue working in the app.
+
+## Purposes and AI actions
+
+Start by copying the introductory description or adding a purpose. For each purpose give a separate reason for using the data, a legal basis and evidence. When relying on legitimate interests, consider the specific interest, necessity and alternatives, and the balance with people’s rights. The same records appear in the guide, expert worksheet K03 and the document. Your additional notes remain separate.
+
+For each action, select the purposes it serves. Record permissions, how they are enforced, when a person can intervene and how to remedy errors. Use **Risks, safeguards and tests** to revisit the action after adding risks and safeguards. Link a specific test to its safeguard and evidence. Compare the expected effect with the observed result. Linking records to an action still leaves you to connect the risk to its safeguard and assess effectiveness.
+
+## Finding your way around
+
+- **First pass** takes you through eight questions and risk selection. Return to the remaining questions under **All topics**. Skipped items stay open.
+- **To verify** suggests three next steps and questions for colleagues. When closing a task, you can review and append the result to your original text. Confirm the answer in the guide afterwards. If a data flow is incomplete, create a task and continue. You can fill in the details later.
+- Start each risk and safeguard with a short description. For each risk, assess severity and likelihood before and after safeguards. Confirm the suggested level or choose another. **To verify** lists missing ratings and safeguards without a linked risk. The document summary also compares risks. The scale in annex 09 is optional guidance. Explain departures and assess high risk to people separately.
+- The examples and short explanations are the authors’ guidance for the corresponding questions and scenarios. See the detailed materials and audit annex for the original procedure and references.
+
+## Data and backups
+
+Your DPIAs stay in the local storage associated with this browser, profile and app address. The app does not transmit them to the author, a server or a remote model. It includes no analytics. The author acquires no access to answers or rights to your DPIAs through the app. A web host may record ordinary requests for public files when the app loads or updates. Opening an external source takes you to the publisher’s site.
+
+**The app does not encrypt browser storage or exports.** Protect your device, profile, clipboard and downloads. Standard export filenames include the date and omit the assessment name. Files can contain sensitive data and descriptions of weaknesses. Check the entire file before sharing. Only enter what you need. The evidence register records descriptions and storage locations. Keep attachments separately. A browser can erase local data, especially in private browsing or when storage is cleared.
+
+- For one DPIA, choose **Document → JSON backup**. For all assessments, choose **My DPIAs → Back up all DPIAs**.
+- Choose **Restore from backup** to restore your work. The app checks the file and creates new copies after you confirm. The limit is 100 assessments and 20 MiB per file. For a larger backup, download and restore all offered parts.
+- Import supports compatible backup formats 2–6 that use the same methodology and question identifiers. Backups with screening, individual purposes or action details use format 6 and require AgentDPIA 2.2 or a compatible later version. Keep an original backup before updating.
+- If saving fails, **keep the tab open and avoid opening another copy** until you save or export the draft. Changes in conflicting tabs are not merged automatically. The emergency export of an incompatible or oversized original record supports separate recovery with technical assistance.
+- Pages on the same origin may share access to storage. Separate paths alone cannot isolate sensitive information. Check the entire web origin, who administers it and your browser extensions.
+
+## GitHub Pages
+
+1. **Before updating**, back up all DPIAs on the original site as JSON. Keep the backup outside the public repository. Retain the same address, path and browser profile. Finish edits in other tabs before switching.
+2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
+3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
+4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
+5. Check for **AgentDPIA 2.3** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
+
+For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+## Methodology and limits
+
+The [methodology](podklady-en/dpia-agenticka-ai/00-sprievodca.md) includes 45 sections of the EDPB template, 57 questions, nine organisational worksheets, 24 risk scenarios, 26 proposed safeguards with tests and six decision criteria. See the [source register](podklady-en/dpia-agenticka-ai/04-register-zdrojov.md), [crosswalk](podklady-en/dpia-agenticka-ai/05-crosswalk-a-zdrojova-stopa.md) and [EDPB inventory](podklady-en/dpia-agenticka-ai/07-inventar-originalu-edpb.md) for the origins and limitations of each item.
+
+The methodology records source status as at **2 December 2026**. The materials list the EDPB template and explainer v1.0 as consultation documents. Before use, check current law, applicable national lists and the circumstances of your deployment. Language selection never determines jurisdiction. The register identifies the specific language editions originally checked, including the Slovak GDPR corrigenda. Check the texts applicable to your assessment. The simplified questions, examples and scenario ordering rules are the authors’ aids. In the detailed materials SYN identifies an adaptation by the authors, REF a source reference and EVID your own evidence records.
+
+The guide flags missing details, selected inconsistencies and changes to key answers. Rule-based checks cannot assess the truth of free text, completeness of all relevant context, effectiveness of safeguards or lawfulness of processing. The change log covers selected changes to answers. It provides neither a full version history nor an electronic signature. Before a significant change, create a copy and a backup.
+
+Tailor each DPIA to its deployment and arrange expert review. The controller makes the decision. Where the conditions of Article 36(1) GDPR are met, the controller must consult the supervisory authority before processing. Completing a form does not authorise processing. The app covers DPIAs under the GDPR.
+
+## Licences and attribution
+
+**Tomáš Mičo**. Original code is licensed under [MIT](LICENSE), original content under [CC BY 4.0 with additional permission for your DPIAs](LICENSE-CONTENT.en.md). The original sources, local fonts and Marked library retain their [respective terms](THIRD-PARTY-NOTICES.en.md). See the [licence summary](licence.html).
+
+## Languages and assessments
+
+The guide and documents are available in English and Slovak. `assets/i18n.js` handles interface and document languages separately. When adding a language in `assets/locales/`, preserve identifiers, links, variables and users’ original answers. Check grammatical forms, dates, previews, printing and backups. Release each language only after checking coverage and obtaining expert review.
+
+In `assets/project.js` the system type and actions are shared deployment facts. Each module creates its own answers, evaluates them under its own rules and builds its own document. The DPIA module includes standalone screening. Any further assessment type should have a separate scale, decision and evidence. Test the module in isolation and in combination with others, including recovery from a backup.
+
+## Changes and checks
+
+Modules and styles are in `assets/`, schemas and options in `data/`, and source materials in `podklady/` and `podklady-en/`. When changing a question or option, check data compatibility. Always refresh the offline manifest after changing published files. The tests require Node.js, Python with Playwright and Chromium. Set `DPIA_CHROMIUM` to specify a browser executable if needed. The tests run their own local server and use temporary data.
+
+```sh
+python3 scripts/verify_sources.py
+python3 scripts/update_cache.py
+node tests/all.test.mjs
+python3 tests/run_browser_tests.py
+```
+
+For deliberate changes to methodology inputs, run `python3 scripts/generate_schema.py` and `python3 scripts/generate_schema.py --lang en` first and check the mapping. Regenerating icons requires Pillow. Hosting the app on Pages requires no additional packages.

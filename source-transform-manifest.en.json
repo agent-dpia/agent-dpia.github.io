@@ -1,0 +1,89 @@
+{
+  "application": "AgentDPIA",
+  "methodology": "0.4",
+  "legal_source_status": "2.12.2026",
+  "schema_source_id": "4bf77bdcd4a486382453960a593bfed0651ad9ebe29ea30fcd07d7a8eec3ad93",
+  "source_root": "podklady-en/",
+  "source_files": [
+    {
+      "path": "dpia-agenticka-ai/00-sprievodca.md",
+      "bytes": 3362,
+      "sha256": "0458b63f7141e386347ec0de672ed112019aca2515074e3868c90c3afe3d5ba2",
+      "title": "Guide to preparing a DPIA for AI agents"
+    },
+    {
+      "path": "dpia-agenticka-ai/01-dpia-sablona.md",
+      "bytes": 87200,
+      "sha256": "e9db179833ade6d79bfc94eb7f6313cf3f3ba6614f6941c1fd5447e7aed49e11",
+      "title": "DPIA for processing involving agentic AI"
+    },
+    {
+      "path": "dpia-agenticka-ai/02-katalog-rizik.md",
+      "bytes": 47549,
+      "sha256": "04b0e752ff169c160b367357d0945b0c6d29b8e662d7d68478770179a6bf0a8e",
+      "title": "Catalogue of risks to rights and freedoms"
+    },
+    {
+      "path": "dpia-agenticka-ai/03-katalog-opatreni-a-testov.md",
+      "bytes": 72936,
+      "sha256": "dc1de6b028614c0e5bd47f4fba7bdf78db0927c0551702a58e10c55ead88e3ea",
+      "title": "Catalogue of safeguards and tests of effectiveness"
+    },
+    {
+      "path": "dpia-agenticka-ai/04-register-zdrojov.md",
+      "bytes": 31528,
+      "sha256": "a7f13fff1d7b9b0c70633f9071f76b685f1355837249d675d328f0ae220c4976",
+      "title": "Source register"
+    },
+    {
+      "path": "dpia-agenticka-ai/05-crosswalk-a-zdrojova-stopa.md",
+      "bytes": 84329,
+      "sha256": "73a9c782e96b98f2fb4d480bb21f5520a37133381661e8a34db6f359d7d9e571",
+      "title": "Item-by-item crosswalk and source trail"
+    },
+    {
+      "path": "dpia-agenticka-ai/06-metodicke-limity.md",
+      "bytes": 16628,
+      "sha256": "48c6f1b861251276ff9ade0101c2d514d2617fa3cea090a89b539a669946f271",
+      "title": "Methodological limitations and differences between sources"
+    },
+    {
+      "path": "dpia-agenticka-ai/07-inventar-originalu-edpb.md",
+      "bytes": 69419,
+      "sha256": "e80462536ac54d7e57d7131e3bed82686698507e2fd1b171ad17caa891ee9fa0",
+      "title": "Inventory of original items in the EDPB DOCX"
+    },
+    {
+      "path": "dpia-agenticka-ai/09-firemny-postup-a-prilohy.md",
+      "bytes": 51732,
+      "sha256": "6ce823c8642aae41e3d2c4af73e2144cf2b3156736e74ccd25db1a4261487e44",
+      "title": "Organisational procedure, decision worksheets and annexes"
+    },
+    {
+      "path": "dpia-agenticka-ai/zdroje/EDPB-inventar.json",
+      "bytes": 138452,
+      "sha256": "d07150656e549f7fd414171051dd5f10cd8728f22813a01aacfde298a8df21e7"
+    }
+  ],
+  "transformation": {
+    "01": "45 sections in EDPB order and 57 questions with context and references",
+    "09": "Full sections as context. Fixed rows become prompts. Users explicitly add rows to repeatable tables.",
+    "02_03": "Risk and safeguard catalogues are suggestions. Entries require user selection.",
+    "07": "The inventory maps all 92 semantic items (DT) and 303 physical cells (DC).",
+    "options": "data/options.en.json contains optional examples. No default choices or legal conclusions.",
+    "user_data": "English is a presentation of the canonical template. Free text is never translated. JSON backups retain the canonical binding."
+  },
+  "counts": {
+    "files": 10,
+    "markdown": 9,
+    "nodes": 45,
+    "fields": 57,
+    "K": 9,
+    "R": 24,
+    "C_T": 26,
+    "G": 6,
+    "DT": 92,
+    "DC": 303
+  },
+  "canonical_source_id": "466026ae7b78980d24041d62b95ff034413f71bd9c80b9c0990ad9910693ac14"
+}

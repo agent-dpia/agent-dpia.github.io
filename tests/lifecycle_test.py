@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix='dpia-lifecycle-') as tmp:
             page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/0.1/F01"]').evaluate('(a)=>a.click()');page.locator('#field-F01').wait_for();page.locator('#field-F01 textarea[data-answer="text"]').fill('Vlastné údaje prežijú aktualizáciu');expect(page.locator('#save-state')).to_have_text('Uložené v tomto prehliadači')
             page.evaluate("""async()=>{const c=await caches.open('foreign-test-cache');await c.put(new URL('/outside.txt',location.href),new Response('foreign kept'));const db=await new Promise((ok,no)=>{const q=indexedDB.open('foreign-test-db',1);q.onupgradeneeded=()=>q.result.createObjectStore('foreign');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});await new Promise((ok,no)=>{const t=db.transaction('foreign','readwrite');t.objectStore('foreign').put('kept','key');t.oncomplete=ok;t.onabort=no});db.close()}""")
             old_sw=(repo/'sw.js').read_bytes();old_manifest=json.loads((repo/'data/offline.json').read_text())
-            app=repo/'assets/app.js';text=app.read_text();assert "head('Moje DPIA'," in text;app.write_text(text.replace("head('Moje DPIA',","head('Moje DPIA v2',"))
+            app=repo/'assets/app.js';text=app.read_text();assert "head(phrase('Moje DPIA')," in text;app.write_text(text.replace("head(phrase('Moje DPIA'),","head(phrase('Moje DPIA v2'),"))
             subprocess.run([sys.executable,str(repo/'scripts/update_cache.py')],check=True,capture_output=True,text=True)
             new_manifest=json.loads((repo/'data/offline.json').read_text());assert new_manifest['version']!=old_manifest['version']
             await_marker=(repo/'sw.js').read_bytes()!=old_sw
@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix='dpia-lifecycle-') as tmp:
             page.locator('.brand').click()
             try:expect(page.get_by_role('heading',name='Moje DPIA v2',exact=True)).to_be_visible(timeout=5000)
             except Exception:
-                print('UPDATE_DEBUG',page.evaluate("""async()=>({url:location.href,main:document.querySelector('main')?.innerText.slice(0,1600),status:document.querySelector('#offline-state')?.textContent,caches:await caches.keys(),hasNewApp:(await(await fetch('./assets/app.js')).text()).includes("head('Moje DPIA v2',"),regState:(await navigator.serviceWorker.getRegistration())?.active?.state})"""));raise
+                print('UPDATE_DEBUG',page.evaluate("""async()=>({url:location.href,main:document.querySelector('main')?.innerText.slice(0,1600),status:document.querySelector('#offline-state')?.textContent,caches:await caches.keys(),hasNewApp:(await(await fetch('./assets/app.js')).text()).includes("head(phrase('Moje DPIA v2'),"),regState:(await navigator.serviceWorker.getRegistration())?.active?.state})"""));raise
             page.get_by_role('button',name='Otvoriť DPIA',exact=True).click();page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/0.1/F01"]').evaluate('(a)=>a.click()');page.locator('#field-F01').wait_for();assert page.locator('#field-F01 textarea[data-answer="text"]').input_value()=='Vlastné údaje prežijú aktualizáciu'
             foreign=page.evaluate("""async()=>{const c=await caches.open('foreign-test-cache');return await(await c.match(new URL('/outside.txt',location.href))).text()}""");assert foreign=='foreign kept'
             db_names=page.evaluate('async()=>(await indexedDB.databases()).map(x=>x.name)');assert 'foreign-test-db' in db_names

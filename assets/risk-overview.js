@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import {phrase, t} from './i18n.js';
 import { div, para, jump } from './components.js';
 import { h } from './ui.js';
 import { recordName } from './report.js';
@@ -7,9 +7,9 @@ import { checks } from './guide.js';
 
 // The cards are views of saved records, never editable copies inside F46/F48.
 export function riskOverview(p, s) {
-  const panel = div('risk-overview', h('h3',{},t('overview.title','Riziká pre ľudí')));
+  const panel = div('risk-overview', h('h3',{},t('overview.title',phrase('Riziká pre ľudí'))));
   if (!p.risks.length) {
-    panel.append(para(t('overview.empty','Ešte ste nepridali žiadne riziko.')));
+    panel.append(para(t('overview.empty',phrase('Ešte ste nepridali žiadne riziko.'))));
     return panel;
   }
   const flags = checks(p);
@@ -27,18 +27,18 @@ export function riskOverview(p, s) {
       record.evidence.trim(),...(edges.get(record.id) || []).filter(id=>evidence.has(id)).map(id=>recordName(evidence.get(id),s))
     ]).filter(Boolean));
     const level = estimate(r,'inherent');
-    const before = !r.inherentLevel ? t('overview.open','Treba posúdiť') :
-      (level.pending ? t('overview.pending','Nepotvrdený odhad') + ' · ' : '') + level.value;
-    panel.append(h('article',{},h('h4',{},r.title.trim() || (r.sourceId ? recordName(r,s) : t('overview.unnamed','Riziko {n}',{n:i+1}))),
-      para(r.harm.trim() || t('overview.noHarm','Opíšte ujmu človeka')),
+    const before = !r.inherentLevel ? t('overview.open',phrase('Treba posúdiť')) :
+      (level.pending ? t('overview.pending',phrase('Nepotvrdený odhad')) + ' · ' : '') + level.value;
+    panel.append(h('article',{},h('h4',{},(r.title.trim() || r.sourceId ? recordName(r,s) : t('overview.unnamed',phrase('Riziko {n}'),{n:i+1}))),
+      para(r.harm.trim() || t('overview.noHarm',phrase('Opíšte ujmu človeka'))),
       h('dl',{},
-        row(t('overview.before','Pred ďalšími opatreniami'),before),
-        row(t('overview.controls','Opatrenia a skúšky'),linked.length ?
-          linked.map(c => para(recordName(c,s)+' · '+controlState(c))) : t('overview.link','Treba priradiť opatrenie')),
-        row(t('overview.after','Po opatreniach'),riskState(r, flags)),
-        row(t('overview.evidence','Podklady'),[...proof].join(' · ') || t('overview.noEvidence','Podklady treba doplniť')),
-        row(t('overview.owner','Zodpovedá'),r.owner.trim() || t('overview.ownerNeeded','Určte zodpovednú osobu'))),
-      jump(t('overview.edit','Upraviť riziko'),'risks/'+i,'textlink','arrow')));
+        row(t('overview.before',phrase('Pred ďalšími opatreniami')),before),
+        row(t('overview.controls',phrase('Opatrenia a skúšky')),linked.length ?
+          linked.map(c => para(recordName(c,s)+' · '+controlState(c))) : t('overview.link',phrase('Treba priradiť opatrenie'))),
+        row(t('overview.after',phrase('Po opatreniach')),riskState(r, flags)),
+        row(t('overview.evidence',phrase('Podklady')),[...proof].join(' · ') || t('overview.noEvidence',phrase('Podklady treba doplniť'))),
+        row(t('overview.owner',phrase('Zodpovedá')),r.owner.trim() || t('overview.ownerNeeded',phrase('Určte zodpovednú osobu')))),
+      jump(t('overview.edit',phrase('Upraviť riziko')),'risks/'+i,'textlink','arrow')));
   }
   return panel;
 }

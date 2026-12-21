@@ -1,0 +1,424 @@
+{
+  "classification": "SYN — Optional, non-exhaustive suggestions. Nothing is preselected. These suggestions make no assumptions about the organisation or the lawfulness of processing. Specify the conditions, scope and reasons for each purpose.",
+  "fields": {
+    "F01": [
+      "The controller determines the purpose and essential means",
+      "Several parties jointly determine the purposes",
+      "Designated DPO with statutory advisory and monitoring duties",
+      "Contact point without DPO status",
+      "Roles under review"
+    ],
+    "F02": [
+      "Model or API provided as a service",
+      "Hosting or technical operations",
+      "Provider of tools, memory or monitoring",
+      "Supplier’s own purpose to be assessed separately",
+      "Sub-processors in the supply chain"
+    ],
+    "F03": [
+      "Unique processing operation ID",
+      "Link to the record of processing activities (RoPA)",
+      "Processing version and change history"
+    ],
+    "F04": [
+      "Preparation using only synthetic data",
+      "Testing with personal data",
+      "Pilot with personal data",
+      "Production use",
+      "Start conditions still outstanding"
+    ],
+    "F05": [
+      "Time-limited operation",
+      "End triggered by an event",
+      "Erasure or return of data",
+      "Revocation of access and verification of closure"
+    ],
+    "F06": [
+      "First draft of the DPIA",
+      "Review of a previous DPIA",
+      "Change in scope or configuration",
+      "Change in evidence or legal conditions"
+    ],
+    "F07": [
+      "Purpose owner",
+      "Risk owner",
+      "Safeguard owner",
+      "Separate verifier",
+      "DPO in an advisory role",
+      "Person authorised to decide for the controller"
+    ],
+    "F08": [
+      "This template’s methodology as a starting point",
+      "Internal method",
+      "Controlled annexes and EVID register",
+      "Departures or unresolved source issues"
+    ],
+    "F09": [
+      "General rule in Article 35(1) to assess",
+      "Cases in Article 35(3) to assess",
+      "National list under Article 35(4) or (5) to check",
+      "Conditions in Article 35(10) to check",
+      "Nine WP248 criteria to assess individually",
+      "Voluntary assessment with reasons"
+    ],
+    "F10": [
+      "One specified operation",
+      "Justified set of similar operations",
+      "Development, training or fine-tuning",
+      "Testing, deployment or operation",
+      "Decommissioning and supplier lifecycle"
+    ],
+    "F11": [
+      "Completion of the analysis",
+      "Formal validation by an authorised person",
+      "Conditional decision with no permission to start",
+      "Separate record authorising a specific phase",
+      "Scheduled review"
+    ],
+    "F12": [
+      "Internal access",
+      "External sharing within a defined scope",
+      "Public summary",
+      "No publication or external sharing",
+      "Redaction of sensitive technical details"
+    ],
+    "F13": [
+      "Input data and prompts",
+      "Attachments or retrieval-augmented generation (RAG) sources",
+      "Outputs and inferences",
+      "Memory, embeddings or logs",
+      "Third-party data",
+      "Data under Article 9 or 10 for separate assessment",
+      "Identification and contact details",
+      "Employment data",
+      "Customer or contract data",
+      "Content of communications",
+      "Technical identifiers",
+      "People affected – employees",
+      "People affected – customers",
+      "People affected – applicants",
+      "People affected – third parties"
+    ],
+    "F14": [
+      "Performing a specific user task",
+      "Security monitoring or audit",
+      "Personalisation",
+      "Model training or evaluation",
+      "Supplier’s separate purpose",
+      "Example to adapt – internal search",
+      "Example to adapt – customer support",
+      "Example to adapt – sorting requests",
+      "Example to adapt – preparing documents",
+      "Example to adapt – scheduling work"
+    ],
+    "F15": [
+      "Further purpose still at proposal stage",
+      "Compatibility under Article 6(4) to assess",
+      "Notice before further processing",
+      "Separate legal requirements for the new purpose to assess"
+    ],
+    "F16": [
+      "Collection and recording",
+      "Combining, retrieving or inferring data",
+      "Disclosure or transfer",
+      "Making decisions or taking action",
+      "Erasure or termination"
+    ],
+    "F17": [
+      "Number and categories of data subjects",
+      "Volume and range of data",
+      "Geographical scope",
+      "Frequency and duration",
+      "Extent of access and range of recipients",
+      "One-off processing",
+      "Processing on request",
+      "Regular processing",
+      "Continuous processing"
+    ],
+    "F18": [
+      "Employment relationship",
+      "Relationship with customers or users",
+      "Third-party data",
+      "Children or other vulnerable groups",
+      "People’s expectations and power imbalance"
+    ],
+    "F19": [
+      "Receiving and interpreting a task",
+      "Planning or multiple agents",
+      "Use of tools",
+      "Human review before action",
+      "Fallback or retry"
+    ],
+    "F20": [
+      "Collection and input checks",
+      "Transfer to the model service",
+      "Memory, logs or telemetry",
+      "Support, backup or further recipient",
+      "Retention, erasure or return"
+    ],
+    "F21": [
+      "Model or model service",
+      "Orchestrator or runtime",
+      "Tools and service identities",
+      "Storage, RAG or memory",
+      "Monitoring and limits on visibility into supplier operations"
+    ],
+    "F22": [
+      "Reading data",
+      "Writing or changing data",
+      "Communicating with a third party",
+      "Irreversible or significant action",
+      "Narrowly scoped, revocable permission",
+      "Reading a database",
+      "Reading files",
+      "Writing to a system",
+      "Sending a message",
+      "Running code"
+    ],
+    "F23": [
+      "Single-session memory",
+      "Long-term memory",
+      "Vector index or RAG",
+      "Cache or log",
+      "Separation between individuals and environments"
+    ],
+    "F24": [
+      "Approved code under Article 40 – check scope",
+      "Evidence of compliance with a specific code",
+      "No applicable approved code identified yet",
+      "Not applicable after assessment, with reasons"
+    ],
+    "F25": [
+      "Consent under Article 6(1)(a) – check conditions",
+      "Contract under Article 6(1)(b) – check necessity",
+      "Legal obligation under Article 6(1)(c) – specify the law",
+      "Vital interests under Article 6(1)(d) – assess applicability",
+      "Public task under Article 6(1)(e) – specify the law",
+      "Legitimate interests under Article 6(1)(f) – complete the full test"
+    ],
+    "F26": [
+      "Specific legitimate interest",
+      "Necessity of using the data",
+      "Balancing against people’s rights and expectations",
+      "Vulnerability and appropriate safeguards",
+      "Restriction on use by public authorities"
+    ],
+    "F27": [
+      "Article 9 data for separate assessment",
+      "Exception under Article 9(2) and all its conditions",
+      "Article 10 data and specific authorisation",
+      "Inferences revealing sensitive information",
+      "Professional secrecy under Article 9(3), if applicable",
+      "Additional national conditions under Article 9(4), if applicable"
+    ],
+    "F28": [
+      "Limiting data fields",
+      "Limiting memory or logs",
+      "Retention periods by purpose",
+      "Erasure by recipients and on restoration from backup",
+      "Minimising unstructured content"
+    ],
+    "F29": [
+      "Checking input data",
+      "Verifying inferences and outputs",
+      "Rectification and updating",
+      "Differences between relevant groups",
+      "Documented uncertainty and limitations"
+    ],
+    "F30": [
+      "Lawfulness, fairness and transparency",
+      "Purpose limitation",
+      "Data minimisation and accuracy",
+      "Storage limitation",
+      "Integrity, confidentiality and accountability"
+    ],
+    "F31": [
+      "Direct collection under Article 13",
+      "Indirect collection under Article 14",
+      "New purpose under Article 13(3) or 14(4)",
+      "Full notice and comprehension check",
+      "Specific exception to the duty to inform, to be justified"
+    ],
+    "F32": [
+      "Access and copy",
+      "Rectification and erasure",
+      "Restriction and recipients",
+      "Data portability",
+      "Objection and direct marketing",
+      "Withdrawal of consent and identification requirements"
+    ],
+    "F33": [
+      "Indicators of a solely automated decision",
+      "Legal or similarly significant effect",
+      "Meaningful human review",
+      "Specific Article 22(2) exception to check",
+      "Safeguards, explanation and contesting the outcome",
+      "Special categories of data and Article 22(4) conditions"
+    ],
+    "F34": [
+      "Documented instructions",
+      "All required contract terms under Article 28",
+      "Authorisation of sub-processors",
+      "Assistance with rights and obligations",
+      "Return, erasure and verification",
+      "Onward flows and change of supplier"
+    ],
+    "F35": [
+      "Transfer assessment for each flow",
+      "Adequacy decision under Article 45 – check scope",
+      "Article 46 or 47 instrument – check conditions",
+      "Specific derogation under Article 49 for individual assessment",
+      "Remote support or onward transfer",
+      "Unknown country or recipient"
+    ],
+    "F36": [
+      "Conditions for valid consent",
+      "Demonstrating and withdrawing consent",
+      "Children and applicability of Article 8",
+      "National or sector-specific rules",
+      "Restrictions on rights and specific regimes to assess"
+    ],
+    "F37": [
+      "Restrictive default settings",
+      "Separation of environments and purposes",
+      "Minimum permissions",
+      "Protection of individuals throughout the lifecycle",
+      "Managing configuration changes"
+    ],
+    "F38": [
+      "Confidentiality and access control",
+      "Integrity and separation of trust domains",
+      "Availability, resilience and recovery",
+      "Stopping and containing further effects",
+      "Regular checks of effectiveness"
+    ],
+    "F39": [
+      "Distinguishing an attempt from a breach",
+      "Detection and time of awareness",
+      "Assessment and notification under Article 33",
+      "Assessment and communication under Article 34",
+      "Documentation and confirmed recovery"
+    ],
+    "F40": [
+      "Interference with privacy and loss of control",
+      "Potential discrimination or loss of opportunity",
+      "Monitoring and vulnerability",
+      "Dependence on an automated process",
+      "Cumulative impact during normal operation"
+    ],
+    "F41": [
+      "Testing the effectiveness of the proposed process",
+      "Process without personal data",
+      "Less data or shorter memory retention",
+      "Less autonomy or a manual process",
+      "Comparison of benefits and alternatives"
+    ],
+    "F42": [
+      "Extent and intensity of interference",
+      "Expectations and circumstances of those affected",
+      "Vulnerability and cumulative effects",
+      "Effectiveness of safeguards",
+      "Proportionality to the specific purpose"
+    ],
+    "F43": [
+      "Error or inaccurate output",
+      "Attack or untrusted instruction",
+      "Excessive access or action beyond scope",
+      "Memory or separation failure",
+      "Outage or remote change"
+    ],
+    "F44": [
+      "Justified internal method",
+      "SYN-M1 as a starting point for adaptation",
+      "Definitions of severity and likelihood",
+      "Common time horizon and uncertainty in evidence",
+      "Escalation rules and separate Article 36 assessment"
+    ],
+    "F45": [
+      "Initially planned baseline safeguards",
+      "Critical conditions and reasons",
+      "Implementation status separate from validation",
+      "Baseline version and specific configuration"
+    ],
+    "F46": [
+      "Normal operation scenario (type N)",
+      "Unwanted event scenario (type U)",
+      "Harm to a person and how it arises",
+      "Inherent risk estimate with explicit baseline",
+      "Material uncertainties and outstanding evidence"
+    ],
+    "F47": [
+      "Prevention",
+      "Detection",
+      "Response or recovery",
+      "How a specific risk is reduced",
+      "Side effects of the safeguard"
+    ],
+    "F48": [
+      "Projected residual risk estimate",
+      "Estimate supported by implementation and validation",
+      "Untested or unobservable case",
+      "Uncertainty affecting a G decision check",
+      "Separate legal assessment of high risk"
+    ],
+    "F49": [
+      "Safeguard owner and deadline",
+      "Criterion and protocol defined before testing",
+      "Remediation and retesting",
+      "Closing a condition before a specific phase",
+      "Monitoring the remaining risk"
+    ],
+    "F50": [
+      "Periodic risk-based review",
+      "New purpose, recipient or country",
+      "Change of model or configuration",
+      "Incident or new evidence",
+      "Conditions for resumption and retesting"
+    ],
+    "F51": [
+      "Designated DPO advises and monitors",
+      "Independent advice and its scope",
+      "Similar advisory function without DPO status",
+      "Reason for non-designation or unavailability to assess"
+    ],
+    "F52": [
+      "Recommendation implemented",
+      "Departure with reasons",
+      "Open comment and next step",
+      "Controller’s decision with separate accountability"
+    ],
+    "F53": [
+      "Seeking views directly",
+      "Views of data subjects’ representatives",
+      "Appropriateness and safety of consultation",
+      "Reasoned decision not to seek views"
+    ],
+    "F54": [
+      "Views and concerns raised",
+      "Change to design or safeguards",
+      "Unresolved comment",
+      "Reasons for departing from views and follow-up communication"
+    ],
+    "F55": [
+      "Completeness of analysis to assess",
+      "Lawfulness and necessary protection",
+      "Critical evidence and safeguards",
+      "G01–G06 and obstacles for the specific phase",
+      "Conditions for the controller’s decision"
+    ],
+    "F56": [
+      "Separate assessment of high residual risk",
+      "Further mitigation or redesign",
+      "Prior consultation under Article 36(1) to assess",
+      "Specific authorisation under Article 36(5), only if required",
+      "Reasons for the outcome and next step"
+    ],
+    "F57": [
+      "Record of completion of analysis",
+      "Conditional decision with no permission to start",
+      "Record of an authorised person’s approval of a specific phase",
+      "Redesign or abandonment",
+      "Record of the Article 36 procedure"
+    ]
+  }
+}

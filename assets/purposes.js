@@ -1,40 +1,46 @@
+import {phrase, bindLabels, t, tr} from './i18n.js';
 // Display projections of F14, F25, F26 and K03 share one set of values.
 // The stable row id (not a translated label or array position) is used by actions.
-import {t, tr} from './i18n.js';
 
 export const purposeLimit = 100;
 export const interestKeys = ['interest', 'necessity', 'balance'];
 const descriptionKeys = ['name', 'data', 'why'];
 const legalKeys = ['phase', 'role', 'owner', 'basis', 'reason', 'conditions', 'source', 'result'];
 const keys = [...descriptionKeys, 'people', ...legalKeys, ...interestKeys];
-const basisNames = {
-  '': 'Vyberte právny základ',
-  a: 'Súhlas',
-  b: 'Zmluva alebo kroky pred jej uzavretím',
-  c: 'Právna povinnosť',
-  d: 'Životne dôležité záujmy',
-  e: 'Úloha vo verejnom záujme alebo výkon verejnej moci',
-  f: 'Oprávnený záujem',
-  other: 'Vlastný opis na overenie',
-  unknown: 'Ešte preverujeme'
-};
-const names = {
-  name: 'Konkrétny účel',
-  people: 'Pre koho je výsledok určený',
-  data: 'Použité údaje',
-  why: 'Prečo sú potrebné',
-  phase: 'Operácia a fáza',
-  role: 'Prevádzkovateľ a rola organizácie',
-  owner: 'Zodpovedá',
-  basis: 'Právny základ',
-  reason: 'Odôvodnenie',
-  conditions: 'Ďalšie podmienky',
-  source: 'Podklad',
-  result: 'Záver alebo otvorená otázka',
-  interest: 'Konkrétny záujem',
-  necessity: 'Nevyhnutnosť a alternatívy',
-  balance: 'Vyváženie s právami ľudí a záruky'
-};
+let basisNames;
+bindLabels(() => {
+  basisNames = {
+    '': phrase('Vyberte právny základ'),
+    a: phrase('Súhlas'),
+    b: phrase('Zmluva alebo kroky pred jej uzavretím'),
+    c: phrase('Právna povinnosť'),
+    d: phrase('Životne dôležité záujmy'),
+    e: phrase('Úloha vo verejnom záujme alebo výkon verejnej moci'),
+    f: phrase('Oprávnený záujem'),
+    other: phrase('Vlastný opis na overenie'),
+    unknown: phrase('Ešte preverujeme')
+  };
+});
+let names;
+bindLabels(() => {
+  names = {
+    name: phrase('Konkrétny účel'),
+    people: phrase('Pre koho je výsledok určený'),
+    data: phrase('Použité údaje'),
+    why: phrase('Prečo sú potrebné'),
+    phase: phrase('Operácia a fáza'),
+    role: phrase('Prevádzkovateľ a rola organizácie'),
+    owner: phrase('Zodpovedá'),
+    basis: phrase('Právny základ'),
+    reason: phrase('Odôvodnenie'),
+    conditions: phrase('Ďalšie podmienky'),
+    source: phrase('Podklad'),
+    result: phrase('Záver alebo otvorená otázka'),
+    interest: phrase('Konkrétny záujem'),
+    necessity: phrase('Nevyhnutnosť a alternatívy'),
+    balance: phrase('Vyváženie s právami ľudí a záruky')
+  };
+});
 export const basisChoices = (translate=t) => Object.fromEntries(
   Object.entries(basisNames).map(([k,v])=>[k,translate('purposes.basis.'+(k || 'empty'),v)]));
 const label = (key, translate) => translate('purposes.label.'+key,names[key]);
@@ -69,12 +75,12 @@ function missingKeys(row, fieldId) {
     [...descriptionKeys,...legalKeys,...interest];
   return relevant.filter(key=>missing(row,key));
 }
-const number = (index,translate) => translate('purposes.number','Účel {n}',{n:index+1});
+const number = (index,translate) => translate('purposes.number',phrase('Účel {n}'),{n:index+1});
 export function purposeGaps(p, fieldId, translate=t) {
   const gaps=[];
   for (const [i,row] of (p.purposes || []).entries()) {
     const open=missingKeys(row,fieldId);
-    if (open.length) gaps.push(translate('purposes.missing','{item} · doplňte alebo overte nasledujúce položky. {fields}', {
+    if (open.length) gaps.push(translate('purposes.missing',phrase('{item} · doplňte alebo overte nasledujúce položky. {fields}'), {
       item:number(i,translate), fields:open.map(k=>label(k,translate)).join(' · ')
     }));
   }
@@ -85,7 +91,7 @@ export function purposeGaps(p, fieldId, translate=t) {
 function basisText(row,translate) {
   if (!row.basis) return '';
   const choice=basisChoices(translate)[row.basis];
-  return unresolvedBasis(row) ? choice : translate('purposes.citation','{choice} podľa čl. 6 ods. 1 písm. {letter}) GDPR',{
+  return unresolvedBasis(row) ? choice : translate('purposes.citation',phrase('{choice} podľa čl. 6 ods. 1 písm. {letter}) GDPR'),{
     choice,letter:row.basis
   });
 }
@@ -97,7 +103,7 @@ function lines(row,fields,translate) {
   return fields.map(key=>line(row,key,translate)).filter(Boolean).join('\n');
 }
 function heading(row,index,translate) {
-  return number(index,translate)+' · '+(row.name.trim() || translate('purposes.unnamed','Doplňte názov účelu'));
+  return number(index,translate)+' · '+(row.name.trim() || translate('purposes.unnamed',phrase('Doplňte názov účelu')));
 }
 export function purposeText(p,fieldId,translate=t) {
   if (!['F14','F25','F26'].includes(fieldId)) return '';
@@ -111,7 +117,7 @@ export function purposeText(p,fieldId,translate=t) {
     output.push([
       heading(row,i,translate),
       lines(row,fields,translate),
-      open.length && translate('purposes.pending','Na overenie · {fields}',{
+      open.length && translate('purposes.pending',phrase('Na overenie · {fields}'),{
         fields:open.map(k=>label(k,translate)).join(' · ')
       })
     ].filter(Boolean).join('\n'));
@@ -121,7 +127,7 @@ export function purposeText(p,fieldId,translate=t) {
 
 // Preserve the order and meaning of the five columns in the original K03.
 // These rows are derived at display/export time and never stored in the worksheet.
-export function purposeRows(p,translate=tr) {
+export function purposeRows(p,translate=t) {
   return (p.purposes || []).map((row,i)=>({
     id:row.id,
     values:[

@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         return page.locator('[data-key="' + name + '"]')
 
     def layout():
-        for width in [320, 390, 760, 1280]:
+        for width in [320, 390, 680, 681, 760, 768, 1280]:
             page.set_viewport_size({'width': width, 'height': 850})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, page.url)
 

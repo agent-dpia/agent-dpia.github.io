@@ -1,8 +1,9 @@
+import {phrase} from './i18n.js';
 import { validateProject } from './model.js';
 // A successful save means IDBTransaction.oncomplete, never request.onsuccess.
 export class ConflictError extends Error {
   constructor() {
-    super('Túto DPIA medzitým zmenila alebo odstránila iná karta. Váš návrh zostal v pamäti. Exportujte ho a načítajte uloženú kópiu.');
+    super(phrase('Túto DPIA medzitým zmenila alebo odstránila iná karta. Váš návrh zostal v pamäti. Exportujte ho a načítajte uloženú kópiu.'));
     this.name = 'ConflictError';
   }
 }
@@ -10,7 +11,7 @@ export const DATABASE_NAME = 'dpia-pracovna-v1:' + new URL('../', import.meta.ur
 export function openStore(name = DATABASE_NAME, schema = null) {
   return new Promise((resolve, reject) => {
     if (!globalThis.indexedDB) {
-      reject(Error('Tento prehliadač neposkytuje lokálne úložisko IndexedDB.'));
+      reject(Error(phrase('Tento prehliadač neposkytuje lokálne úložisko IndexedDB.')));
       return;
     }
     const request = indexedDB.open(name, 1);
@@ -20,8 +21,8 @@ export function openStore(name = DATABASE_NAME, schema = null) {
         keyPath: 'id'
       });
     };
-    request.onerror = () => reject(request.error || Error('Lokálne úložisko sa nepodarilo otvoriť.'));
-    request.onblocked = () => reject(Error('Iná karta blokuje otvorenie úložiska. Zavrite ostatné karty tejto aplikácie a obnovte stránku.'));
+    request.onerror = () => reject(request.error || Error(phrase('Lokálne úložisko sa nepodarilo otvoriť.')));
+    request.onblocked = () => reject(Error(phrase('Iná karta blokuje otvorenie úložiska. Zavrite ostatné karty tejto aplikácie a obnovte stránku.')));
     request.onsuccess = () => {
       const db = request.result;
       db.onversionchange = () => db.close();
@@ -31,7 +32,7 @@ export function openStore(name = DATABASE_NAME, schema = null) {
           tx = db.transaction('projects', mode);
           const store = tx.objectStore('projects');
           tx.oncomplete = () => res(result);
-          tx.onabort = () => rej(problem || tx.error || Error('Zápis sa prerušil. Návrh zostáva v pamäti.'));
+          tx.onabort = () => rej(problem || tx.error || Error(phrase('Zápis sa prerušil. Návrh zostáva v pamäti.')));
           tx.onerror = () => {
             problem = problem || tx.error;
           };

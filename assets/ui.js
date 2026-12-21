@@ -1,3 +1,4 @@
+import {phrase} from './i18n.js';
 import {
   renderMarkdown
 } from './markdown.js';
@@ -27,11 +28,11 @@ export const link = (text, route, cls = '') => h('a', {
   href: '#' + route,
   class: cls
 }, text);
-export function md(text, path = '') {
+export function md(text, path = '', locale) {
   const el = h('div', {
     class: 'markdown'
   });
-  el.innerHTML = renderMarkdown(text, path);
+  el.innerHTML = renderMarkdown(text, path, locale);
   return el;
 }
 export function sourceDetails(title, text, path = '') {
@@ -110,7 +111,7 @@ export function modal(title, body, actions) {
     el.showModal();
   });
 }
-export function askName(title, current = '', action = 'Potvrdiť', label = 'Názov DPIA') {
+export function askName(title, current = '', action = phrase('Potvrdiť'), label = phrase('Názov DPIA')) {
   const obj = {
     name: current
   };
@@ -132,12 +133,12 @@ export function askName(title, current = '', action = 'Potvrdiť', label = 'Náz
   });
   return modal(title, h('div', {}, control, h('p', {
     class: 'hint'
-  }, 'Názov slúži iba na rozlíšenie záznamov uložených v tomto prehliadači.')), (finish, el) => [button('Zrušiť', () => finish(null)),
+  }, phrase('Názov slúži iba na rozlíšenie záznamov uložených v tomto prehliadači.'))), (finish, el) => [button(phrase('Zrušiť'), () => finish(null)),
     button(action, () => {
       const input = el.querySelector('input');
       input.setCustomValidity('');
       if (!input.value.trim()) {
-        input.setCustomValidity('Zadajte názov.');
+        input.setCustomValidity(phrase('Zadajte názov.'));
         input.reportValidity();
         return;
       }
@@ -145,8 +146,8 @@ export function askName(title, current = '', action = 'Potvrdiť', label = 'Náz
     }, 'primary')
   ]);
 }
-export function confirmAction(title, text, label = 'Potvrdiť') {
-  return modal(title, h('p', {}, text), finish => [button('Zrušiť', () => finish(false)), button(label, () => finish(true), 'danger')]);
+export function confirmAction(title, text, label = phrase('Potvrdiť')) {
+  return modal(title, h('p', {}, text), finish => [button(phrase('Zrušiť'), () => finish(false)), button(label, () => finish(true), 'danger')]);
 }
 export function download(text, filename, mime = 'application/json') {
   const url = URL.createObjectURL(new Blob([text], {

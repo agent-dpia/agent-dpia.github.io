@@ -1,3 +1,4 @@
+import {phrase} from './i18n.js';
 let registration = null,
   deferredInstall = null,
   lastStatus = null;
@@ -33,7 +34,7 @@ function messageWorker(type) {
     const channel = new MessageChannel(),
       timer = setTimeout(() => {
         channel.port1.close();
-        reject(Error('Offline kontrola neodpovedá.'));
+        reject(Error(phrase('Offline kontrola neodpovedá.')));
       }, 7000);
     channel.port1.onmessage = e => {
       clearTimeout(timer);
@@ -77,7 +78,7 @@ export async function activateUpdate() {
     };
     const timer = setTimeout(() => {
       navigator.serviceWorker.removeEventListener('controllerchange', finish);
-      reject(Error('Aktualizácia sa ešte neaktivovala. Práca zostáva uložená; skúste obnoviť stránku.'));
+      reject(Error(phrase('Aktualizácia sa ešte neaktivovala. Práca zostáva uložená; skúste obnoviť stránku.')));
     }, 15000);
     navigator.serviceWorker.addEventListener('controllerchange', finish);
     waiting.postMessage({

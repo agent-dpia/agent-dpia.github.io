@@ -8,6 +8,9 @@ core=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./ico
 core+=['./'+p.relative_to(R).as_posix() for p in sorted((R/'assets').rglob('*')) if p.is_file()]
 core+=['./data/schema.json','./data/options.json']
 core+=['./podklady/'+m['path'] for m in manifest['source_files'] ]
+core+=['./README.en.md','./licence.html','./manifest.en.webmanifest','./LICENSE-CONTENT.en.md',
+       './THIRD-PARTY-NOTICES.en.md','./data/schema.en.json','./data/options.en.json','./source-transform-manifest.en.json']
+core+=['./podklady-en/'+m['path'] for m in manifest['source_files']]
 h=hashlib.sha256()
 for path in core:
  h.update(path.encode());h.update((R/('index.html' if path=='./' else path.removeprefix('./'))).read_bytes())
@@ -19,6 +22,6 @@ canonical_sw=re.sub(marker,"const RELEASE = '__DPIA_RELEASE__';",sw)
 h.update(canonical_sw.encode())
 release='v2-'+h.hexdigest()[:16]
 (R/'sw.js').write_text(re.sub(marker,"const RELEASE = '"+release+"';",canonical_sw))
-data={'version':release,'core':core,'materials':['./podklady/'+m['path'] for m in manifest['source_files']]}
+data={'version':release,'core':core,'materials':[path for path in core if path.startswith(('./podklady/','./podklady-en/'))]}
 (R/'data/offline.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 print('Offline:',data['version'],'mandatory files',len(core))

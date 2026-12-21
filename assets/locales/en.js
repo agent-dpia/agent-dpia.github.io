@@ -1,4 +1,4 @@
-// Source for new shared project terminology. Not a complete UI or report translation.
+// Named messages for shared project terminology and sentence templates.
 export default {
   'nav.home': 'My DPIAs',
   'nav.sources': 'Sources',

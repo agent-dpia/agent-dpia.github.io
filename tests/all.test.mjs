@@ -8,3 +8,4 @@ import './project.test.mjs';
 import './purposes.test.mjs';
 import './actions.test.mjs';
 import './screening.test.mjs';
+import './editions.test.mjs';

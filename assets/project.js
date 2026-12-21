@@ -1,7 +1,8 @@
+import {phrase} from './i18n.js';
 // Shared deployment facts have no legal basis, decision, methodology scale or assumed assessment.
 export function createDeployment(name) {
   if (typeof name !== 'string' || !name.trim() || name.length > 200)
-    throw new TypeError('Zadajte názov nasadenia (najviac 200 znakov).');
+    throw new TypeError(phrase('Zadajte názov nasadenia (najviac 200 znakov).'));
   const now = new Date().toISOString();
   return {id: 'p_' + crypto.randomUUID(), name: name.trim(), createdAt: now, updatedAt: now, revision: 0};
 }

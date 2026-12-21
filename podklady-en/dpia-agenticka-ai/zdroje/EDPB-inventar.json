@@ -1,0 +1,6564 @@
+{
+  "source_file": "EDPB-template.docx",
+  "sha256": "dd63eb8ef24db25639961a50e320e6c5fe674114d1478efce8f84be0ea269720",
+  "locator_convention": "DT/DC are local identifiers. T/R/C/P are one-based physical OOXML indices. These identifiers are unofficial.",
+  "semantic_items": [
+    {
+      "id": "DT001",
+      "sec": "0.1",
+      "loc": "T2/R1/C1–C2",
+      "item": "Controller identification",
+      "fields": [
+        "F01"
+      ]
+    },
+    {
+      "id": "DT002",
+      "sec": "0.1",
+      "loc": "T2/R2/C1–C2",
+      "item": "Organisational units responsible",
+      "fields": [
+        "F01"
+      ]
+    },
+    {
+      "id": "DT003",
+      "sec": "0.1",
+      "loc": "T2/R3/C1–C2",
+      "item": "Main establishment, contact or representative",
+      "fields": [
+        "F01"
+      ]
+    },
+    {
+      "id": "DT004",
+      "sec": "0.1",
+      "loc": "T2/R4/C1–C2",
+      "item": "DPO or similar function",
+      "fields": [
+        "F01"
+      ]
+    },
+    {
+      "id": "DT005",
+      "sec": "0.1",
+      "loc": "body[27]/P24",
+      "item": "For joint controllers, repeat the table and specify responsibilities and tasks",
+      "fields": [
+        "F01"
+      ]
+    },
+    {
+      "id": "DT006",
+      "sec": "0.2",
+      "loc": "T3/R1/C1–C3; R2–R4",
+      "item": "Sequential ID, processor and definition of responsibilities and tasks",
+      "fields": [
+        "F02"
+      ]
+    },
+    {
+      "id": "DT007",
+      "sec": "0.3",
+      "loc": "T4/R1/C1–C2",
+      "item": "Internal name in the record of processing activities (RoPA)",
+      "fields": [
+        "F03"
+      ]
+    },
+    {
+      "id": "DT008",
+      "sec": "0.3",
+      "loc": "T4/R2/C1–C2",
+      "item": "Current version and change history of the PROCESSING",
+      "fields": [
+        "F03"
+      ]
+    },
+    {
+      "id": "DT009",
+      "sec": "0.4",
+      "loc": "T5/R1/C1–C2",
+      "item": "Estimated start date",
+      "fields": [
+        "F04"
+      ]
+    },
+    {
+      "id": "DT010",
+      "sec": "0.4",
+      "loc": "T5/R2/C1–C2",
+      "item": "End date or expiry condition, where relevant",
+      "fields": [
+        "F05"
+      ]
+    },
+    {
+      "id": "DT011",
+      "sec": "0.5",
+      "loc": "T6/R1/C1–C2",
+      "item": "DPIA version and history",
+      "fields": [
+        "F06"
+      ]
+    },
+    {
+      "id": "DT012",
+      "sec": "0.5",
+      "loc": "T6/R2/C1–C2",
+      "item": "Team, roles, tasks and responsibilities",
+      "fields": [
+        "F07"
+      ]
+    },
+    {
+      "id": "DT013",
+      "sec": "0.5",
+      "loc": "T6/R3/C1–C2",
+      "item": "Guidelines, standards, codes and sources used",
+      "fields": [
+        "F08"
+      ]
+    },
+    {
+      "id": "DT014",
+      "sec": "0.5",
+      "loc": "T6/R4/C1–C2",
+      "item": "Reasons for the DPIA, covering five groups of reasons and individual options",
+      "fields": [
+        "F09"
+      ]
+    },
+    {
+      "id": "DT015",
+      "sec": "0.5",
+      "loc": "T6/R5/C1–C2",
+      "item": "Scope, inclusions, exclusions and reasons",
+      "fields": [
+        "F10"
+      ]
+    },
+    {
+      "id": "DT016",
+      "sec": "0.5",
+      "loc": "T6/R6/C1–C2",
+      "item": "Completion date",
+      "fields": [
+        "F11"
+      ]
+    },
+    {
+      "id": "DT017",
+      "sec": "0.5",
+      "loc": "T6/R7/C1–C2",
+      "item": "Date of formal validation by an authorised representative of the controller. This role does not automatically fall to the DPO",
+      "fields": [
+        "F11"
+      ]
+    },
+    {
+      "id": "DT018",
+      "sec": "0.5",
+      "loc": "T6/R8/C1–C2/P1–P3",
+      "item": "Publication or sharing. Options include neither, publication with details of how, or external sharing with details of how",
+      "fields": [
+        "F12"
+      ]
+    },
+    {
+      "id": "DT019",
+      "sec": "1.1.a",
+      "loc": "T7/R1/C1–C4; R2",
+      "item": "ID, data item, explanation of data type or data subject, special category",
+      "fields": [
+        "F13"
+      ]
+    },
+    {
+      "id": "DT020",
+      "sec": "1.1.a",
+      "loc": "T7/R2/C4/P1–P7",
+      "item": "No, or yes with five Article 9 groups as in the original field",
+      "fields": [
+        "F13"
+      ]
+    },
+    {
+      "id": "DT021",
+      "sec": "1.1.b",
+      "loc": "T8/R1/C1–C3; R2–R4",
+      "item": "ID, specific purpose, specific data and JUSTIFICATION",
+      "fields": [
+        "F14"
+      ]
+    },
+    {
+      "id": "DT022",
+      "sec": "1.1.c",
+      "loc": "T9/R1/C1–C3; R2–R4",
+      "item": "ID, further or compatible use, data, conditions and compatibility assessment",
+      "fields": [
+        "F15"
+      ]
+    },
+    {
+      "id": "DT023",
+      "sec": "1.1.d",
+      "loc": "T10/R1/C1–C2",
+      "item": "Nature of operations and technologies",
+      "fields": [
+        "F16"
+      ]
+    },
+    {
+      "id": "DT024",
+      "sec": "1.1.d",
+      "loc": "T10/R2/C1–C2",
+      "item": "Scope, including volume, number, geographical or organisational reach, frequency and duration",
+      "fields": [
+        "F17"
+      ]
+    },
+    {
+      "id": "DT025",
+      "sec": "1.1.d",
+      "loc": "T10/R3/C1–C2",
+      "item": "Context, relationships, individuals and vulnerability",
+      "fields": [
+        "F18"
+      ]
+    },
+    {
+      "id": "DT026",
+      "sec": "1.1.d",
+      "loc": "T10/R3/C2/P13–P15",
+      "item": "Cross-border processing? Yes or no, reasons and details",
+      "fields": [
+        "F18"
+      ]
+    },
+    {
+      "id": "DT027",
+      "sec": "1.1.d",
+      "loc": "T10/R3/C2/P16–P18",
+      "item": "Transfer to a third country or international organisation? Yes or no and reasons",
+      "fields": [
+        "F18",
+        "F35"
+      ]
+    },
+    {
+      "id": "DT028",
+      "sec": "1.2",
+      "loc": "body[53]/P41",
+      "item": "Suggestion to include a flow diagram where possible",
+      "fields": [
+        "F19",
+        "F20"
+      ]
+    },
+    {
+      "id": "DT029",
+      "sec": "1.2",
+      "loc": "T11/R1/C1–C4; R2",
+      "item": "ID, stage, type of operation and explanation",
+      "fields": [
+        "F19",
+        "F20"
+      ]
+    },
+    {
+      "id": "DT030",
+      "sec": "1.2",
+      "loc": "T11/R2/C3/P1–P5",
+      "item": "Collection, use, storage, sharing or transfer, erasure or destruction",
+      "fields": [
+        "F19",
+        "F20"
+      ]
+    },
+    {
+      "id": "DT031",
+      "sec": "1.3",
+      "loc": "T12/R1/C1–C3; R2",
+      "item": "Stage from 1.2, means or assets and explanation",
+      "fields": [
+        "F21",
+        "F22",
+        "F23"
+      ]
+    },
+    {
+      "id": "DT032",
+      "sec": "1.4",
+      "loc": "T13/R1/C1–C3; R2",
+      "item": "ID, approved code of conduct and explanation",
+      "fields": [
+        "F24"
+      ]
+    },
+    {
+      "id": "DT033",
+      "sec": "1.4",
+      "loc": "T13/R2/C3/P1,P3",
+      "item": "Likely legal obligation and reasons, or necessity or benefit and reasons",
+      "fields": [
+        "F24"
+      ]
+    },
+    {
+      "id": "DT034",
+      "sec": "2.1.a",
+      "loc": "T14/R1/C1–C3; R2",
+      "item": "Purpose or use, Article 6(1) legal basis and justification, including a legitimate interests assessment (LIA) where relevant",
+      "fields": [
+        "F25",
+        "F26"
+      ]
+    },
+    {
+      "id": "DT035",
+      "sec": "2.1.a",
+      "loc": "T14/R2/C2/P1–P6",
+      "item": "Legal bases under Article 6(1)(a)–(f)",
+      "fields": [
+        "F25"
+      ]
+    },
+    {
+      "id": "DT036",
+      "sec": "2.1.b",
+      "loc": "T15/R1/C1–C3; R2",
+      "item": "Special category data from 1.1.a, Article 9(2) condition and justification",
+      "fields": [
+        "F27"
+      ]
+    },
+    {
+      "id": "DT037",
+      "sec": "2.1.b",
+      "loc": "T15/R2/C2/P1–P10",
+      "item": "Exceptions under Article 9(2)(a)–(j)",
+      "fields": [
+        "F27"
+      ]
+    },
+    {
+      "id": "DT038",
+      "sec": "2.2.a",
+      "loc": "T16/R1/C1",
+      "item": "Personal data item from 1.1.a",
+      "fields": [
+        "F28"
+      ]
+    },
+    {
+      "id": "DT039",
+      "sec": "2.2.a",
+      "loc": "T16/R1/C2",
+      "item": "Reasons the data are needed and relevant",
+      "fields": [
+        "F28"
+      ]
+    },
+    {
+      "id": "DT040",
+      "sec": "2.2.a",
+      "loc": "T16/R1/C3",
+      "item": "Recipients",
+      "fields": [
+        "F28"
+      ]
+    },
+    {
+      "id": "DT041",
+      "sec": "2.2.a",
+      "loc": "T16/R1/C4",
+      "item": "Justification for recipients",
+      "fields": [
+        "F28"
+      ]
+    },
+    {
+      "id": "DT042",
+      "sec": "2.2.a",
+      "loc": "T16/R1/C5",
+      "item": "Retention period",
+      "fields": [
+        "F28"
+      ]
+    },
+    {
+      "id": "DT043",
+      "sec": "2.2.a",
+      "loc": "T16/R1/C6",
+      "item": "Justification for retention",
+      "fields": [
+        "F28"
+      ]
+    },
+    {
+      "id": "DT044",
+      "sec": "2.2.b",
+      "loc": "T17/R1/C1–C3; R2",
+      "item": "Data ID, quality metrics, requirements, thresholds and justification",
+      "fields": [
+        "F29"
+      ]
+    },
+    {
+      "id": "DT045",
+      "sec": "2.3.a",
+      "loc": "T18/R1/C1–C4",
+      "item": "Principle, list of measures, suitability, effectiveness and implementation status",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT046",
+      "sec": "2.3.a",
+      "loc": "T18/R2/C1–C4",
+      "item": "Fairness",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT047",
+      "sec": "2.3.a",
+      "loc": "T18/R3/C1–C4",
+      "item": "Transparency",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT048",
+      "sec": "2.3.a",
+      "loc": "T18/R4/C1–C4",
+      "item": "Purpose limitation",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT049",
+      "sec": "2.3.a",
+      "loc": "T18/R5/C1–C4",
+      "item": "Data minimisation",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT050",
+      "sec": "2.3.a",
+      "loc": "T18/R6/C1–C4",
+      "item": "Accuracy",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT051",
+      "sec": "2.3.a",
+      "loc": "T18/R7/C1–C4",
+      "item": "Storage limitation",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT052",
+      "sec": "2.3.a",
+      "loc": "T18/R8/C1–C4",
+      "item": "Integrity and confidentiality",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT053",
+      "sec": "2.3.a",
+      "loc": "T18/R9/C1–C4",
+      "item": "Accountability under Article 5(2), although the heading cites Article 5(1)(a–f)",
+      "fields": [
+        "F30"
+      ]
+    },
+    {
+      "id": "DT054",
+      "sec": "2.3.b",
+      "loc": "T19/R1/C1–C4",
+      "item": "Right, list of measures, suitability, effectiveness and status",
+      "fields": [
+        "F31",
+        "F32",
+        "F33"
+      ]
+    },
+    {
+      "id": "DT055",
+      "sec": "2.3.b",
+      "loc": "T19/R2/C1–C4",
+      "item": "Information under Articles 12–14",
+      "fields": [
+        "F31"
+      ]
+    },
+    {
+      "id": "DT056",
+      "sec": "2.3.b",
+      "loc": "T19/R3/C1–C4",
+      "item": "Access and portability under Articles 15 and 20",
+      "fields": [
+        "F32"
+      ]
+    },
+    {
+      "id": "DT057",
+      "sec": "2.3.b",
+      "loc": "T19/R4/C1–C4",
+      "item": "Rectification and erasure under Articles 16, 17 and 19",
+      "fields": [
+        "F32"
+      ]
+    },
+    {
+      "id": "DT058",
+      "sec": "2.3.b",
+      "loc": "T19/R5/C1–C4",
+      "item": "Objection and restriction under Articles 18, 19 and 21",
+      "fields": [
+        "F32"
+      ]
+    },
+    {
+      "id": "DT059",
+      "sec": "2.3.b",
+      "loc": "T19/R6/C1–C4",
+      "item": "Solely automated decisions under Article 22",
+      "fields": [
+        "F33"
+      ]
+    },
+    {
+      "id": "DT060",
+      "sec": "2.3.c",
+      "loc": "T20/R1/C1–C4",
+      "item": "Requirement, measures, suitability, effectiveness and status",
+      "fields": [
+        "F36",
+        "F34",
+        "F35"
+      ]
+    },
+    {
+      "id": "DT061",
+      "sec": "2.3.c",
+      "loc": "T20/R2/C1–C4",
+      "item": "Giving and withdrawing consent under Article 7",
+      "fields": [
+        "F36"
+      ]
+    },
+    {
+      "id": "DT062",
+      "sec": "2.3.c",
+      "loc": "T20/R3/C1–C4",
+      "item": "Relationships with processors under Article 28",
+      "fields": [
+        "F34"
+      ]
+    },
+    {
+      "id": "DT063",
+      "sec": "2.3.c",
+      "loc": "T20/R4/C1–C4",
+      "item": "Transfers under Chapter V",
+      "fields": [
+        "F35"
+      ]
+    },
+    {
+      "id": "DT064",
+      "sec": "2.3.d",
+      "loc": "T21/R1/C1–C4; R2–R3",
+      "item": "Article 25, list of measures, suitability, effectiveness and status",
+      "fields": [
+        "F37"
+      ]
+    },
+    {
+      "id": "DT065",
+      "sec": "2.3.e",
+      "loc": "T22/R1/C1–C4; R2–R3",
+      "item": "Article 32, list of measures, suitability, effectiveness and status",
+      "fields": [
+        "F38",
+        "F39"
+      ]
+    },
+    {
+      "id": "DT066",
+      "sec": "3.1",
+      "loc": "T23/R1/C1–C5; R2",
+      "item": "ID, threat inherent in the design, how it might materialise, source of risk and impact on rights and freedoms",
+      "fields": [
+        "F40"
+      ]
+    },
+    {
+      "id": "DT067",
+      "sec": "3.2",
+      "loc": "T24/R1/C1",
+      "item": "Effectiveness and least intrusive solution, evidence on alternatives and justification",
+      "fields": [
+        "F41"
+      ]
+    },
+    {
+      "id": "DT068",
+      "sec": "3.3",
+      "loc": "T25/R1/C1",
+      "item": "Significance and benefits for the individual and society, balance of impacts and benefits, evidence",
+      "fields": [
+        "F42"
+      ]
+    },
+    {
+      "id": "DT069",
+      "sec": "4.1.a",
+      "loc": "body[108]/P81",
+      "item": "At least unauthorised access, unwanted modification and loss of data",
+      "fields": [
+        "F43"
+      ]
+    },
+    {
+      "id": "DT070",
+      "sec": "4.1.a",
+      "loc": "T26/R1/C1–C4; R2/C1–C5",
+      "item": "ID, threat arising from a deviation, how it might materialise, source of risk and impact on rights and freedoms",
+      "fields": [
+        "F43"
+      ]
+    },
+    {
+      "id": "DT071",
+      "sec": "4.1.b",
+      "loc": "T27/R1/C1/P1",
+      "item": "Likelihood and severity levels and their meanings",
+      "fields": [
+        "F44"
+      ]
+    },
+    {
+      "id": "DT072",
+      "sec": "4.1.b",
+      "loc": "T27/R1/C1/P2",
+      "item": "Risk metrics",
+      "fields": [
+        "F44"
+      ]
+    },
+    {
+      "id": "DT073",
+      "sec": "4.1.b",
+      "loc": "T27/R1/C1/P3",
+      "item": "How risks are prioritised",
+      "fields": [
+        "F44"
+      ]
+    },
+    {
+      "id": "DT074",
+      "sec": "4.1.b",
+      "loc": "T27/R1/C1/P4",
+      "item": "Acceptance levels",
+      "fields": [
+        "F44"
+      ]
+    },
+    {
+      "id": "DT075",
+      "sec": "4.1.b",
+      "loc": "T27/R1/C1/P6",
+      "item": "Reference to an established method if used",
+      "fields": [
+        "F44"
+      ]
+    },
+    {
+      "id": "DT076",
+      "sec": "4.1.c",
+      "loc": "body[114]/P85",
+      "item": "Optional visualisation of inherent risk",
+      "fields": [
+        "F46"
+      ]
+    },
+    {
+      "id": "DT077",
+      "sec": "4.1.c",
+      "loc": "T28/R1/C1–C7; R2",
+      "item": "ID, scenario from 3.1 and 4.1.a, likelihood, severity, modifying factors, level and acceptance",
+      "fields": [
+        "F45",
+        "F46"
+      ]
+    },
+    {
+      "id": "DT078",
+      "sec": "4.2.a",
+      "loc": "body[119]/P89",
+      "item": "All types of measures from 2.3",
+      "fields": [
+        "F47"
+      ]
+    },
+    {
+      "id": "DT079",
+      "sec": "4.2.a",
+      "loc": "T29/R1/C1–C5; R2",
+      "item": "ID, technical, legal or contractual, or organisational measure, risks from 4.1.c, suitability, effectiveness and status",
+      "fields": [
+        "F47"
+      ]
+    },
+    {
+      "id": "DT080",
+      "sec": "4.2.b",
+      "loc": "T30/R1/C1–C7; R2",
+      "item": "ID, reassessed scenario, additional measures, residual likelihood, severity, level and acceptance",
+      "fields": [
+        "F48"
+      ]
+    },
+    {
+      "id": "DT081",
+      "sec": "4.2.c",
+      "loc": "body[125]/P93; T31/R1/C1/P1",
+      "item": "Activities, responsible team, deadlines, monitoring, review and updates",
+      "fields": [
+        "F49",
+        "F50"
+      ]
+    },
+    {
+      "id": "DT082",
+      "sec": "4.2.c",
+      "loc": "T31/R1/C1/P2",
+      "item": "References to external details and annexes",
+      "fields": [
+        "F49",
+        "F50"
+      ]
+    },
+    {
+      "id": "DT083",
+      "sec": "5.1",
+      "loc": "T32/R1/C1/P1",
+      "item": "Advice, conclusions or recommendations from the DPO or similar advisory function, without conferring DPO status",
+      "fields": [
+        "F51"
+      ]
+    },
+    {
+      "id": "DT084",
+      "sec": "5.1",
+      "loc": "T32/R1/C1/P2",
+      "item": "How the DPO’s advice was implemented",
+      "fields": [
+        "F52"
+      ]
+    },
+    {
+      "id": "DT085",
+      "sec": "5.2",
+      "loc": "T33/R1/C1/P1",
+      "item": "Views, conclusions or recommendations of data subjects or representatives, where appropriate",
+      "fields": [
+        "F53",
+        "F54"
+      ]
+    },
+    {
+      "id": "DT086",
+      "sec": "5.2",
+      "loc": "T33/R1/C1/P2",
+      "item": "Participation or reasons why it was inappropriate or impossible",
+      "fields": [
+        "F53"
+      ]
+    },
+    {
+      "id": "DT087",
+      "sec": "6",
+      "loc": "T34/R1/C1/P2",
+      "item": "Reject and abandon processing",
+      "fields": [
+        "F55"
+      ]
+    },
+    {
+      "id": "DT088",
+      "sec": "6",
+      "loc": "T34/R1/C1/P4–P6",
+      "item": "Consult where high risk remains unmitigated and processing is still intended",
+      "fields": [
+        "F55",
+        "F56"
+      ]
+    },
+    {
+      "id": "DT089",
+      "sec": "6",
+      "loc": "T34/R1/C1/P7",
+      "item": "Consultation or prior authorisation under national law pursuant to Article 36(5)",
+      "fields": [
+        "F55",
+        "F56"
+      ]
+    },
+    {
+      "id": "DT090",
+      "sec": "6",
+      "loc": "T34/R1/C1/P9",
+      "item": "Approve where residual risks are acceptable and Article 36(5) does not apply",
+      "fields": [
+        "F55"
+      ]
+    },
+    {
+      "id": "DT091",
+      "sec": "6",
+      "loc": "T34/R1/C1/P11–P13",
+      "item": "Approve subject to conditions 1 and 2, with scope to add further conditions",
+      "fields": [
+        "F55"
+      ]
+    },
+    {
+      "id": "DT092",
+      "sec": "6",
+      "loc": "body[136]/P100; T35/R1/C1",
+      "item": "OPTIONAL reasons for the decision",
+      "fields": [
+        "F57"
+      ]
+    }
+  ],
+  "physical_cells": [
+    {
+      "id": "DC001",
+      "section": "Provenance",
+      "locator": "T1/R1/C1",
+      "kind": "source edition details, no DPIA question",
+      "semantic_ids": [],
+      "fields": [],
+      "mapping": "provenance",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T1/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC002",
+      "section": "Provenance",
+      "locator": "T1/R1/C2",
+      "kind": "source edition details, no DPIA question",
+      "semantic_ids": [],
+      "fields": [],
+      "mapping": "provenance",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T1/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC003",
+      "section": "Provenance",
+      "locator": "T1/R1/C3",
+      "kind": "source edition details, no DPIA question",
+      "semantic_ids": [],
+      "fields": [],
+      "mapping": "provenance",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T1/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC004",
+      "section": "Provenance",
+      "locator": "T1/R2/C1",
+      "kind": "source edition details, no DPIA question",
+      "semantic_ids": [],
+      "fields": [],
+      "mapping": "provenance",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T1/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC005",
+      "section": "Provenance",
+      "locator": "T1/R2/C2",
+      "kind": "source edition details, no DPIA question",
+      "semantic_ids": [],
+      "fields": [],
+      "mapping": "provenance",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T1/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC006",
+      "section": "Provenance",
+      "locator": "T1/R2/C3",
+      "kind": "source edition details, no DPIA question",
+      "semantic_ids": [],
+      "fields": [],
+      "mapping": "provenance",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T1/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC007",
+      "section": "0.1",
+      "locator": "T2/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT001"
+      ],
+      "fields": [
+        "F01"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T2/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC008",
+      "section": "0.1",
+      "locator": "T2/R1/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT001"
+      ],
+      "fields": [
+        "F01"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T2/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC009",
+      "section": "0.1",
+      "locator": "T2/R2/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT002"
+      ],
+      "fields": [
+        "F01"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T2/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC010",
+      "section": "0.1",
+      "locator": "T2/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT002"
+      ],
+      "fields": [
+        "F01"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T2/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC011",
+      "section": "0.1",
+      "locator": "T2/R3/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT003"
+      ],
+      "fields": [
+        "F01"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T2/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC012",
+      "section": "0.1",
+      "locator": "T2/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT003"
+      ],
+      "fields": [
+        "F01"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T2/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC013",
+      "section": "0.1",
+      "locator": "T2/R4/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT004"
+      ],
+      "fields": [
+        "F01"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T2/R4/C1/P1"
+      ]
+    },
+    {
+      "id": "DC014",
+      "section": "0.1",
+      "locator": "T2/R4/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT004"
+      ],
+      "fields": [
+        "F01"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T2/R4/C2/P1"
+      ]
+    },
+    {
+      "id": "DC015",
+      "section": "0.2",
+      "locator": "T3/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC016",
+      "section": "0.2",
+      "locator": "T3/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC017",
+      "section": "0.2",
+      "locator": "T3/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC018",
+      "section": "0.2",
+      "locator": "T3/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC019",
+      "section": "0.2",
+      "locator": "T3/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC020",
+      "section": "0.2",
+      "locator": "T3/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC021",
+      "section": "0.2",
+      "locator": "T3/R3/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC022",
+      "section": "0.2",
+      "locator": "T3/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC023",
+      "section": "0.2",
+      "locator": "T3/R3/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R3/C3/P1"
+      ]
+    },
+    {
+      "id": "DC024",
+      "section": "0.2",
+      "locator": "T3/R4/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R4/C1/P1"
+      ]
+    },
+    {
+      "id": "DC025",
+      "section": "0.2",
+      "locator": "T3/R4/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R4/C2/P1"
+      ]
+    },
+    {
+      "id": "DC026",
+      "section": "0.2",
+      "locator": "T3/R4/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT006"
+      ],
+      "fields": [
+        "F02"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T3/R4/C3/P1"
+      ]
+    },
+    {
+      "id": "DC027",
+      "section": "0.3",
+      "locator": "T4/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT007"
+      ],
+      "fields": [
+        "F03"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T4/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC028",
+      "section": "0.3",
+      "locator": "T4/R1/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT007"
+      ],
+      "fields": [
+        "F03"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T4/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC029",
+      "section": "0.3",
+      "locator": "T4/R2/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT008"
+      ],
+      "fields": [
+        "F03"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T4/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC030",
+      "section": "0.3",
+      "locator": "T4/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT008"
+      ],
+      "fields": [
+        "F03"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T4/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC031",
+      "section": "0.4",
+      "locator": "T5/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT009"
+      ],
+      "fields": [
+        "F04"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T5/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC032",
+      "section": "0.4",
+      "locator": "T5/R1/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT009"
+      ],
+      "fields": [
+        "F04"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T5/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC033",
+      "section": "0.4",
+      "locator": "T5/R2/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT010"
+      ],
+      "fields": [
+        "F05"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T5/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC034",
+      "section": "0.4",
+      "locator": "T5/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT010"
+      ],
+      "fields": [
+        "F05"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T5/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC035",
+      "section": "0.5",
+      "locator": "T6/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT011"
+      ],
+      "fields": [
+        "F06"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC036",
+      "section": "0.5",
+      "locator": "T6/R1/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT011"
+      ],
+      "fields": [
+        "F06"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC037",
+      "section": "0.5",
+      "locator": "T6/R2/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT012"
+      ],
+      "fields": [
+        "F07"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC038",
+      "section": "0.5",
+      "locator": "T6/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT012"
+      ],
+      "fields": [
+        "F07"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC039",
+      "section": "0.5",
+      "locator": "T6/R3/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT013"
+      ],
+      "fields": [
+        "F08"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC040",
+      "section": "0.5",
+      "locator": "T6/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT013"
+      ],
+      "fields": [
+        "F08"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC041",
+      "section": "0.5",
+      "locator": "T6/R4/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT014"
+      ],
+      "fields": [
+        "F09"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R4/C1/P1"
+      ]
+    },
+    {
+      "id": "DC042",
+      "section": "0.5",
+      "locator": "T6/R4/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT014"
+      ],
+      "fields": [
+        "F09"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R4/C2/P1",
+        "T6/R4/C2/P2",
+        "T6/R4/C2/P3",
+        "T6/R4/C2/P4",
+        "T6/R4/C2/P5",
+        "T6/R4/C2/P6",
+        "T6/R4/C2/P7",
+        "T6/R4/C2/P8",
+        "T6/R4/C2/P9",
+        "T6/R4/C2/P10",
+        "T6/R4/C2/P11",
+        "T6/R4/C2/P12",
+        "T6/R4/C2/P13",
+        "T6/R4/C2/P14",
+        "T6/R4/C2/P15",
+        "T6/R4/C2/P16",
+        "T6/R4/C2/P17",
+        "T6/R4/C2/P18",
+        "T6/R4/C2/P19",
+        "T6/R4/C2/P20",
+        "T6/R4/C2/P21",
+        "T6/R4/C2/P22",
+        "T6/R4/C2/P23",
+        "T6/R4/C2/P24",
+        "T6/R4/C2/P25",
+        "T6/R4/C2/P26",
+        "T6/R4/C2/P27",
+        "T6/R4/C2/P28",
+        "T6/R4/C2/P29",
+        "T6/R4/C2/P30",
+        "T6/R4/C2/P31"
+      ]
+    },
+    {
+      "id": "DC043",
+      "section": "0.5",
+      "locator": "T6/R5/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT015"
+      ],
+      "fields": [
+        "F10"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R5/C1/P1"
+      ]
+    },
+    {
+      "id": "DC044",
+      "section": "0.5",
+      "locator": "T6/R5/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT015"
+      ],
+      "fields": [
+        "F10"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R5/C2/P1"
+      ]
+    },
+    {
+      "id": "DC045",
+      "section": "0.5",
+      "locator": "T6/R6/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT016"
+      ],
+      "fields": [
+        "F11"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R6/C1/P1"
+      ]
+    },
+    {
+      "id": "DC046",
+      "section": "0.5",
+      "locator": "T6/R6/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT016"
+      ],
+      "fields": [
+        "F11"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R6/C2/P1"
+      ]
+    },
+    {
+      "id": "DC047",
+      "section": "0.5",
+      "locator": "T6/R7/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT017"
+      ],
+      "fields": [
+        "F11"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R7/C1/P1"
+      ]
+    },
+    {
+      "id": "DC048",
+      "section": "0.5",
+      "locator": "T6/R7/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT017"
+      ],
+      "fields": [
+        "F11"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R7/C2/P1"
+      ]
+    },
+    {
+      "id": "DC049",
+      "section": "0.5",
+      "locator": "T6/R8/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT018"
+      ],
+      "fields": [
+        "F12"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R8/C1/P1"
+      ]
+    },
+    {
+      "id": "DC050",
+      "section": "0.5",
+      "locator": "T6/R8/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT018"
+      ],
+      "fields": [
+        "F12"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T6/R8/C2/P1",
+        "T6/R8/C2/P2",
+        "T6/R8/C2/P3"
+      ]
+    },
+    {
+      "id": "DC051",
+      "section": "1.1.a",
+      "locator": "T7/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT019"
+      ],
+      "fields": [
+        "F13"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T7/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC052",
+      "section": "1.1.a",
+      "locator": "T7/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT019"
+      ],
+      "fields": [
+        "F13"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T7/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC053",
+      "section": "1.1.a",
+      "locator": "T7/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT019"
+      ],
+      "fields": [
+        "F13"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T7/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC054",
+      "section": "1.1.a",
+      "locator": "T7/R1/C4",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT019"
+      ],
+      "fields": [
+        "F13"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T7/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC055",
+      "section": "1.1.a",
+      "locator": "T7/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT019"
+      ],
+      "fields": [
+        "F13"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T7/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC056",
+      "section": "1.1.a",
+      "locator": "T7/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT019"
+      ],
+      "fields": [
+        "F13"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T7/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC057",
+      "section": "1.1.a",
+      "locator": "T7/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT019"
+      ],
+      "fields": [
+        "F13"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T7/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC058",
+      "section": "1.1.a",
+      "locator": "T7/R2/C4",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT019",
+        "DT020"
+      ],
+      "fields": [
+        "F13"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T7/R2/C4/P1",
+        "T7/R2/C4/P2",
+        "T7/R2/C4/P3",
+        "T7/R2/C4/P4",
+        "T7/R2/C4/P5",
+        "T7/R2/C4/P6",
+        "T7/R2/C4/P7",
+        "T7/R2/C4/P8"
+      ]
+    },
+    {
+      "id": "DC059",
+      "section": "1.1.b",
+      "locator": "T8/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC060",
+      "section": "1.1.b",
+      "locator": "T8/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC061",
+      "section": "1.1.b",
+      "locator": "T8/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC062",
+      "section": "1.1.b",
+      "locator": "T8/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC063",
+      "section": "1.1.b",
+      "locator": "T8/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC064",
+      "section": "1.1.b",
+      "locator": "T8/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC065",
+      "section": "1.1.b",
+      "locator": "T8/R3/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC066",
+      "section": "1.1.b",
+      "locator": "T8/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC067",
+      "section": "1.1.b",
+      "locator": "T8/R3/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R3/C3/P1"
+      ]
+    },
+    {
+      "id": "DC068",
+      "section": "1.1.b",
+      "locator": "T8/R4/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R4/C1/P1"
+      ]
+    },
+    {
+      "id": "DC069",
+      "section": "1.1.b",
+      "locator": "T8/R4/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R4/C2/P1"
+      ]
+    },
+    {
+      "id": "DC070",
+      "section": "1.1.b",
+      "locator": "T8/R4/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT021"
+      ],
+      "fields": [
+        "F14"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T8/R4/C3/P1"
+      ]
+    },
+    {
+      "id": "DC071",
+      "section": "1.1.c",
+      "locator": "T9/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC072",
+      "section": "1.1.c",
+      "locator": "T9/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC073",
+      "section": "1.1.c",
+      "locator": "T9/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC074",
+      "section": "1.1.c",
+      "locator": "T9/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC075",
+      "section": "1.1.c",
+      "locator": "T9/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC076",
+      "section": "1.1.c",
+      "locator": "T9/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC077",
+      "section": "1.1.c",
+      "locator": "T9/R3/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC078",
+      "section": "1.1.c",
+      "locator": "T9/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC079",
+      "section": "1.1.c",
+      "locator": "T9/R3/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R3/C3/P1"
+      ]
+    },
+    {
+      "id": "DC080",
+      "section": "1.1.c",
+      "locator": "T9/R4/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R4/C1/P1"
+      ]
+    },
+    {
+      "id": "DC081",
+      "section": "1.1.c",
+      "locator": "T9/R4/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R4/C2/P1"
+      ]
+    },
+    {
+      "id": "DC082",
+      "section": "1.1.c",
+      "locator": "T9/R4/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT022"
+      ],
+      "fields": [
+        "F15"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T9/R4/C3/P1"
+      ]
+    },
+    {
+      "id": "DC083",
+      "section": "1.1.d",
+      "locator": "T10/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT023"
+      ],
+      "fields": [
+        "F16"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T10/R1/C1/P1",
+        "T10/R1/C1/P2"
+      ]
+    },
+    {
+      "id": "DC084",
+      "section": "1.1.d",
+      "locator": "T10/R1/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT023"
+      ],
+      "fields": [
+        "F16"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T10/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC085",
+      "section": "1.1.d",
+      "locator": "T10/R2/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT024"
+      ],
+      "fields": [
+        "F17"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T10/R2/C1/P1",
+        "T10/R2/C1/P2"
+      ]
+    },
+    {
+      "id": "DC086",
+      "section": "1.1.d",
+      "locator": "T10/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT024"
+      ],
+      "fields": [
+        "F17"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T10/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC087",
+      "section": "1.1.d",
+      "locator": "T10/R3/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT025"
+      ],
+      "fields": [
+        "F18"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T10/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC088",
+      "section": "1.1.d",
+      "locator": "T10/R3/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT025",
+        "DT026",
+        "DT027"
+      ],
+      "fields": [
+        "F18",
+        "F35"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T10/R3/C2/P1",
+        "T10/R3/C2/P2",
+        "T10/R3/C2/P3",
+        "T10/R3/C2/P4",
+        "T10/R3/C2/P5",
+        "T10/R3/C2/P6",
+        "T10/R3/C2/P7",
+        "T10/R3/C2/P8",
+        "T10/R3/C2/P9",
+        "T10/R3/C2/P10",
+        "T10/R3/C2/P11",
+        "T10/R3/C2/P12",
+        "T10/R3/C2/P13",
+        "T10/R3/C2/P14",
+        "T10/R3/C2/P15",
+        "T10/R3/C2/P16",
+        "T10/R3/C2/P17",
+        "T10/R3/C2/P18",
+        "T10/R3/C2/P19"
+      ]
+    },
+    {
+      "id": "DC089",
+      "section": "1.2",
+      "locator": "T11/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT029"
+      ],
+      "fields": [
+        "F19",
+        "F20"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T11/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC090",
+      "section": "1.2",
+      "locator": "T11/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT029"
+      ],
+      "fields": [
+        "F19",
+        "F20"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T11/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC091",
+      "section": "1.2",
+      "locator": "T11/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT029"
+      ],
+      "fields": [
+        "F19",
+        "F20"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T11/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC092",
+      "section": "1.2",
+      "locator": "T11/R1/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT029"
+      ],
+      "fields": [
+        "F19",
+        "F20"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T11/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC093",
+      "section": "1.2",
+      "locator": "T11/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT029"
+      ],
+      "fields": [
+        "F19",
+        "F20"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T11/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC094",
+      "section": "1.2",
+      "locator": "T11/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT029"
+      ],
+      "fields": [
+        "F19",
+        "F20"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T11/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC095",
+      "section": "1.2",
+      "locator": "T11/R2/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT029",
+        "DT030"
+      ],
+      "fields": [
+        "F19",
+        "F20"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T11/R2/C3/P1",
+        "T11/R2/C3/P2",
+        "T11/R2/C3/P3",
+        "T11/R2/C3/P4",
+        "T11/R2/C3/P5"
+      ]
+    },
+    {
+      "id": "DC096",
+      "section": "1.2",
+      "locator": "T11/R2/C4",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT029"
+      ],
+      "fields": [
+        "F19",
+        "F20"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T11/R2/C4/P1"
+      ]
+    },
+    {
+      "id": "DC097",
+      "section": "1.3",
+      "locator": "T12/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT031"
+      ],
+      "fields": [
+        "F21",
+        "F22",
+        "F23"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T12/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC098",
+      "section": "1.3",
+      "locator": "T12/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT031"
+      ],
+      "fields": [
+        "F21",
+        "F22",
+        "F23"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T12/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC099",
+      "section": "1.3",
+      "locator": "T12/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT031"
+      ],
+      "fields": [
+        "F21",
+        "F22",
+        "F23"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T12/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC100",
+      "section": "1.3",
+      "locator": "T12/R2/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT031"
+      ],
+      "fields": [
+        "F21",
+        "F22",
+        "F23"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T12/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC101",
+      "section": "1.3",
+      "locator": "T12/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT031"
+      ],
+      "fields": [
+        "F21",
+        "F22",
+        "F23"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T12/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC102",
+      "section": "1.3",
+      "locator": "T12/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT031"
+      ],
+      "fields": [
+        "F21",
+        "F22",
+        "F23"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T12/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC103",
+      "section": "1.4",
+      "locator": "T13/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT032"
+      ],
+      "fields": [
+        "F24"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T13/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC104",
+      "section": "1.4",
+      "locator": "T13/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT032"
+      ],
+      "fields": [
+        "F24"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T13/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC105",
+      "section": "1.4",
+      "locator": "T13/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT032"
+      ],
+      "fields": [
+        "F24"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T13/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC106",
+      "section": "1.4",
+      "locator": "T13/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT032"
+      ],
+      "fields": [
+        "F24"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T13/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC107",
+      "section": "1.4",
+      "locator": "T13/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT032"
+      ],
+      "fields": [
+        "F24"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T13/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC108",
+      "section": "1.4",
+      "locator": "T13/R2/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT032",
+        "DT033"
+      ],
+      "fields": [
+        "F24"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T13/R2/C3/P1",
+        "T13/R2/C3/P2",
+        "T13/R2/C3/P3",
+        "T13/R2/C3/P4"
+      ]
+    },
+    {
+      "id": "DC109",
+      "section": "2.1.a",
+      "locator": "T14/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT034"
+      ],
+      "fields": [
+        "F25",
+        "F26"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T14/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC110",
+      "section": "2.1.a",
+      "locator": "T14/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT034"
+      ],
+      "fields": [
+        "F25",
+        "F26"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T14/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC111",
+      "section": "2.1.a",
+      "locator": "T14/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT034"
+      ],
+      "fields": [
+        "F25",
+        "F26"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T14/R1/C3/P1",
+        "T14/R1/C3/P2"
+      ]
+    },
+    {
+      "id": "DC112",
+      "section": "2.1.a",
+      "locator": "T14/R2/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT034"
+      ],
+      "fields": [
+        "F25",
+        "F26"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T14/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC113",
+      "section": "2.1.a",
+      "locator": "T14/R2/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT034",
+        "DT035"
+      ],
+      "fields": [
+        "F25",
+        "F26"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T14/R2/C2/P1",
+        "T14/R2/C2/P2",
+        "T14/R2/C2/P3",
+        "T14/R2/C2/P4",
+        "T14/R2/C2/P5",
+        "T14/R2/C2/P6"
+      ]
+    },
+    {
+      "id": "DC114",
+      "section": "2.1.a",
+      "locator": "T14/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT034"
+      ],
+      "fields": [
+        "F25",
+        "F26"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T14/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC115",
+      "section": "2.1.b",
+      "locator": "T15/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT036"
+      ],
+      "fields": [
+        "F27"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T15/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC116",
+      "section": "2.1.b",
+      "locator": "T15/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT036"
+      ],
+      "fields": [
+        "F27"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T15/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC117",
+      "section": "2.1.b",
+      "locator": "T15/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT036"
+      ],
+      "fields": [
+        "F27"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T15/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC118",
+      "section": "2.1.b",
+      "locator": "T15/R2/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT036"
+      ],
+      "fields": [
+        "F27"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T15/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC119",
+      "section": "2.1.b",
+      "locator": "T15/R2/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT036",
+        "DT037"
+      ],
+      "fields": [
+        "F27"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T15/R2/C2/P1",
+        "T15/R2/C2/P2",
+        "T15/R2/C2/P3",
+        "T15/R2/C2/P4",
+        "T15/R2/C2/P5",
+        "T15/R2/C2/P6",
+        "T15/R2/C2/P7",
+        "T15/R2/C2/P8",
+        "T15/R2/C2/P9",
+        "T15/R2/C2/P10"
+      ]
+    },
+    {
+      "id": "DC120",
+      "section": "2.1.b",
+      "locator": "T15/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT036"
+      ],
+      "fields": [
+        "F27"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T15/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC121",
+      "section": "2.2.a",
+      "locator": "T16/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT038"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC122",
+      "section": "2.2.a",
+      "locator": "T16/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT039"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC123",
+      "section": "2.2.a",
+      "locator": "T16/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT040"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC124",
+      "section": "2.2.a",
+      "locator": "T16/R1/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT041"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC125",
+      "section": "2.2.a",
+      "locator": "T16/R1/C5",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT042"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R1/C5/P1"
+      ]
+    },
+    {
+      "id": "DC126",
+      "section": "2.2.a",
+      "locator": "T16/R1/C6",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT043"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R1/C6/P1"
+      ]
+    },
+    {
+      "id": "DC127",
+      "section": "2.2.a",
+      "locator": "T16/R2/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT038",
+        "DT039",
+        "DT040",
+        "DT041",
+        "DT042",
+        "DT043"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "repeated structure in the same table",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC128",
+      "section": "2.2.a",
+      "locator": "T16/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT038",
+        "DT039",
+        "DT040",
+        "DT041",
+        "DT042",
+        "DT043"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "repeated structure in the same table",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC129",
+      "section": "2.2.a",
+      "locator": "T16/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT038",
+        "DT039",
+        "DT040",
+        "DT041",
+        "DT042",
+        "DT043"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "repeated structure in the same table",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC130",
+      "section": "2.2.a",
+      "locator": "T16/R2/C4",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT038",
+        "DT039",
+        "DT040",
+        "DT041",
+        "DT042",
+        "DT043"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "repeated structure in the same table",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R2/C4/P1"
+      ]
+    },
+    {
+      "id": "DC131",
+      "section": "2.2.a",
+      "locator": "T16/R2/C5",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT038",
+        "DT039",
+        "DT040",
+        "DT041",
+        "DT042",
+        "DT043"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "repeated structure in the same table",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R2/C5/P1"
+      ]
+    },
+    {
+      "id": "DC132",
+      "section": "2.2.a",
+      "locator": "T16/R2/C6",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT038",
+        "DT039",
+        "DT040",
+        "DT041",
+        "DT042",
+        "DT043"
+      ],
+      "fields": [
+        "F28"
+      ],
+      "mapping": "repeated structure in the same table",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T16/R2/C6/P1"
+      ]
+    },
+    {
+      "id": "DC133",
+      "section": "2.2.b",
+      "locator": "T17/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT044"
+      ],
+      "fields": [
+        "F29"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T17/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC134",
+      "section": "2.2.b",
+      "locator": "T17/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT044"
+      ],
+      "fields": [
+        "F29"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T17/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC135",
+      "section": "2.2.b",
+      "locator": "T17/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT044"
+      ],
+      "fields": [
+        "F29"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T17/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC136",
+      "section": "2.2.b",
+      "locator": "T17/R2/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT044"
+      ],
+      "fields": [
+        "F29"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T17/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC137",
+      "section": "2.2.b",
+      "locator": "T17/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT044"
+      ],
+      "fields": [
+        "F29"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T17/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC138",
+      "section": "2.2.b",
+      "locator": "T17/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT044"
+      ],
+      "fields": [
+        "F29"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T17/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC139",
+      "section": "2.3.a",
+      "locator": "T18/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT045"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC140",
+      "section": "2.3.a",
+      "locator": "T18/R1/C2",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT045"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC141",
+      "section": "2.3.a",
+      "locator": "T18/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT045"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC142",
+      "section": "2.3.a",
+      "locator": "T18/R1/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT045"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC143",
+      "section": "2.3.a",
+      "locator": "T18/R2/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT046"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC144",
+      "section": "2.3.a",
+      "locator": "T18/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT046"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC145",
+      "section": "2.3.a",
+      "locator": "T18/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT046"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC146",
+      "section": "2.3.a",
+      "locator": "T18/R2/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT046"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R2/C4/P1",
+        "T18/R2/C4/P2",
+        "T18/R2/C4/P3"
+      ]
+    },
+    {
+      "id": "DC147",
+      "section": "2.3.a",
+      "locator": "T18/R3/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT047"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC148",
+      "section": "2.3.a",
+      "locator": "T18/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT047"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC149",
+      "section": "2.3.a",
+      "locator": "T18/R3/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT047"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R3/C3/P1"
+      ]
+    },
+    {
+      "id": "DC150",
+      "section": "2.3.a",
+      "locator": "T18/R3/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT047"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R3/C4/P1",
+        "T18/R3/C4/P2",
+        "T18/R3/C4/P3"
+      ]
+    },
+    {
+      "id": "DC151",
+      "section": "2.3.a",
+      "locator": "T18/R4/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT048"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R4/C1/P1"
+      ]
+    },
+    {
+      "id": "DC152",
+      "section": "2.3.a",
+      "locator": "T18/R4/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT048"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R4/C2/P1"
+      ]
+    },
+    {
+      "id": "DC153",
+      "section": "2.3.a",
+      "locator": "T18/R4/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT048"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R4/C3/P1"
+      ]
+    },
+    {
+      "id": "DC154",
+      "section": "2.3.a",
+      "locator": "T18/R4/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT048"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R4/C4/P1",
+        "T18/R4/C4/P2",
+        "T18/R4/C4/P3"
+      ]
+    },
+    {
+      "id": "DC155",
+      "section": "2.3.a",
+      "locator": "T18/R5/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT049"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R5/C1/P1"
+      ]
+    },
+    {
+      "id": "DC156",
+      "section": "2.3.a",
+      "locator": "T18/R5/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT049"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R5/C2/P1"
+      ]
+    },
+    {
+      "id": "DC157",
+      "section": "2.3.a",
+      "locator": "T18/R5/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT049"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R5/C3/P1"
+      ]
+    },
+    {
+      "id": "DC158",
+      "section": "2.3.a",
+      "locator": "T18/R5/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT049"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R5/C4/P1",
+        "T18/R5/C4/P2",
+        "T18/R5/C4/P3"
+      ]
+    },
+    {
+      "id": "DC159",
+      "section": "2.3.a",
+      "locator": "T18/R6/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT050"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R6/C1/P1"
+      ]
+    },
+    {
+      "id": "DC160",
+      "section": "2.3.a",
+      "locator": "T18/R6/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT050"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R6/C2/P1"
+      ]
+    },
+    {
+      "id": "DC161",
+      "section": "2.3.a",
+      "locator": "T18/R6/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT050"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R6/C3/P1"
+      ]
+    },
+    {
+      "id": "DC162",
+      "section": "2.3.a",
+      "locator": "T18/R6/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT050"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R6/C4/P1",
+        "T18/R6/C4/P2",
+        "T18/R6/C4/P3"
+      ]
+    },
+    {
+      "id": "DC163",
+      "section": "2.3.a",
+      "locator": "T18/R7/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT051"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R7/C1/P1"
+      ]
+    },
+    {
+      "id": "DC164",
+      "section": "2.3.a",
+      "locator": "T18/R7/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT051"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R7/C2/P1"
+      ]
+    },
+    {
+      "id": "DC165",
+      "section": "2.3.a",
+      "locator": "T18/R7/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT051"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R7/C3/P1"
+      ]
+    },
+    {
+      "id": "DC166",
+      "section": "2.3.a",
+      "locator": "T18/R7/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT051"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R7/C4/P1",
+        "T18/R7/C4/P2",
+        "T18/R7/C4/P3"
+      ]
+    },
+    {
+      "id": "DC167",
+      "section": "2.3.a",
+      "locator": "T18/R8/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT052"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R8/C1/P1"
+      ]
+    },
+    {
+      "id": "DC168",
+      "section": "2.3.a",
+      "locator": "T18/R8/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT052"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R8/C2/P1"
+      ]
+    },
+    {
+      "id": "DC169",
+      "section": "2.3.a",
+      "locator": "T18/R8/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT052"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R8/C3/P1"
+      ]
+    },
+    {
+      "id": "DC170",
+      "section": "2.3.a",
+      "locator": "T18/R8/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT052"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R8/C4/P1",
+        "T18/R8/C4/P2",
+        "T18/R8/C4/P3"
+      ]
+    },
+    {
+      "id": "DC171",
+      "section": "2.3.a",
+      "locator": "T18/R9/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT053"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R9/C1/P1"
+      ]
+    },
+    {
+      "id": "DC172",
+      "section": "2.3.a",
+      "locator": "T18/R9/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT053"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R9/C2/P1"
+      ]
+    },
+    {
+      "id": "DC173",
+      "section": "2.3.a",
+      "locator": "T18/R9/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT053"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R9/C3/P1"
+      ]
+    },
+    {
+      "id": "DC174",
+      "section": "2.3.a",
+      "locator": "T18/R9/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT053"
+      ],
+      "fields": [
+        "F30"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T18/R9/C4/P1",
+        "T18/R9/C4/P2",
+        "T18/R9/C4/P3"
+      ]
+    },
+    {
+      "id": "DC175",
+      "section": "2.3.b",
+      "locator": "T19/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT054"
+      ],
+      "fields": [
+        "F31",
+        "F32",
+        "F33"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC176",
+      "section": "2.3.b",
+      "locator": "T19/R1/C2",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT054"
+      ],
+      "fields": [
+        "F31",
+        "F32",
+        "F33"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC177",
+      "section": "2.3.b",
+      "locator": "T19/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT054"
+      ],
+      "fields": [
+        "F31",
+        "F32",
+        "F33"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC178",
+      "section": "2.3.b",
+      "locator": "T19/R1/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT054"
+      ],
+      "fields": [
+        "F31",
+        "F32",
+        "F33"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC179",
+      "section": "2.3.b",
+      "locator": "T19/R2/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT055"
+      ],
+      "fields": [
+        "F31"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC180",
+      "section": "2.3.b",
+      "locator": "T19/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT055"
+      ],
+      "fields": [
+        "F31"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC181",
+      "section": "2.3.b",
+      "locator": "T19/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT055"
+      ],
+      "fields": [
+        "F31"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC182",
+      "section": "2.3.b",
+      "locator": "T19/R2/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT055"
+      ],
+      "fields": [
+        "F31"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R2/C4/P1",
+        "T19/R2/C4/P2",
+        "T19/R2/C4/P3",
+        "T19/R2/C4/P4"
+      ]
+    },
+    {
+      "id": "DC183",
+      "section": "2.3.b",
+      "locator": "T19/R3/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT056"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC184",
+      "section": "2.3.b",
+      "locator": "T19/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT056"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC185",
+      "section": "2.3.b",
+      "locator": "T19/R3/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT056"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R3/C3/P1"
+      ]
+    },
+    {
+      "id": "DC186",
+      "section": "2.3.b",
+      "locator": "T19/R3/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT056"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R3/C4/P1",
+        "T19/R3/C4/P2",
+        "T19/R3/C4/P3"
+      ]
+    },
+    {
+      "id": "DC187",
+      "section": "2.3.b",
+      "locator": "T19/R4/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT057"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R4/C1/P1"
+      ]
+    },
+    {
+      "id": "DC188",
+      "section": "2.3.b",
+      "locator": "T19/R4/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT057"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R4/C2/P1"
+      ]
+    },
+    {
+      "id": "DC189",
+      "section": "2.3.b",
+      "locator": "T19/R4/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT057"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R4/C3/P1"
+      ]
+    },
+    {
+      "id": "DC190",
+      "section": "2.3.b",
+      "locator": "T19/R4/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT057"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R4/C4/P1",
+        "T19/R4/C4/P2",
+        "T19/R4/C4/P3",
+        "T19/R4/C4/P4"
+      ]
+    },
+    {
+      "id": "DC191",
+      "section": "2.3.b",
+      "locator": "T19/R5/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT058"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R5/C1/P1"
+      ]
+    },
+    {
+      "id": "DC192",
+      "section": "2.3.b",
+      "locator": "T19/R5/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT058"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R5/C2/P1"
+      ]
+    },
+    {
+      "id": "DC193",
+      "section": "2.3.b",
+      "locator": "T19/R5/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT058"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R5/C3/P1"
+      ]
+    },
+    {
+      "id": "DC194",
+      "section": "2.3.b",
+      "locator": "T19/R5/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT058"
+      ],
+      "fields": [
+        "F32"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R5/C4/P1",
+        "T19/R5/C4/P2",
+        "T19/R5/C4/P3",
+        "T19/R5/C4/P4"
+      ]
+    },
+    {
+      "id": "DC195",
+      "section": "2.3.b",
+      "locator": "T19/R6/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT059"
+      ],
+      "fields": [
+        "F33"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R6/C1/P1"
+      ]
+    },
+    {
+      "id": "DC196",
+      "section": "2.3.b",
+      "locator": "T19/R6/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT059"
+      ],
+      "fields": [
+        "F33"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R6/C2/P1"
+      ]
+    },
+    {
+      "id": "DC197",
+      "section": "2.3.b",
+      "locator": "T19/R6/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT059"
+      ],
+      "fields": [
+        "F33"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R6/C3/P1"
+      ]
+    },
+    {
+      "id": "DC198",
+      "section": "2.3.b",
+      "locator": "T19/R6/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT059"
+      ],
+      "fields": [
+        "F33"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T19/R6/C4/P1",
+        "T19/R6/C4/P2",
+        "T19/R6/C4/P3",
+        "T19/R6/C4/P4"
+      ]
+    },
+    {
+      "id": "DC199",
+      "section": "2.3.c",
+      "locator": "T20/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT060"
+      ],
+      "fields": [
+        "F34",
+        "F35",
+        "F36"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC200",
+      "section": "2.3.c",
+      "locator": "T20/R1/C2",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT060"
+      ],
+      "fields": [
+        "F34",
+        "F35",
+        "F36"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC201",
+      "section": "2.3.c",
+      "locator": "T20/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT060"
+      ],
+      "fields": [
+        "F34",
+        "F35",
+        "F36"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC202",
+      "section": "2.3.c",
+      "locator": "T20/R1/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT060"
+      ],
+      "fields": [
+        "F34",
+        "F35",
+        "F36"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC203",
+      "section": "2.3.c",
+      "locator": "T20/R2/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT061"
+      ],
+      "fields": [
+        "F36"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC204",
+      "section": "2.3.c",
+      "locator": "T20/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT061"
+      ],
+      "fields": [
+        "F36"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC205",
+      "section": "2.3.c",
+      "locator": "T20/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT061"
+      ],
+      "fields": [
+        "F36"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC206",
+      "section": "2.3.c",
+      "locator": "T20/R2/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT061"
+      ],
+      "fields": [
+        "F36"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R2/C4/P1",
+        "T20/R2/C4/P2",
+        "T20/R2/C4/P3"
+      ]
+    },
+    {
+      "id": "DC207",
+      "section": "2.3.c",
+      "locator": "T20/R3/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT062"
+      ],
+      "fields": [
+        "F34"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC208",
+      "section": "2.3.c",
+      "locator": "T20/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT062"
+      ],
+      "fields": [
+        "F34"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC209",
+      "section": "2.3.c",
+      "locator": "T20/R3/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT062"
+      ],
+      "fields": [
+        "F34"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R3/C3/P1"
+      ]
+    },
+    {
+      "id": "DC210",
+      "section": "2.3.c",
+      "locator": "T20/R3/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT062"
+      ],
+      "fields": [
+        "F34"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R3/C4/P1",
+        "T20/R3/C4/P2",
+        "T20/R3/C4/P3",
+        "T20/R3/C4/P4"
+      ]
+    },
+    {
+      "id": "DC211",
+      "section": "2.3.c",
+      "locator": "T20/R4/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT063"
+      ],
+      "fields": [
+        "F35"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R4/C1/P1"
+      ]
+    },
+    {
+      "id": "DC212",
+      "section": "2.3.c",
+      "locator": "T20/R4/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT063"
+      ],
+      "fields": [
+        "F35"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R4/C2/P1"
+      ]
+    },
+    {
+      "id": "DC213",
+      "section": "2.3.c",
+      "locator": "T20/R4/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT063"
+      ],
+      "fields": [
+        "F35"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R4/C3/P1"
+      ]
+    },
+    {
+      "id": "DC214",
+      "section": "2.3.c",
+      "locator": "T20/R4/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT063"
+      ],
+      "fields": [
+        "F35"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T20/R4/C4/P1",
+        "T20/R4/C4/P2",
+        "T20/R4/C4/P3",
+        "T20/R4/C4/P4"
+      ]
+    },
+    {
+      "id": "DC215",
+      "section": "2.3.d",
+      "locator": "T21/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC216",
+      "section": "2.3.d",
+      "locator": "T21/R1/C2",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC217",
+      "section": "2.3.d",
+      "locator": "T21/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC218",
+      "section": "2.3.d",
+      "locator": "T21/R1/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC219",
+      "section": "2.3.d",
+      "locator": "T21/R2/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC220",
+      "section": "2.3.d",
+      "locator": "T21/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC221",
+      "section": "2.3.d",
+      "locator": "T21/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC222",
+      "section": "2.3.d",
+      "locator": "T21/R2/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R2/C4/P1",
+        "T21/R2/C4/P2",
+        "T21/R2/C4/P3",
+        "T21/R2/C4/P4"
+      ]
+    },
+    {
+      "id": "DC223",
+      "section": "2.3.d",
+      "locator": "T21/R3/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC224",
+      "section": "2.3.d",
+      "locator": "T21/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC225",
+      "section": "2.3.d",
+      "locator": "T21/R3/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R3/C3/P1"
+      ]
+    },
+    {
+      "id": "DC226",
+      "section": "2.3.d",
+      "locator": "T21/R3/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT064"
+      ],
+      "fields": [
+        "F37"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T21/R3/C4/P1",
+        "T21/R3/C4/P2",
+        "T21/R3/C4/P3"
+      ]
+    },
+    {
+      "id": "DC227",
+      "section": "2.3.e",
+      "locator": "T22/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC228",
+      "section": "2.3.e",
+      "locator": "T22/R1/C2",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC229",
+      "section": "2.3.e",
+      "locator": "T22/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC230",
+      "section": "2.3.e",
+      "locator": "T22/R1/C4",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC231",
+      "section": "2.3.e",
+      "locator": "T22/R2/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC232",
+      "section": "2.3.e",
+      "locator": "T22/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC233",
+      "section": "2.3.e",
+      "locator": "T22/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC234",
+      "section": "2.3.e",
+      "locator": "T22/R2/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R2/C4/P1",
+        "T22/R2/C4/P2",
+        "T22/R2/C4/P3"
+      ]
+    },
+    {
+      "id": "DC235",
+      "section": "2.3.e",
+      "locator": "T22/R3/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R3/C1/P1"
+      ]
+    },
+    {
+      "id": "DC236",
+      "section": "2.3.e",
+      "locator": "T22/R3/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R3/C2/P1"
+      ]
+    },
+    {
+      "id": "DC237",
+      "section": "2.3.e",
+      "locator": "T22/R3/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R3/C3/P1"
+      ]
+    },
+    {
+      "id": "DC238",
+      "section": "2.3.e",
+      "locator": "T22/R3/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT065"
+      ],
+      "fields": [
+        "F38",
+        "F39"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T22/R3/C4/P1",
+        "T22/R3/C4/P2",
+        "T22/R3/C4/P3",
+        "T22/R3/C4/P4"
+      ]
+    },
+    {
+      "id": "DC239",
+      "section": "3.1",
+      "locator": "T23/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC240",
+      "section": "3.1",
+      "locator": "T23/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC241",
+      "section": "3.1",
+      "locator": "T23/R1/C3",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC242",
+      "section": "3.1",
+      "locator": "T23/R1/C4",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC243",
+      "section": "3.1",
+      "locator": "T23/R1/C5",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R1/C5/P1"
+      ]
+    },
+    {
+      "id": "DC244",
+      "section": "3.1",
+      "locator": "T23/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC245",
+      "section": "3.1",
+      "locator": "T23/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R2/C2/P1",
+        "T23/R2/C2/P2"
+      ]
+    },
+    {
+      "id": "DC246",
+      "section": "3.1",
+      "locator": "T23/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC247",
+      "section": "3.1",
+      "locator": "T23/R2/C4",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R2/C4/P1"
+      ]
+    },
+    {
+      "id": "DC248",
+      "section": "3.1",
+      "locator": "T23/R2/C5",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT066"
+      ],
+      "fields": [
+        "F40"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T23/R2/C5/P1"
+      ]
+    },
+    {
+      "id": "DC249",
+      "section": "3.2",
+      "locator": "T24/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT067"
+      ],
+      "fields": [
+        "F41"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T24/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC250",
+      "section": "3.3",
+      "locator": "T25/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT068"
+      ],
+      "fields": [
+        "F42"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T25/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC251",
+      "section": "4.1.a",
+      "locator": "T26/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": "2",
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC252",
+      "section": "4.1.a",
+      "locator": "T26/R1/C2",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC253",
+      "section": "4.1.a",
+      "locator": "T26/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC254",
+      "section": "4.1.a",
+      "locator": "T26/R1/C4",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC255",
+      "section": "4.1.a",
+      "locator": "T26/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC256",
+      "section": "4.1.a",
+      "locator": "T26/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R2/C2/P1",
+        "T26/R2/C2/P2",
+        "T26/R2/C2/P3"
+      ]
+    },
+    {
+      "id": "DC257",
+      "section": "4.1.a",
+      "locator": "T26/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC258",
+      "section": "4.1.a",
+      "locator": "T26/R2/C4",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R2/C4/P1"
+      ]
+    },
+    {
+      "id": "DC259",
+      "section": "4.1.a",
+      "locator": "T26/R2/C5",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT070"
+      ],
+      "fields": [
+        "F43"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T26/R2/C5/P1"
+      ]
+    },
+    {
+      "id": "DC260",
+      "section": "4.1.b",
+      "locator": "T27/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT071",
+        "DT072",
+        "DT073",
+        "DT074",
+        "DT075"
+      ],
+      "fields": [
+        "F44"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T27/R1/C1/P1",
+        "T27/R1/C1/P2",
+        "T27/R1/C1/P3",
+        "T27/R1/C1/P4",
+        "T27/R1/C1/P5",
+        "T27/R1/C1/P6"
+      ]
+    },
+    {
+      "id": "DC261",
+      "section": "4.1.c",
+      "locator": "T28/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC262",
+      "section": "4.1.c",
+      "locator": "T28/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC263",
+      "section": "4.1.c",
+      "locator": "T28/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC264",
+      "section": "4.1.c",
+      "locator": "T28/R1/C4",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC265",
+      "section": "4.1.c",
+      "locator": "T28/R1/C5",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R1/C5/P1"
+      ]
+    },
+    {
+      "id": "DC266",
+      "section": "4.1.c",
+      "locator": "T28/R1/C6",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R1/C6/P1"
+      ]
+    },
+    {
+      "id": "DC267",
+      "section": "4.1.c",
+      "locator": "T28/R1/C7",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R1/C7/P1"
+      ]
+    },
+    {
+      "id": "DC268",
+      "section": "4.1.c",
+      "locator": "T28/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC269",
+      "section": "4.1.c",
+      "locator": "T28/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R2/C2/P1",
+        "T28/R2/C2/P2"
+      ]
+    },
+    {
+      "id": "DC270",
+      "section": "4.1.c",
+      "locator": "T28/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC271",
+      "section": "4.1.c",
+      "locator": "T28/R2/C4",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R2/C4/P1"
+      ]
+    },
+    {
+      "id": "DC272",
+      "section": "4.1.c",
+      "locator": "T28/R2/C5",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R2/C5/P1"
+      ]
+    },
+    {
+      "id": "DC273",
+      "section": "4.1.c",
+      "locator": "T28/R2/C6",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R2/C6/P1"
+      ]
+    },
+    {
+      "id": "DC274",
+      "section": "4.1.c",
+      "locator": "T28/R2/C7",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT077"
+      ],
+      "fields": [
+        "F45",
+        "F46"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T28/R2/C7/P1"
+      ]
+    },
+    {
+      "id": "DC275",
+      "section": "4.2.a",
+      "locator": "T29/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC276",
+      "section": "4.2.a",
+      "locator": "T29/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC277",
+      "section": "4.2.a",
+      "locator": "T29/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC278",
+      "section": "4.2.a",
+      "locator": "T29/R1/C4",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R1/C4/P1",
+        "T29/R1/C4/P2"
+      ]
+    },
+    {
+      "id": "DC279",
+      "section": "4.2.a",
+      "locator": "T29/R1/C5",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R1/C5/P1"
+      ]
+    },
+    {
+      "id": "DC280",
+      "section": "4.2.a",
+      "locator": "T29/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC281",
+      "section": "4.2.a",
+      "locator": "T29/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC282",
+      "section": "4.2.a",
+      "locator": "T29/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC283",
+      "section": "4.2.a",
+      "locator": "T29/R2/C4",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R2/C4/P1"
+      ]
+    },
+    {
+      "id": "DC284",
+      "section": "4.2.a",
+      "locator": "T29/R2/C5",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT079"
+      ],
+      "fields": [
+        "F47"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T29/R2/C5/P1",
+        "T29/R2/C5/P2",
+        "T29/R2/C5/P3"
+      ]
+    },
+    {
+      "id": "DC285",
+      "section": "4.2.b",
+      "locator": "T30/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R1/C1/P1"
+      ]
+    },
+    {
+      "id": "DC286",
+      "section": "4.2.b",
+      "locator": "T30/R1/C2",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R1/C2/P1"
+      ]
+    },
+    {
+      "id": "DC287",
+      "section": "4.2.b",
+      "locator": "T30/R1/C3",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R1/C3/P1"
+      ]
+    },
+    {
+      "id": "DC288",
+      "section": "4.2.b",
+      "locator": "T30/R1/C4",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R1/C4/P1"
+      ]
+    },
+    {
+      "id": "DC289",
+      "section": "4.2.b",
+      "locator": "T30/R1/C5",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R1/C5/P1"
+      ]
+    },
+    {
+      "id": "DC290",
+      "section": "4.2.b",
+      "locator": "T30/R1/C6",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R1/C6/P1"
+      ]
+    },
+    {
+      "id": "DC291",
+      "section": "4.2.b",
+      "locator": "T30/R1/C7",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R1/C7/P1"
+      ]
+    },
+    {
+      "id": "DC292",
+      "section": "4.2.b",
+      "locator": "T30/R2/C1",
+      "kind": "populated label, option or instruction (repeated text)",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R2/C1/P1"
+      ]
+    },
+    {
+      "id": "DC293",
+      "section": "4.2.b",
+      "locator": "T30/R2/C2",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R2/C2/P1"
+      ]
+    },
+    {
+      "id": "DC294",
+      "section": "4.2.b",
+      "locator": "T30/R2/C3",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R2/C3/P1"
+      ]
+    },
+    {
+      "id": "DC295",
+      "section": "4.2.b",
+      "locator": "T30/R2/C4",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R2/C4/P1"
+      ]
+    },
+    {
+      "id": "DC296",
+      "section": "4.2.b",
+      "locator": "T30/R2/C5",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R2/C5/P1"
+      ]
+    },
+    {
+      "id": "DC297",
+      "section": "4.2.b",
+      "locator": "T30/R2/C6",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R2/C6/P1"
+      ]
+    },
+    {
+      "id": "DC298",
+      "section": "4.2.b",
+      "locator": "T30/R2/C7",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT080"
+      ],
+      "fields": [
+        "F48"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T30/R2/C7/P1"
+      ]
+    },
+    {
+      "id": "DC299",
+      "section": "4.2.c",
+      "locator": "T31/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT081",
+        "DT082"
+      ],
+      "fields": [
+        "F49",
+        "F50"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T31/R1/C1/P1",
+        "T31/R1/C1/P2"
+      ]
+    },
+    {
+      "id": "DC300",
+      "section": "5.1",
+      "locator": "T32/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT083",
+        "DT084"
+      ],
+      "fields": [
+        "F51",
+        "F52"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T32/R1/C1/P1",
+        "T32/R1/C1/P2"
+      ]
+    },
+    {
+      "id": "DC301",
+      "section": "5.2",
+      "locator": "T33/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT085",
+        "DT086"
+      ],
+      "fields": [
+        "F53",
+        "F54"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T33/R1/C1/P1",
+        "T33/R1/C1/P2"
+      ]
+    },
+    {
+      "id": "DC302",
+      "section": "6",
+      "locator": "T34/R1/C1",
+      "kind": "populated label, option or instruction",
+      "semantic_ids": [
+        "DT087",
+        "DT088",
+        "DT089",
+        "DT090",
+        "DT091"
+      ],
+      "fields": [
+        "F55",
+        "F56"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T34/R1/C1/P1",
+        "T34/R1/C1/P2",
+        "T34/R1/C1/P3",
+        "T34/R1/C1/P4",
+        "T34/R1/C1/P5",
+        "T34/R1/C1/P6",
+        "T34/R1/C1/P7",
+        "T34/R1/C1/P8",
+        "T34/R1/C1/P9",
+        "T34/R1/C1/P10",
+        "T34/R1/C1/P11",
+        "T34/R1/C1/P12",
+        "T34/R1/C1/P13",
+        "T34/R1/C1/P14"
+      ]
+    },
+    {
+      "id": "DC303",
+      "section": "6",
+      "locator": "T35/R1/C1",
+      "kind": "empty response or structural cell",
+      "semantic_ids": [
+        "DT092"
+      ],
+      "fields": [
+        "F57"
+      ],
+      "mapping": "direct field mapping",
+      "gridSpan": null,
+      "vMerge": null,
+      "paragraphs": [
+        "T35/R1/C1/P1"
+      ]
+    }
+  ],
+  "source_url": "https://www.edpb.europa.eu/system/files/2026-05/edpb_dpia_template_2026_v1_en.docx"
+}

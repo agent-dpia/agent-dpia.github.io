@@ -17,7 +17,7 @@ test('Rozhranie, správa a znenie zdroja majú samostatné nastavenia', () => {
   assert.equal(tr('overview.unnamed','Riziko {n}',{n:'$1'}),'Risk $1');
   assert.equal(tr('missing','Zdroj'),'Zdroj');
   assert.equal(formatDate('2026-03-04','report'),new Intl.DateTimeFormat('en-IE').format(new Date('2026-03-04')));
-  assert.deepEqual(releasedLocales.report,['sk']);
+  assert.deepEqual(releasedLocales.report,['sk','en']);
   const p = make();
   p.system = finance();
   const original = JSON.stringify(p);
@@ -147,7 +147,7 @@ test('Dátumy, čísla a množné čísla možno formátovať pre 24 jazykov bez
   const en = createLocalizer({ui:'sk',report:'en-IE'});
   assert.match(fieldText(p,field,en.tr),/A staff member can edit the draft\./);
   assert.equal(JSON.stringify(p), original);
-  assert.deepEqual(releasedLocales.ui,['sk']);
+  assert.deepEqual(releasedLocales.ui,['sk','en']);
 });
 
 test('Návrhy pri prílohách a zamestnancoch nepredstavujú záver o riziku',()=>{
