@@ -23,6 +23,33 @@
 .purpose-entered { color: var(--green) }
 .purpose-card :is(.field, input, select, textarea) { min-inline-size: 0; max-inline-size: 100% }
 .purpose-card select { text-overflow: ellipsis }
+.answer-form .purpose-review {
+  border: 1px solid #deb787;
+  border-radius: .85rem;
+  background: var(--amber);
+  overflow-wrap: anywhere;
+}
+.answer-form .purpose-review > summary {
+  color: var(--warn);
+  padding: .8rem 1rem;
+  scroll-margin-block-start: 5rem;
+}
+.answer-form .purpose-review > .fold-body { padding: 0 1rem 1rem }
+.purpose-review .hint { margin-block: 0 .8rem }
+.purpose-group + .purpose-group { margin-top: .9rem }
+.purpose-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .35rem }
+.purpose-links button {
+  min-inline-size: 0;
+  min-block-size: 2.25rem;
+  padding: .4rem .65rem;
+  color: var(--deep);
+  font-size: .88rem;
+}
+.answer-form .purpose-card [aria-invalid=true],
+.answer-form .guided-box [aria-invalid=true] {
+  border-color: #9c5e24;
+  box-shadow: inset 3px 0 #9c5e24;
+}
 .purpose-card .purpose-tip {
   margin-block: -.35rem 1rem;
   color: var(--dim);

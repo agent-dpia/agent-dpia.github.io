@@ -1,13 +1,15 @@
 import {displayPrevious} from './consistency.js';
 import {overview, firstPass} from './overview.js';
 import {requestFor, requestPanel} from './requests.js';
+import {portableMarkdown} from './portable.js';
+import {sharingNotice} from './components.js';
 import {documentSelector} from './document-selector.js';
 import {phrase, bindLabels, t, exportName, lower, language, inReport} from './i18n.js';
 import {languageSettings} from './language-controls.js';
 import {schemaFor} from './editions.js';
 import {screenPanel} from './screen-editor.js';
-import {purposeEditor} from './purpose-editor.js';
-import {purposeApplies} from './guide.js';
+import {purposeEditor,purposeReview} from './purpose-editor.js';
+import {purposeApplies,canContinueScreening} from './guide.js';
 import {changeMessage, dependencyNotes, sameRole} from './defaults.js';
 import { significantAutomation } from './project.js';
 import { catalogName } from './catalog-names.js';
@@ -395,8 +397,7 @@ export async function makeTask(ctx, id = '', question = '', role = '', destinati
   if (!id) render();
   return task;
 }
-const exportCaution = () => callout(t('flow.exportCaution',
-  phrase('Export môže obsahovať citlivé údaje. Aplikácia ich automaticky neodstráni. Pred zdieľaním skontrolujte celý súbor. Záloha JSON je určená na obnovu.')), true);
+const exportCaution = () => callout(sharingNotice(), true);
 
 let examples;
 bindLabels(() => {
@@ -486,6 +487,9 @@ export function guideView(ctx, id, ret, sub) {
   const side = div('question-side', stepbar, div('question-block', para(positionLabel,'kicker'),
     heading, para(questions[id][1], 'lead'), fieldMain));
   const lawPanel = div('guided-box');
+  let useController, explainController;
+  const purposeCheck = id==='F25' && !na ? purposeReview(p,fieldMain,lawPanel) : null;
+  const draftScreen = id==='F09' && canContinueScreening(p);
   let supplemental, hadPurposes = !!p.purposes?.length;
   const nextLabel = short && !shortNext ? phrase('Prejsť na riziká') : ret === 'document' ? phrase('Späť do dokumentu') : ret === 'todo' ?
     phrase('Späť na overenie') : phrase('Pokračovať');
@@ -493,13 +497,19 @@ export function guideView(ctx, id, ret, sub) {
 
   function paint() {
     lawPanel.hidden = !a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
+    purposeCheck?.update();
     const gap = fieldGap(p, id);
     const reportField = schemaFor(s,language.report).fields.find(item => item.id === id);
     const {copy, chosen, title, caption} = inReport(() => ({
       copy: fieldText(p, reportField), chosen: selection(reportField, a),
       title: plainTitle(reportField), caption: phrase('Vybrané možnosti')
     }));
-    const related = checks(p).filter(x => x.route === 'guide/' + id);
+    const related = checks(p).filter(x => x.route === 'guide/' + id ||
+      (id==='F19' && x.route.startsWith('guide/F19/')));
+    if (useController) {
+      useController.hidden=!!a.text.trim();
+      explainController.hidden=!related.some(x=>x.kind==='controller');
+    }
     const task = g.tasks.find(t => !t.done && t.field === id);
     if (id === 'F20') next.lastChild.textContent = needsFlowTask() ?
       t('flow.continueWithTask', phrase('Uložiť a pokračovať s úlohou')) : nextLabel;
@@ -626,15 +636,23 @@ export function guideView(ctx, id, ret, sub) {
     } else {
       if (id==='F01' && p.screening?.controller.trim()) {
         const controller=p.screening.controller.trim();
+        useController=insert(phrase('Prevziať prevádzkovateľa'),controller,true);
+        explainController=button(say('Ponechať rozdiel a vysvetliť ho','Keep and explain a difference'), () => {
+          extra.open = true;
+          reason.querySelector('textarea').focus();
+        },'textlink');
         fieldMain.append(div('guided-box',para(phrase('Prevádzkovateľ v screeningu · ')+controller),
-          !a.text.includes(controller) ? insert(phrase('Prevziať prevádzkovateľa'),controller,true) : null,
+          para(say('Na prvý riadok odpovede napíšte celý názov prevádzkovateľa. Adresu a kontakty uveďte na ďalších riadkoch.',
+            'Enter the full legal name on the first line of your answer. Add the address and contact details on separate lines.'),'hint'),
+          useController,
           jump(say('Porovnať so screeningom','Compare with screening'),'screening/1','textlink','eye'),
-          button(say('Ponechať rozdiel a vysvetliť ho','Keep and explain a difference'), () => {
-            extra.open = true;
-            reason.querySelector('textarea').focus();
-          },'textlink')));
+          explainController));
       }
       if (id === 'F09') fieldMain.append(screenPanel(ctx));
+      if (draftScreen) fieldMain.append(para(say(
+        'Môžete pokračovať v DPIA. Screening zostane rozpracovaný. Otvorené body nájdete v časti Na overenie.',
+        'You can continue the DPIA. Screening will remain incomplete. Find open items under To verify.'),'guide-tip'));
+      if (purposeCheck) fieldMain.append(purposeCheck.panel);
       if (id === 'F25' || id === 'F26') fieldMain.append(purposeEditor(p,refresh,id));
       const related = relatedText(ctx, id);
       if (related) fieldMain.append(related);
@@ -746,7 +764,13 @@ export function guideView(ctx, id, ret, sub) {
     changed();
     location.hash = after;
   }
-  const next = action(nextLabel, async () => {
+  const next = action(draftScreen && !['document','todo'].includes(ret) ?
+    say('Pokračovať s otvorenými bodmi','Continue with open items') : nextLabel, async () => {
+      if (draftScreen) {
+        a.status='working';
+        advance();
+        return;
+      }
       if (!na && id === 'F19' && g.send === 'unknown') {
         if (g.tasks.length >= LIMITS.records && !g.tasks.some(t => t.field === id && !t.done)) return ctx.notice(
           phrase('Dosiahli ste limit počtu úloh.'));
@@ -761,6 +785,7 @@ export function guideView(ctx, id, ret, sub) {
       }
       const missing = fieldGap(p, id);
       if (missing) {
+        if (purposeCheck?.reveal()) return;
         error.replaceChildren(callout(missing + (na ? '' : phrase(' Ak údaje ešte nemáte, zvoľte „Zatiaľ neviem“.')), true));
         error.scrollIntoView({
           block: 'nearest'
@@ -1103,7 +1128,7 @@ export function documentView(ctx, mode, focus) {
     }), 'primary', 'printer'),
     action(phrase('Stiahnuť Markdown'), guarded(async () => {
       await flush();
-      download(exportMarkdown(p, s, mode), exportName(mode, 'md'), 'text/markdown;charset=utf-8')
+      download(portableMarkdown(exportMarkdown(p, s, mode), reportSchema.materials), exportName(mode, 'md'), 'text/markdown;charset=utf-8')
     }), 'soft', 'download'),
     action(phrase('Záloha JSON'), guarded(backup), 'soft', 'download'));
   const paper = h('article', {

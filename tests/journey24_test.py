@@ -81,7 +81,8 @@ def journey(browser, lang):
     click('Continue to full DPIA', 'Pokračovať do úplnej DPIA')
     expect(loc('.transfer-choice input')).to_have_count(4)
     expect(loc('.transfer-choice input:checked')).to_have_count(0)
-    for code in ('F01', 'F14'):
+    expect(loc('input[name=transfer][value=F10]')).to_have_count(0)
+    for code in ('F01', 'F14', 'F18'):
         loc(f'input[name=transfer][value={code}]').check()
     click('Continue to DPIA', 'Pokračovať do DPIA')
     expect(loc('[data-answer=text]')).to_have_value(op)
@@ -150,6 +151,11 @@ def journey(browser, lang):
     key('remediation').fill(tr('Disable lookup by 8 January.', 'Vypnúť vyhľadávanie do 8. januára.'))
     key('retest').fill(tr('Repeat both test cases.', 'Zopakovať obidve skúšky.'))
     failed = tr('Test failed', 'Skúška zlyhala')
+    advice = tr('Do not use live orders before a successful retest.', 'Do úspešnej skúšky nepoužívajte reálne objednávky.')
+    response = tr('We will only use synthetic examples.', 'Použijeme iba fiktívne príklady.')
+    for code, text in [('F51', advice), ('F52', response)]:
+        question(code)
+        loc('[data-answer=text]').fill(text)
     nav('topics')
     expect(loc('main')).to_contain_text(failed)
     layout('overview')
@@ -168,13 +174,30 @@ def journey(browser, lang):
     expect(paper).to_contain_text('QA-17')
     doc = download('Download Markdown', 'Stiahnuť Markdown')
     assert reason in doc and 'QA-17' in doc and 'QA-preview' not in doc
+    assert doc.count(op) == 1 and '](podklady' not in doc
+    assert f'https://agent-dpia.github.io/?lang={lang}#library/' in doc
+    expect(loc('main')).to_contain_text(tr('JSON backups are unencrypted','Záloha JSON je nešifrovaná'))
     assert 'The assessment found no remaining high risk to people.' not in doc
+    # Open an exported citation as a reader outside the project on a fresh page.
+    cited = next(url for url in re.findall(r'\]\((https://agent-dpia\.github\.io/[^)]+)\)', doc)
+                 if '/wp248/' in url)
+    reader = ctx.new_page()
+    reader.goto(cited.replace('https://agent-dpia.github.io/', base))
+    expect(reader.locator('article .cited-section')).to_be_in_viewport()
+    expect(reader.locator('article .cited-section')).to_contain_text('WP248')
+    expect(reader.locator('article')).to_have_attribute('lang', lang)
+    reader.close()
+    page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+    expect(paper.locator('a[href^="https://agent-dpia.github.io/"]').first).to_have_attribute('href', re.compile('#library/'))
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    expect(paper.locator('a[href^="#library/"]').first).to_be_visible()
     output('brief')
     expect(paper).to_contain_text(failed)
     expect(paper).to_contain_text('QA-17')
     layout('brief')
     brief = download('Download Markdown', 'Stiahnuť Markdown')
     assert 'QA-17' in brief and 'IT lead' in brief and 'PRIVATE-CONTENT' not in brief
+    assert advice in brief and response in brief
     assert country in brief and 'DraftBox' in brief and '2027' in brief
     pdf = page.pdf(format='A4', prefer_css_page_size=True)
     total = len(re.findall(rb'/Type\s*/Page\b', pdf))

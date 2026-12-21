@@ -44,6 +44,23 @@
 .system-editor .action-link-picker .hint:empty { display: none }
 .system-editor .action-link-picker .pick { margin-top: 0; font-size: .9rem; padding: .7rem }
 .system-editor .action-link-picker .pick span { min-inline-size: 0 }
+.system-editor .action-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  padding: .6rem .75rem;
+  color: var(--deep);
+  background: var(--soft);
+  border-radius: .5rem;
+  font-size: .86rem;
+}
+.system-editor .action-match {
+  display: block;
+  margin-top: .2rem;
+  color: var(--deep);
+  font-weight: 650;
+  font-size: .82rem;
+}
 .system-editor h4 { margin: .15rem 0 .45rem; color: var(--ink); font-size: 1rem }
 .system-editor .action-test {
   min-inline-size: 0;

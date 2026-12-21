@@ -3,7 +3,7 @@ import {freshSystem,actionLimit} from './project.js';
 import {kindLabels,actionLabels,authorityLabels} from './system.js';
 import {
   freshActionDetails, freshActionTest, choicesFor, detailGaps, links, linkedName,
-  testGap, textLimit, testLimit, linkLimit
+  safeguardsByRisk, testGap, textLimit, testLimit, linkLimit
 } from './action-details.js';
 import {h,field,button,confirmAction} from './ui.js';
 import {div,para,fold,choice,jump} from './components.js';
@@ -89,8 +89,15 @@ function linkPicker(p,d,key,commit,onLink=()=>{}) {
   const list=div('picklist'), error=para('','hint');
   error.setAttribute('role','alert');
   const lock=key==='controlIds' ? 'controlId' : key==='evidenceIds' ? 'evidenceId' : '';
+  const related=key==='controlIds' ? safeguardsByRisk(p,d) : null;
+  const suggested=div('picklist action-suggestions');
   for (const item of source) {
-    const checkbox=choice(linkedName(p,key,item.id),d[key].includes(item.id),checked=>{
+    const numbers=related?.get(item.id);
+    const titleText=linkedName(p,key,item.id);
+    const caption=numbers ? [titleText, h('small',{class:'action-match'},
+      (numbers.length===1 ? say('Týka sa rizika ','Linked to risk ') :
+        say('Týka sa rizík ','Linked to risks '))+numbers.join(', '))] : titleText;
+    const checkbox=choice(caption,d[key].includes(item.id),checked=>{
       error.textContent='';
       const testIndex = lock ? d.tests.findIndex(test=>test[lock]===item.id) : -1;
       if (!checked && testIndex!==-1) {
@@ -107,10 +114,18 @@ function linkPicker(p,d,key,commit,onLink=()=>{}) {
       commit();
       onLink();
     },'checkbox',key,item.id);
-    list.append(checkbox);
+    (numbers ? suggested : list).append(checkbox);
   }
   return div('action-link-picker',h('h4',{},t('action.linkAsk.'+key,title)),
-    source.length ? list : para(t('action.linkEmpty',phrase('Zatiaľ chýbajú záznamy. Môžete ich pripojiť aj neskôr.')),'hint'),
+    related?.size ? [
+      h('strong',{},say('Opatrenia k vybraným rizikám','Safeguards linked to the selected risks')),
+      para(say('Zaškrtnite, ktoré z nich platia aj pri tomto úkone. Skúšku zaznamenáte osobitne.',
+        'Select the ones that also apply to this action. Record the test separately.'),'hint'),
+      suggested,
+      list.childElementCount ? h('strong',{},say('Ďalšie opatrenia','Other safeguards')) : null
+    ] : null,
+    source.length ? (list.childElementCount ? list : null) :
+      para(t('action.linkEmpty',phrase('Zatiaľ chýbajú záznamy. Môžete ich pripojiť aj neskôr.')),'hint'),
     error,jump(t('action.linkOpen.'+key,label),path,'textlink','arrow'));
 }
 
@@ -146,6 +161,18 @@ function oversight(d,commit) {
 function trialEditor(p,d,row,commit) {
   const cases=div('action-tests');
   const linksToReview=div('action-review-links');
+  const counts=h('div',{class:'action-counts',role:'status','aria-atomic':'true'});
+  const count=(label,n)=>h('span',{},label+' · ',h('b',{},n));
+  const showCounts=()=>counts.replaceChildren(
+    count(say('Priradené riziká','Linked risks'),d.riskIds.length),
+    count(say('Priradené opatrenia','Linked safeguards'),d.controlIds.length),
+    count(say('Záznamy skúšok','Test records'),d.tests.length));
+  const controls=div('action-controls');
+  function showControls() {
+    // Keep the user's direct selections and test records intact when the
+    // set of suggested safeguards changes.
+    controls.replaceChildren(linkPicker(p,d,'controlIds',commit,draw));
+  }
   const suggestions = row.type==='finance' ?
     [phrase('Suma na hranici limitu'),phrase('Suma nad limitom'),phrase('Zámena účtu'),phrase('Opakovaný zápis')] :
     row.type==='classify' ? [phrase('Nejednoznačný podnet'),phrase('Chybné zatriedenie'),phrase('Oprava pred použitím výsledku')] :
@@ -161,6 +188,7 @@ function trialEditor(p,d,row,commit) {
   },'soft');
   function draw() {
     add.disabled=d.tests.length>=testLimit;
+    showCounts();
     // A verified document can substantiate a failed test. Keep the two facts visible.
     linksToReview.replaceChildren();
     for (const id of d.controlIds) {
@@ -205,14 +233,16 @@ function trialEditor(p,d,row,commit) {
         },'subtle'));
     }));
   }
+  showControls();
   draw();
   const tip=row.type==='finance' ?
     t('action.exampleFinance',phrase('Pri splátkach vyskúšajte osobitne sumu na hranici a nad ňou, zámenu účtu aj opakovaný zápis.')) :
     row.type==='classify' ? t('action.exampleScore',phrase('Skúste nejednoznačný podnet a opravte chybné zatriedenie ešte pred použitím výsledku.')) :
     t('action.exampleOther',phrase('Porovnajte bežný prípad s pokusom prekročiť oprávnenie. Overte aj účinok zásahu človeka.'));
   return div('action-assurance',
+    counts,
     para(t('action.later',phrase('Vyberte záznamy k tomuto úkonu. Väzbu rizika na opatrenie určíte na karte rizika.')),'hint'),
-    linkPicker(p,d,'riskIds',commit),linkPicker(p,d,'controlIds',commit,draw),linkPicker(p,d,'evidenceIds',commit,draw),
+    linkPicker(p,d,'riskIds',commit,()=>{showCounts(); showControls();}),controls,linkPicker(p,d,'evidenceIds',commit,draw),
     h('h4',{},t('action.tests',phrase('Ako ste overili účinok ochrany?'))),
     para(t('action.example',phrase('Príklad pre schválené skúšobné prostredie s fiktívnymi údajmi. '))+tip,'hint'),
     para(t('action.specific',phrase('Každý prípad zaznamenajte zvlášť. Pri podklade uveďte, čo presne preukazuje. Skúška pri úkone nemení hodnotenie opatrenia.')),'hint'),
@@ -291,8 +321,8 @@ export function systemEditor(p,refresh,s) {
   }
   draw();
   // Open the requested action directly when coming from a record or a review alert.
-  const target=location.hash.match(/^#guide\/F19\/tests\/([1-9]\d*)$/);
-  const panel=target && rows.children[Number(target[1])-1]?.querySelector('[data-action-panel="tests"]');
+  const target=location.hash.match(/^#guide\/F19\/(access|oversight|tests)\/([1-9]\d*)$/);
+  const panel=target && rows.children[Number(target[2])-1]?.querySelector('[data-action-panel="'+target[1]+'"]');
   if (panel) {
     panel.open=true;
     requestAnimationFrame(()=>{

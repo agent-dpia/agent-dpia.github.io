@@ -129,28 +129,67 @@ export function testGap(p,trial,tr=t,d) {
   return '';
 }
 
-export function detailGaps(p,row,tr=t) {
-  if (!row.details) return [tr('action.more',phrase('Doplňte oprávnenia, zásah človeka a overenie úkonu.'))];
+// Only direct links belong to an action. Related safeguards are choices, not
+// assertions about what was applied or tested. Numbers match linkedName().
+export function safeguardsByRisk(p,d) {
+  const selected=new Set(d.riskIds);
+  const numbers=new Map();
+  (p.risks || []).forEach((risk,i)=>{
+    if (selected.has(risk.id)) numbers.set(risk.id,i+1);
+  });
+  const controls=new Set((p.controls || []).map(c=>c.id)), result=new Map();
+  for (const {from,to} of p.guide?.links || []) {
+    if (!numbers.has(from) || !controls.has(to)) continue;
+    if (!result.has(to)) result.set(to,[]);
+    result.get(to).push(numbers.get(from));
+  }
+  for (const list of result.values()) list.sort((a,b)=>a-b);
+  return result;
+}
+
+function missingLinks(d,tr) {
+  if (d.rationale.trim()) return '';
+  const en=(tr.locale || t.locale)==='en';
+  const items=[];
+  if (!d.riskIds.length) items.push(en ? 'a risk' : 'riziko');
+  if (!d.controlIds.length) items.push(en ? 'a safeguard' : 'opatrenie');
+  if (!d.tests.length) items.push(en ? 'a test' : 'skúšku');
+  if (!items.length) return '';
+  const list=new Intl.ListFormat(en ? 'en-IE' : 'sk').format(items);
+  return en ? 'Add '+list+' to this action. Explain any item that does not apply.' :
+    'K úkonu doplňte '+list+'. Ak sa niektorá položka úkonu netýka, vysvetlite prečo.';
+}
+
+function actionReview(p,row,tr) {
+  if (!row.details) return {panel:'access',gaps:[tr('action.more',phrase('Doplňte oprávnenia, zásah človeka a overenie úkonu.'))]};
   const d=row.details, gaps=[];
   const missing = keys => keys.some(k=>!d[k].trim() || (options[k] && d[k]==='unknown'));
   if (p.purposes?.length && !d.purposeIds.length)
     gaps.push(tr('action.linkPurpose',phrase('Priraďte účel úkonu.')));
   if (missing(['people','tool','permission','scope']) || d.permission!=='none' && missing(['enforcement']))
     gaps.push(tr('action.missingAccess',phrase('Spresnite dotknutých ľudí, nástroj a obmedzenia prístupu.')));
+  const accessGap=gaps.length>0;
   if (missing(['timing','operator','reversal']) || d.reversal!=='na' && missing(['remedy']))
     gaps.push(tr('action.missingHelp',phrase('Doplňte možnosť zásahu človeka a nápravy.')));
   if (row.authority==='approval' && ['after','none'].includes(d.timing))
     gaps.push(tr('action.approvalMismatch',phrase('Úkon vyžaduje schválenie, ale pred účinkom nemožno zasiahnuť. Preverte rozpor.')));
-  if ((!d.riskIds.length || !d.controlIds.length || !d.tests.length) && !d.rationale.trim())
-    gaps.push(tr('action.missingTest',phrase('Priraďte riziko, opatrenie a skúšku alebo vysvetlite, čo sa úkonu netýka.')));
+  const panel=accessGap ? 'access' : gaps.length ? 'oversight' : 'tests';
+  const required=missingLinks(d,tr);
+  if (required) gaps.push(required);
   const open = d.tests.map((trial,i)=>testGap(p,trial,tr,d) ? i+1 : null).filter(Boolean);
   if (open.length) gaps.push(tr('action.openTests',phrase('Otvorené skúšky · {list}.'),{list:open.join(', ')}));
-  return gaps;
+  return {panel,gaps};
 }
-export function actionIssues(p) {
+export function detailGaps(p,row,tr=t) {
+  return actionReview(p,row,tr).gaps;
+}
+export function actionIssues(p,onIssue) {
   return (p.system?.actions || []).flatMap((row,i)=>{
-    const issues = detailGaps(p,row);
-    return issues.length ? [t('system.step',phrase('Úkon {n}'),{n:i+1})+' · '+issues.join(' ')] : [];
+    const {panel,gaps}=actionReview(p,row,t);
+    if (!gaps.length) return [];
+    const message=t('system.step',phrase('Úkon {n}'),{n:i+1})+' · '+gaps.join(' ');
+    onIssue?.(message,i,'guide/F19/'+panel+'/'+(i+1));
+    return [message];
   });
 }
 

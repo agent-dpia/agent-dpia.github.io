@@ -10,12 +10,27 @@ import {dependencyNotes} from './defaults.js';
 const say = (sk, en) => t.locale === 'en' ? en : sk;
 const label = (r, fallback) => recordTitle(r)?.trim() || catalogName(r.sourceId) || r.code?.trim() || fallback;
 const has = value => Boolean(value?.trim());
-const normalize = text => ' ' + text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+// F01 is free text. Compare its legal name line, without altering the answer.
+// Retain the legal form, including forms written after a comma. Ambiguous
+// differences are left for review rather than accepted on a partial match.
+const namePart = text => text.replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+  .replace(/(^| )s ?r ?o$/u,'$1sro').replace(/(^| )a s$/u,'$1as');
+const form = /^(?:sro|as|ltd|limited|plc|gmbh|ag|sa|sarl|bv|nv|oy|ab|sp z oo|sp z o o|srl|spa)$/u;
+function controllerName(text) {
+  const line = text.normalize('NFKC').trim().toLowerCase().split(/[\r\n]/u,1)[0]
+    .replace(/^(?:prevádzkovateľ|controller)\s*:\s*/u,'');
+  const [first,...rest] = line.split(/[,;|]/u);
+  let name = namePart(first);
+  if (rest.length && form.test(namePart(rest[0]))) name += ' ' + namePart(rest.shift());
+  if (!rest.length) return name;
+  const details = rest.join(' ');
+  if (form.test(name.split(' ').at(-1)) || /[\d@]|\b(?:dpo|kontakt|contact|address|adresa|sídlo)\b/u.test(details)) return name;
+  return namePart(line);
+}
 function differs(p) {
   const name = p.screening?.controller, answer = p.fields.F01.text;
   if (!has(name) || !has(answer)) return false;
-  const a = normalize(name), b = normalize(answer);
-  return !a.includes(b) && !b.includes(a);
+  return controllerName(name) !== controllerName(answer);
 }
 const expired = (e, today) => {
   // Free-form validity conditions are for the reviewer. Only unambiguous ISO

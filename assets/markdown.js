@@ -57,12 +57,21 @@ export function renderMarkdown(markdown, sourcePath = '', locale = language.ui) 
   const parser = new Marked({
     gfm: true,
     breaks: false,
+    // Recognise paired source markers before Marked splits them into tags.
+    // These occur both on their own and at the start of table cells.
+    extensions: sourceNames.has(sourcePath) ? [{
+      name:'sourceAnchor', level:'inline',
+      tokenizer(src) {
+        const match = /^<a id="([a-z0-9._-]+)"><\/a>/i.exec(src);
+        if (match) return {type:'sourceAnchor', raw:match[0], anchor:match[1]};
+      },
+      renderer({anchor}) {
+        return '<span class="source-anchor" id="source-' + anchor + '"></span>';
+      }
+    }] : [],
     renderer: {
-      html({
-        text
-      }) {
-        const anchor = text.trim().match(/^<a id="([a-z0-9._-]+)"><\/a>$/i);
-        return anchor ? `<span id="source-${anchor[1]}"></span>` : escapeHTML(text);
+      html({text}) {
+        return escapeHTML(text);
       },
       image({
         text

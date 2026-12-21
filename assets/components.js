@@ -1,4 +1,4 @@
-import { formatDate } from './i18n.js';
+import { formatDate, t } from './i18n.js';
 import {
   h,
   button,
@@ -75,6 +75,11 @@ export const head = (title, desc) => div('page-title', h('h1', {}, title), desc 
 export const fold = (title, ...body) => h('details', {
   class: 'fold'
 }, h('summary', {}, title, icon('down')), div('fold-body', body));
+export function sharingNotice() {
+  return t.locale === 'en'
+    ? 'Selecting redaction records your intent only. The app does not automatically remove names, contacts or descriptions of security weaknesses. Review the entire file before sharing. JSON backups are unencrypted and intended for recovery.'
+    : 'Voľba redakcie iba zaznamená zámer. Súbor môže obsahovať mená, kontakty a opisy bezpečnostných slabín. Aplikácia ich automaticky neodstráni. Pred zdieľaním skontrolujte celý súbor. Záloha JSON je nešifrovaná a slúži na obnovu.';
+}
 export function callout(text, warning = false) {
   return div('callout' + (warning ? ' amber' : ''), icon(warning ? 'alert' : 'info'), div('', text));
 }

@@ -107,10 +107,22 @@ export function generateReport(p, s, mode, issues, esc) {
     parts = [];
   const substantive = mode === 'dpia';
   const f = id => s.fields.find(item => item.id === id);
-  const text = id => {
+  // Project repeated descriptions as citations. The screening, edits, historical
+  // snapshots and status checks always use the original records.
+  const operation = p.screening?.operation.trim();
+  const cite = mode === 'audit'
+    ? label('Pozri odpoveď F09 v tejto prílohe.', 'See answer F09 in this annex.')
+    : mode === 'summary'
+      ? label('Pozri časť o potrebe posúdenia.', 'See the screening section in this summary.')
+      : label('Pozri časť 0.5, opis posudzovanej operácie.', 'See the processing description in section 0.5.');
+  const referenced = operation ? {...p, screening:{...p.screening, operation:cite}} : p;
+  const purposeView = operation && p.fields.F14.text.trim() === operation ?
+    {...p, fields:{...p.fields, F14:{...p.fields.F14, text:cite}}} : p;
+  const text = (id, summary = false) => {
     const a = p.fields[id],
       item = f(id),
-      answer = fieldText(p, item, tr),
+      view = id === 'F14' ? purposeView : id === 'F09' && summary && mode === 'all' ? referenced : p,
+      answer = fieldText(view, item, tr),
       picks = selection(item, a, tr);
     if (!picks.length || a.status === 'na') return answer;
     const caption = id === 'F16' ? tr('report.activities', phrase('Činnosti')) :
@@ -150,7 +162,7 @@ export function generateReport(p, s, mode, issues, esc) {
     return finish();
   }
   const head = (id, label) => {
-    const a = text(id);
+    const a = text(id, true);
     const gap = factsGap(p, id);
     const caution = gap && p.fields[id].status !== 'na' ? gap : '';
     if (a || p.fields[id].choices.length) add(line(label + (complete(p, id) ? '' : phrase(' · na doplnenie')),
@@ -385,9 +397,9 @@ export function generateReport(p, s, mode, issues, esc) {
           ', '));
       add(questions[item.id][0]);
       add(line(phrase('Vybrané pomôcky'), a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
-      add(line(phrase('Údaje zo sprievodcu'), esc(extraText(p, item.id, tr))));
+      add(line(phrase('Údaje zo sprievodcu'), esc(extraText(mode === 'all' && item.id === 'F09' ? referenced : p, item.id, tr))));
       if (item.id === 'F19' && g?.send === 'unknown') add(phrase('Oprávnenie na odoslanie · zatiaľ neznáme.'));
-      add(line(phrase('Odpoveď'), esc(a.text)));
+      add(line(phrase('Odpoveď'), esc(item.id === 'F14' ? purposeView.fields.F14.text : a.text)));
       add(line(phrase('Odôvodnenie'), esc(a.reason)));
       add(line(phrase('Podklady'), esc(a.refs)));
       add(links(item.id));
@@ -407,7 +419,7 @@ export function generateReport(p, s, mode, issues, esc) {
         'See the audit annex for detailed references, change records and the full list of checks.'));
     }
     for (const w of s.worksheets) {
-      const a = projectedSheet(p,w.id);
+      const a = projectedSheet(w.id === 'k02' ? referenced : p,w.id);
       section(w.title);
       add(pin(w.source) + ' · ' + answerStates[a.status]);
       if (substantive && w.id === 'k02') {

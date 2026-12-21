@@ -8,8 +8,8 @@ export function documentSelector(p,mode,names) {
   const {open, pending, blockers, stop} = overviewFacts(p);
   const variants = {
     brief: ['person',say('Pre vedenie','For management'),
-      say('Rozhodnutie, čo ho ohrozuje, kto má čo urobiť a kedy sa vec znova otvorí. Dlhé odpovede sú skrátené.',
-        'Decision, outstanding concerns, owners and next review. Long responses are excerpted.')],
+      say('Rozhodnutie, stav rizík a skúšok, rada DPO, reakcia prevádzkovateľa a ďalšie kroky.',
+        'Decision, risk and test status, DPO advice, controller response and next steps.')],
     dpia: ['doc',say('Pre odbornú kontrolu','For review'),
       say('Posúdenie v štruktúre EDPB, vecné prílohy a záznamy vrátane dôvodov zo screeningu, ak bol vyplnený. Podrobná auditná stopa je samostatne.',
         'Assessment in EDPB order with supporting schedules, records and any screening reasons. The detailed audit trail is separate.')],

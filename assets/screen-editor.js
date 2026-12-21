@@ -1,4 +1,5 @@
 import {phrase, bindLabels, t, exportName, language} from './i18n.js';
+import {portableMarkdown} from './portable.js';
 import {languageSettings} from './language-controls.js';
 import {h,button,field,md,download,confirmAction,modal} from './ui.js';
 import {jump,action,div,para,head,icon,choice,fold,callout} from './components.js';
@@ -59,7 +60,7 @@ function output(ctx) {
       ['F01',say('Prevádzkovateľ','Controller'),p.screening.controller],
       ['F03',say('Názov operácie z názvu záznamu','Operation name from the record title'),p.name],
       ['F14',say('Opis operácie do časti o účele','Processing description for the purpose section'),p.screening.operation],
-      ['F10',say('Odvetvie a okolnosti do rozsahu DPIA','Sector and context for the scope of the DPIA'),p.screening.sector]
+      ['F18',say('Odvetvie a okolnosti do kontextu spracúvania','Sector and circumstances for the processing context'),p.screening.sector]
     ].filter(([id,,v])=>v.trim() && !p.fields[id].status && !p.fields[id].text.trim());
     const selected = new Set();
     const offer = items.map(([id,label,value]) => h('label',{class:'transfer-choice'},
@@ -90,11 +91,13 @@ function output(ctx) {
         p.screenOnly?convert:jump(msg('return',phrase('Späť k DPIA')),'guide/F09','link-button primary','back')),
       errors.length ? div('screen-review',callout(msg('incomplete',phrase('Záznam je rozpracovaný. Môžete si ho stiahnuť aj s otvorenými bodmi.')),true),items) :
         callout(msg('ready',phrase('Polia sú vyplnené. Vecnú správnosť a podklady ešte skontrolujte.'))),
+      callout(t.locale === 'en' ?
+        'Review names, contacts and sensitive details before sharing. The unencrypted JSON backup includes the entire record, including any full DPIA.' :
+        'Pred zdieľaním skontrolujte mená, kontakty a citlivé údaje. Nešifrovaná záloha JSON obsahuje celý záznam vrátane prípadnej úplnej DPIA.', true),
       div('actions',jump(phrase('Upraviť odpovede'),path(errors[0]?.step||1),'link-button','edit'),
         action(phrase('Tlačiť alebo uložiť PDF'),guarded(async()=>{await flush();window.print()}),'soft','printer'),
-        action(phrase('Stiahnuť Markdown'),guarded(async()=>{await flush();download(doc(),exportName('screening','md'),'text/markdown;charset=utf-8')}),'soft','download'),
-        action(phrase('Záloha JSON'),guarded(backup),'soft','download')),
-      para(phrase('Pred zdieľaním skontrolujte celý obsah. Záloha JSON obsahuje všetky údaje tohto záznamu vrátane prípadnej úplnej DPIA. Súbory nie sú šifrované.'),'hint')),
+        action(phrase('Stiahnuť Markdown'),guarded(async()=>{await flush();download(portableMarkdown(doc(),s.materials),exportName('screening','md'),'text/markdown;charset=utf-8')}),'soft','download'),
+        action(phrase('Záloha JSON'),guarded(backup),'soft','download'))),
     h('article',{id:'print-document',class:'print-preview',lang:language.report},md(doc())));
   return view;
 }

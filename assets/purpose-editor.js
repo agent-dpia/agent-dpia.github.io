@@ -1,9 +1,10 @@
 import {phrase, bindLabels, t} from './i18n.js';
 import {h,field,button,confirmAction} from './ui.js';
 import {action,div,fold,jump,para,callout} from './components.js';
-import {basisChoices,freshPurpose,interestKeys,purposeGaps,purposeLimit} from './purposes.js';
+import {basisChoices,freshPurpose,interestKeys,purposeGapGroups,purposeGaps,purposeLimit} from './purposes.js';
 
 const msg=(key,text,args)=>t('purposes.ui.'+key,text,args);
+const say=(sk,en)=>t.locale==='en'?en:sk;
 let basisTips;
 bindLabels(() => {
   basisTips={
@@ -38,6 +39,70 @@ function sources() {
       part(msg('basisSource',phrase('Právny základ podľa účelu')),'f25'),
       part(msg('interestSource',phrase('Oprávnený záujem')),'f26'),
       part(msg('tableSource',phrase('Podmienky zákonnosti a ďalšie použitie')),'k03','09-firemny-postup-a-prilohy')));
+}
+
+// Collect the same gaps as the guide, including fields inside collapsed cards.
+// The list is local to this screen and is rebuilt when a purpose is edited.
+export function purposeReview(p,form,lawPanel) {
+  const title=h('span',{});
+  const list=div('purpose-groups');
+  const panel=fold(title,
+    para(say('Vyberte položku a prejdite priamo na jej pole. Ak čakáte na podklady, zvoľte „Zatiaľ neviem“.',
+      'Select an item to go to its field. If you are waiting for information, choose “I don’t know yet”.'),'hint'),list);
+  panel.classList.add('purpose-review');
+  let highlighted=new Set();
+  const focus=control=>{
+    for (let parent=control.closest('details');parent;parent=parent.parentElement.closest('details')) parent.open=true;
+    control.focus({preventScroll:true});
+    control.scrollIntoView({block:'center'});
+  };
+  function update() {
+    const groups=purposeGapGroups(p,'F25');
+    const law=p.fields.F25.choices.includes('F25-03') ?
+      [...lawPanel.querySelectorAll('textarea')].filter(input=>!input.value.trim()) : [];
+    const count=groups.reduce((n,g)=>n+g.fields.length,law.length);
+    panel.hidden=!count;
+    title.textContent=say('Čo ešte doplniť alebo overiť','Items to complete or check')+' · '+count;
+    if (!count) panel.open=false;
+    const marked=new Set();
+    const group=(item,items,name='')=>{
+      const links=div('purpose-links');
+      for (const {control,label} of items) {
+        marked.add(control);
+        links.append(h('button',{type:'button','aria-label':label+' · '+item,
+          'aria-controls':control.id,onclick:()=>focus(control)},label));
+      }
+      return div('purpose-group',h('strong',{},name ? item+' · '+name : item),links);
+    };
+    const sections=[];
+    if (panel.open) {
+      const cards=new Map([...form.querySelectorAll('.purpose-card')].map(card=>[card.dataset.purposeId,card]));
+      for (const {id,item,fields} of groups) {
+        const card=cards.get(id);
+        const name=card.querySelector('[data-purpose-field="name"]').value.trim();
+        sections.push(group(item,fields.map(({key,label})=>({
+          control:card.querySelector('[data-purpose-field="'+key+'"]'),label
+        })),name));
+      }
+      if (law.length) sections.push(group(say('Právna povinnosť v ďalších poznámkach','Legal obligation in additional notes'),
+        law.map(control=>({control,label:control.labels[0].querySelector('span').textContent}))));
+    }
+    list.replaceChildren(...sections);
+    for (const control of highlighted) if (!marked.has(control)) control.removeAttribute('aria-invalid');
+    for (const control of marked) if (!highlighted.has(control)) control.setAttribute('aria-invalid','true');
+    highlighted=marked;
+  }
+  panel.addEventListener('toggle',update);
+  function reveal() {
+    if (panel.hidden) return false;
+    panel.open=true;
+    update();
+    const summary=panel.querySelector('summary');
+    summary.focus({preventScroll:true});
+    summary.scrollIntoView({block:'start'});
+    return true;
+  }
+  return {panel,update,reveal};
 }
 
 export function purposeEditor(p,refresh,fieldId) {
@@ -75,8 +140,8 @@ export function purposeEditor(p,refresh,fieldId) {
   function insert(row) {
     if ((p.purposes?.length || 0)>=purposeLimit) return;
     (p.purposes ??= []).push(row);
-    refresh();
     render(row);
+    refresh();
     focusRow(row);
   }
   function card(row,index,expanded) {
@@ -90,11 +155,13 @@ export function purposeEditor(p,refresh,fieldId) {
     panel.open=expanded;
     const sync=()=>{
       title.textContent=number+(row.name.trim()?' · '+row.name.trim():'');
-      const pending=purposeGaps({purposes:[row]},intro?'F14':review?'F26':undefined).length>0;
+      const pending=purposeGaps({purposes:[row]},fieldId).length>0;
+      const interestPending=fieldId==='F25' && purposeGaps({purposes:[row]},'F26').length>0;
       const stage=pending ? msg('pending',phrase('Na doplnenie')) :
+        interestPending ? say('Oprávnený záujem ešte treba overiť','Legitimate interests still need review') :
         intro ? msg('descriptionEntered',phrase('Opis vyplnený')) : msg('entered',phrase('Polia vyplnené'));
       status.textContent=[row.basis && basisChoices()[row.basis],stage].filter(Boolean).join(' · ');
-      status.className=pending?'purpose-pending':'purpose-entered';
+      status.className=pending||interestPending?'purpose-pending':'purpose-entered';
     };
     const update=()=>{
       message.replaceChildren();
@@ -151,14 +218,16 @@ export function purposeEditor(p,refresh,fieldId) {
       },{options:basisChoices(),attrs:{'data-purpose-field':'basis'}});
       function drawBasis() {
         legal.replaceChildren();
-        if (!row.basis && ![row.reason,row.conditions,row.source,row.result].some(Boolean)) return;
+        const deferred=!row.basis && ![row.reason,row.conditions,row.source,row.result].some(Boolean);
         if (row.basis) legal.append(para(msg('tip.'+row.basis,basisTips[row.basis]),'purpose-tip'));
-        legal.append(edit('reason',phrase('Prečo sa zvolený základ hodí na tento účel?'),
-          phrase('Opíšte okolnosti a splnenie podmienok alebo čo ešte potrebujete overiť.')));
-        if (row.basis==='f') legal.append(interestEditor(edit));
-        legal.append(edit('conditions',phrase('Ktoré ďalšie podmienky sa uplatnia?'),
+        const fields=[edit('reason',phrase('Prečo sa zvolený základ hodí na tento účel?'),
+          phrase('Opíšte okolnosti a splnenie podmienok alebo čo ešte potrebujete overiť.'))];
+        if (row.basis==='f') fields.push(interestEditor(edit));
+        fields.push(edit('conditions',phrase('Ktoré ďalšie podmienky sa uplatnia?'),
           phrase('Preverte súhlas, citlivé údaje, údaje o odsúdeniach a ďalšie použitie. Ak sa vás netýkajú, vysvetlite prečo.')),
           ...resultFields());
+        if (deferred) legal.append(fold(say('Odôvodnenie, podmienky a podklady','Reasoning, conditions and evidence'),...fields));
+        else legal.append(...fields);
       }
       drawBasis();
       body.append(details,
@@ -177,8 +246,8 @@ export function purposeEditor(p,refresh,fieldId) {
         msg('removeNow',phrase('Odstrániť')))) return;
       p.purposes=p.purposes.filter(item=>item!==row);
       if (!p.purposes.length) delete p.purposes;
-      refresh();
       render();
+      refresh();
       add.focus();
     },'subtle'));
     sync();
@@ -191,7 +260,7 @@ export function purposeEditor(p,refresh,fieldId) {
     rows.replaceChildren();
     add.disabled=copy.disabled=visible.length>=purposeLimit;
     if (add.disabled) message.append(para(msg('limit',phrase('Zoznam dosiahol maximálny počet účelov.')),'hint'));
-    const active=expand || visible.find(row=>purposeGaps({purposes:[row]},intro?'F14':review?'F26':undefined).length) || visible[0];
+    const active=expand || visible.find(row=>purposeGaps({purposes:[row]},fieldId).length) || visible[0];
     for (const [i,row] of (p.purposes || []).entries()) {
       if (review && row.basis!=='f') continue;
       rows.append(card(row,i,row===active));

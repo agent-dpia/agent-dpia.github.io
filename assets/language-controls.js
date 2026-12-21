@@ -9,7 +9,7 @@ export function readLanguages() {
   try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
   if (supported(request)) {
     setLanguages(request, supported(saved?.report) ? saved.report : '');
-    saveLanguages();
+    if (!location.hash.startsWith('#library/')) saveLanguages();
     const url = new URL(location.href);
     url.searchParams.delete('lang');
     history.replaceState(null, '', url);

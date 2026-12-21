@@ -1,3 +1,5 @@
+import {sharingNotice} from './components.js';
+import {archiveLink, sourceRevision, installPrintLinks} from './portable.js';
 import {watchRiskReview} from './consistency.js';
 import {firstPassSummary} from './overview.js';
 import {phrase, materialRoot, setLanguages, t, language, exportName} from './i18n.js';
@@ -483,7 +485,8 @@ function projectsView() {
   if (list.length) tools.append(tile(action(phrase('Zálohovať všetky DPIA'), guarded(backupAll), 'toolcard', 'download'),
     phrase('Zahrnúť aj samostatné screeningy')));
   view.append(tools, div('privacy', icon('lock'), div('', h('strong', {}, phrase('Údaje zostávajú v tomto prehliadači.')),
-    phrase(' Aplikácia ich neposiela na server. Úložisko nie je šifrované. '), jump(phrase('Ako si vytvoriť zálohu'), 'settings'))));
+    language.ui === 'en' ? ' The app does not send them to a server. Browser storage and JSON backups are unencrypted. Keep your backups private. ' :
+      ' Aplikácia ich neposiela na server. Úložisko ani zálohy JSON nie sú šifrované. Zálohy uložte na chránené miesto. ', jump(phrase('Ako si vytvoriť zálohu'), 'settings'))));
   if (list.length) view.append(jump(t('home.demo', phrase('Pozrieť ukážku')), 'example', 'textlink', 'eye'));
   return view;
 }
@@ -659,6 +662,7 @@ function fieldCard(f) {
   }, f.id), h('h2', {}, f.title)), h('div', {
     class: 'question'
   }, md(f.question, f.source.split('#')[0])), choices);
+  if (f.id === 'F12') card.append(note(sharingNotice(), 'amber'));
   if (['F09', 'F24', 'F25', 'F26', 'F27', 'F33', 'F34', 'F35', 'F36', 'F55', 'F56', 'F57'].includes(f.id)) card.append(note(
     phrase('Zvolená možnosť sama nepotvrdzuje právny základ, výnimku alebo povolenie. Pre každý účel a relevantnú operáciu doložte všetky podmienky, skutkové dôvody a zdroje.'),
     'amber'));
@@ -910,7 +914,7 @@ async function cacheMaterial(m) {
   } else notice(phrase('Stiahnutie sa dokončilo, uloženie v offline cache zatiaľ nie je potvrdené.'));
 }
 
-function libraryView(path = '', anchor = '', version = renderVersion, locale = language.ui) {
+function libraryView(path = '', anchor = '', version = renderVersion, locale = language.ui, revision = '') {
   const view = h('div', {
       class: 'editor'
     }, sectionHeading(phrase('Podklady a zdroje'), phrase('Metodické podklady, zdrojové referencie a mapa položiek EDPB. Zdrojový stav: 2.12.2026.')),
@@ -920,6 +924,15 @@ function libraryView(path = '', anchor = '', version = renderVersion, locale = l
   if (language.ui === 'en') view.append(para(
     'This English edition translates the original methodology. Check the rules, sector requirements and supervisory authority lists for every relevant country.', 'hint'));
   if (path) {
+    const archived = archiveLink(path, anchor, locale, revision);
+    if (archived && revision !== sourceRevision) {
+      view.append(note(language.ui === 'en'
+        ? 'This citation refers to a different edition. Open the archived source to check the original text.'
+        : 'Odkaz smeruje na iné vydanie. Pôvodný text si overte v archíve.', 'amber'),
+        h('a', {class:'link-button', href:archived, target:'_blank', rel:'noopener noreferrer'},
+          language.ui === 'en' ? 'Open archived source' : 'Otvoriť zdroj v archíve'));
+      return view;
+    }
     const m = schemaFor(schema, locale).materials.find(m => m.path === path);
     if (!m || !m.path.endsWith('.md')) {
       view.append(h('p', {}, phrase('Tento dokument nie je v zozname nemenných podkladov.')), link(phrase('Všetky podklady'), 'library', 'link-button'));
@@ -942,9 +955,14 @@ function libraryView(path = '', anchor = '', version = renderVersion, locale = l
     }).then(text => {
       if (version !== renderVersion) return;
       reader.replaceChildren(md(text, m.path, locale));
-      if (anchor) setTimeout(() => document.getElementById('source-' + anchor)?.scrollIntoView({
-        block: 'start'
-      }), 30);
+      if (anchor) requestAnimationFrame(() => {
+        if (version !== renderVersion) return;
+        const marker = document.getElementById('source-' + anchor);
+        if (!marker) return;
+        const target = marker.closest('tr') || marker.closest('p')?.nextElementSibling || marker;
+        target.classList.add('cited-section');
+        target.scrollIntoView({block:'start'});
+      });
     }).catch(error => {
       reader.replaceChildren(h('p', {}, error.message));
     });
@@ -1092,7 +1110,7 @@ function render() {
     history.replaceState(null, '', '#projects');
   savedState();
   navigation();
-  const [name, id, sub, extra] = route().split('/');
+  const [name, id, sub, extra, revision] = route().split('/');
   const ctx = context();
   let view;
   if (name === 'projects') view = projectsView();
@@ -1104,7 +1122,7 @@ function render() {
       path = decodeURIComponent(id || '');
       anchor = decodeURIComponent(sub || '')
     } catch {}
-    view = libraryView(path, anchor, version, ['sk','en'].includes(extra) ? extra : language.ui);
+    view = libraryView(path, anchor, version, ['sk','en'].includes(extra) ? extra : language.ui, revision);
   } else if (name === 'settings') view = settingsView();
   else if (!active) view = projectsView();
   else if (active.screenOnly || name==='screening') view = screenView(ctx, name==='screening' ? id : active.screenStep);
@@ -1164,6 +1182,7 @@ function showStatus(status) {
 onOfflineStatus(showStatus);
 async function start() {
   try {
+    installPrintLinks();
     readLanguages();
     localiseShell();
     const editions = await Promise.all(['./data/schema.json','./data/schema.en.json'].map(async url => {

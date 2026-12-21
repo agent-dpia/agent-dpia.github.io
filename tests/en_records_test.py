@@ -15,7 +15,7 @@ SK_WORD = re.compile(r'\b(?:Riziká|Zatiaľ|Doplniť|Neisté|Podklady|Zdroje|Pre
 
 
 def english(text):
-    text = re.sub(r'\]\(podklady-en/[^)]+\)', ']', text.replace(REASON, ''))
+    text = re.sub(r'\]\(https://agent-dpia\.github\.io/\?lang=en#library/[^)]+\)', ']', text.replace(REASON, ''))
     unexpected = [m.group() for m in SK_WORD.finditer(text)]
     assert not unexpected, unexpected[:20]
     assert 'undefined' not in text
@@ -124,7 +124,8 @@ with sync_playwright() as pw:
     body = download('Download Markdown')
     english(body)
     assert all(v in body for v in (RISK, SAFEGUARD, EVIDENCE, REASON, 'F14', 'R13', 'C08', 'T08', 'Audit annex'))
-    assert '](podklady-en/' in body and '](podklady/' not in body
+    assert '](https://agent-dpia.github.io/?lang=en#library/' in body and '?lang=sk#library/' not in body
+    assert '](podklady' not in body
     baseline = json.loads(download('JSON backup'))['projects'][0]
     assert baseline['risks'][0]['sourceId'] == 'R13' and baseline['controls'][0]['sourceId'] == 'C08'
     assert len(baseline['guide']['links']) == 2
@@ -135,7 +136,8 @@ with sync_playwright() as pw:
     expect(paper).to_have_attribute('lang', 'sk')
     slovak = download('Download Markdown')
     assert all(t in slovak for t in (REASON, RISK, SAFEGUARD, '0 Prehľad spracúvania', 'Auditná príloha'))
-    assert '](podklady/' in slovak and '](podklady-en/' not in slovak
+    assert '](https://agent-dpia.github.io/?lang=sk#library/' in slovak and '?lang=en#library/' not in slovak
+    assert '](podklady' not in slovak
     language.select_option('en')
     expect(paper).to_have_attribute('lang', 'en')
     ui.select_option('sk')

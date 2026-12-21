@@ -76,15 +76,21 @@ function missingKeys(row, fieldId) {
   return relevant.filter(key=>missing(row,key));
 }
 const number = (index,translate) => translate('purposes.number',phrase('Účel {n}'),{n:index+1});
-export function purposeGaps(p, fieldId, translate=t) {
-  const gaps=[];
+// The editor and written checks use the same fields, grouped by stable purpose ID.
+export function purposeGapGroups(p, fieldId, translate=t) {
+  const groups=[];
   for (const [i,row] of (p.purposes || []).entries()) {
     const open=missingKeys(row,fieldId);
-    if (open.length) gaps.push(translate('purposes.missing',phrase('{item} · doplňte alebo overte nasledujúce položky. {fields}'), {
-      item:number(i,translate), fields:open.map(k=>label(k,translate)).join(' · ')
-    }));
+    if (open.length) groups.push({id:row.id,item:number(i,translate),
+      fields:open.map(key=>({key,label:label(key,translate)}))});
   }
-  return gaps;
+  return groups;
+}
+export function purposeGaps(p, fieldId, translate=t) {
+  return purposeGapGroups(p,fieldId,translate).map(({item,fields})=>
+    translate('purposes.missing',phrase('{item} · doplňte alebo overte nasledujúce položky. {fields}'),{
+      item,fields:fields.map(x=>x.label).join(' · ')
+    }));
 }
 
 // A pending or custom description never creates an extra legal basis.

@@ -189,6 +189,11 @@ export function fieldText(p, f, translate = t) {
 export function purposeApplies(p,id) {
   return !!p.purposes?.length && (id==='F14' || id==='F25' || (id==='F26' && p.purposes.some(row=>row.basis==='f')));
 }
+// A recorded decision to carry out a required DPIA permits drafting the next
+// section. Completion and the screening issues still use the full set of rules.
+export function canContinueScreening(p) {
+  return p.screening?.outcome === 'required' && p.fields.F09.status !== 'na' && !!screeningGap(p);
+}
 export function fieldGap(p, id) {
   const a = p.fields[id],
     g = p.guide;
@@ -200,9 +205,9 @@ export function fieldGap(p, id) {
     return gap;
   }
   if (purposeApplies(p,id)) {
-    const missing = purposeGaps(p,id)[0];
-    if (missing) return missing;
-    if (id === 'F25') return factsGap(p,id);
+    const missing = purposeGaps(p,id);
+    if (id === 'F25') return [...missing, factsGap(p,id)].filter(Boolean).join('\n');
+    if (missing.length) return missing[0];
     if (id === 'F26' || !g || !Object.values(g.purpose).some(v=>v.trim())) return '';
   }
   if (id === 'F14') {
@@ -280,13 +285,14 @@ export function checks(p) {
   if (p.purposes?.length) {
     for(const id of ['F14','F25','F26']) {
       if (!purposeApplies(p,id)) continue;
-      const gap=purposeGaps(p,id)[0];
-      if(gap) flag('purposes.'+id+'.conflict',gap,'guide/'+id);
+      const gaps=purposeGaps(p,id);
+      if(gaps.length) flag('purposes.'+id+'.conflict',gaps.length===1 ? gaps[0] :
+        (t.locale==='en'?'Purposes with missing information':'Účely s chýbajúcimi údajmi')+' · '+gaps.length,'guide/'+id);
     }
     if(p.worksheets.k03.status==='na') flag('worksheets.k03.conflict',phrase('Pri zaznamenaných účeloch zostala vylúčená karta zákonnosti. Preverte jej stav.'), 'worksheets/k03');
     if(p.fields.F36.status==='na' && p.purposes.some(row=>row.basis==='a')) flag('fields.F36.conflict',phrase('Pri niektorom účele ste uviedli súhlas. Preverte jeho podmienky.'), 'guide/F36');
   }
-  if(p.system?.actions.length) actionIssues(p).forEach((message,i)=>flag('actions.'+i+'.conflict',message,'guide/F19'));
+  if(p.system?.actions.length) actionIssues(p,(message,i,route)=>flag('actions.'+i+'.conflict',message,route));
   if (g?.facts && (g.facts.law || g.facts.link) && !picked('F25', 3)) flag('fields.F25.conflict',
     phrase('Pri právnom základe zostal predpis bez voľby právnej povinnosti. Skontrolujte dôvod a uložený text.'), 'guide/F25');
   if (significantAutomation(p.system)) {

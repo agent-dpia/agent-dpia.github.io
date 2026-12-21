@@ -4,7 +4,8 @@ import {t, tr, formatDate, calendarDate} from './i18n.js';
 import {decisionEnums, gateEnums, riskEnums, evidenceEnums} from './definitions.js';
 import {controlState} from './assessment.js';
 import {testGap} from './action-details.js';
-import {questions, complete} from './guide.js';
+import {questions, complete, selection} from './guide.js';
+import {outcomeLabels} from './screening.js';
 import {changeMessage} from './defaults.js';
 
 const label = (sk, en) => t.locale === 'en' ? en : sk;
@@ -22,16 +23,22 @@ const decisionLabel = d => d.state ? decisionEnums.state[d.state] :
 // User-entered text, deadlines and dates in the underlying records stay intact.
 export const reportDate = value => formatDate(value,'report',{dateStyle:'long'});
 
-// A compact reading aid. Keep decisions and test status explicit. Long free text
-// is marked as an excerpt and is preserved in the assessment and action plan.
+// A brief selects records, never fragments of a decision. A restriction or
+// objection at the end of a long entry can reverse its meaning.
 export function decisionBrief({p, s, issues, warnings, tasks, name, add, esc}) {
   const d = p.decision;
-  const excerpt = (value, limit) => {
-    const text = value?.trim().replace(/\s+/gu, ' ') || '';
-    return text.length <= limit ? text : text.slice(0,limit).replace(/[\uD800-\uDBFF]$/,'').trimEnd() + '…';
+  const clean = value => value?.trim().replace(/\s+/gu, ' ') || '';
+  const missing = label('Bez záznamu', 'Not recorded');
+  const draft = label('Na preverenie', 'To verify');
+  const answer = id => {
+    const field = p.fields[id];
+    const picks = selection(s.fields.find(f=>f.id===id), field, tr);
+    const text = join(field.status === 'na' && label('Nevzťahuje sa', 'Not applicable'), clean(field.text), clean(field.reason),
+      field.status !== 'na' && picks.length && join(label('Vybrané možnosti','Selected options'),picks.join(' · ')));
+    return text && join((!complete(p,id) || (field.status === 'na' && clean(field.text))) && draft, text);
   };
   const block = (title, ...rows) => {
-    const content = rows.filter(Boolean).map(esc);
+    const content = rows.filter(Boolean).map(row => esc(clean(row)));
     if (content.length) add('**' + title + '**  \n' + content.join('  \n'));
   };
   const blockers = warnings.filter(x => x.severity === 'blocker');
@@ -43,54 +50,101 @@ export function decisionBrief({p, s, issues, warnings, tasks, name, add, esc}) {
   const priority = failed.find(x=>x.critical) || blockers[0] || failed[0] || warnings.find(x=>x !== conflict);
   const action = priority?.source === 'action' && p.system?.actions.find(row=>row.details?.id===priority.actionId);
   const trial = action && action.details.tests[Number(priority.path.split('.')[3])];
-  const control = p.controls.find(c => c.id === priority?.controlId);
-  const risk = high[0] || p.risks.find(r => priority?.riskIds?.includes(r.id)) || projected[0] || p.risks[0];
+  const control = p.controls.find(c => c.id === priority?.controlId || priority?.path.startsWith('controls.'+c.id+'.'));
+  const risk = high[0] || p.risks.find(r => priority?.riskIds?.includes(r.id) || priority?.path.startsWith('risks.'+r.id+'.')) ||
+    projected[0] || p.risks[0];
   const pending = tasks.slice().sort(dueOrder);
   const blocked = open.filter(g => p.gates[g.id].result === 'blocked');
   const focus = blocked[0] || open[0];
 
-  add('# ' + esc(excerpt(p.name,95)));
+  // Count each risk once even if both estimates are missing. A single
+  // safeguard can also have several failed or unverified action tests.
+  const countRecords = suffix => new Set(warnings.filter(x=>x.path.endsWith(suffix)).map(x=>x.path.split('.')[1])).size;
+  const unrated = countRecords('.unrated');
+  const unlinked = countRecords('.unlinked');
+  const critical = p.controls.filter(c=>c.critical === 'yes');
+  const unsupported = new Set(blockers.filter(x=>x.critical && x.controlId).map(x=>x.controlId)).size;
+  const recorded = p.risks.filter(r=>r.residualLevel && r.residualLevel !== 'unknown');
+  const postTest = recorded.filter(r=>r.residualBasis === 'validated');
+  const review = r => warnings.some(x=>x.riskIds?.includes(r.id) || x.path.startsWith('risks.'+r.id+'.'));
+  // Use the longer Slovak preposition for štyri, šesť, sedem, sto and their compounds.
+  const ratio = (count, total) => count + label(/^(?:[467]\d?|1[467]|1\d\d)$/.test(total) ? ' zo ' : ' z ', ' of ') + total;
+  const screen = p.screening ? p.screening.outcome && outcomeLabels[p.screening.outcome] :
+    [...new Set([clean(p.worksheets.k02.prompts.v7), clean(p.fields.F09.text)])].filter(Boolean).join(' · ');
+  const article = p.gates.G04;
+
+  add('# ' + esc(clean(p.name)));
   add('**' + label('Podklad pre vedenie', 'Decision brief') + '** · ' + reportDate(p.updatedAt) +
     ' · ' + (issues.length ? label('Otvorené body', 'Open items') : label('Na odbornú kontrolu','For expert review')));
   block(label('Rozhodnutie prevádzkovateľa', 'Controller’s decision'),
-    join(decisionLabel(d), excerpt(d.actor,64), excerpt(d.date,24)),
-    conflict && excerpt(conflict.message,140),
-    excerpt(d.scope,150) || (p.fields.F10.text && join(label('Rozsah posúdenia','Assessment scope'),excerpt(p.fields.F10.text,120))));
+    join(decisionLabel(d), d.actor, d.date),
+    conflict?.message,
+    clean(d.scope) || (clean(p.fields.F10.text) && join(label('Rozsah posúdenia','Assessment scope'),p.fields.F10.text)),
+    clean(d.conditions) && join(label('Podmienky','Conditions'),d.conditions),
+    clean(p.fields.F55.text) !== clean(d.conditions) && clean(p.fields.F55.text) &&
+      join(label('Podmienky v DPIA','Conditions in the DPIA'),answer('F55')));
+  block(label('Stav posúdenia','Assessment status'),
+    join(label('Potreba DPIA','Screening'),screen || missing,
+      !complete(p,'F09') && label('Screening má otvorené body','Screening has open items')),
+    p.risks.length ? join(label('Riziká s chýbajúcim hodnotením','Risks without a complete rating'),ratio(unrated,p.risks.length)) :
+      label('Scenáre rizík zatiaľ chýbajú.', 'No risk scenarios recorded yet.'),
+    recorded.length && join(
+      label('Iba predpoklad po zmene','Projections only')+' · '+recorded.filter(r=>r.residualBasis === 'projected').length,
+      label('Odhady po skúške','Post-test estimates')+' · '+postTest.length,
+      postTest.length && join(label('Z nich na preverenie','Of these, to review'),String(postTest.filter(review).length)),
+      recorded.some(r=>!r.residualBasis) && label('Pri časti odhadov chýba podklad.','Some estimates lack a stated basis.')),
+    p.controls.length ? join(label('Opatrenia bez priradeného rizika','Safeguards without a linked risk'),ratio(unlinked,p.controls.length)) :
+      label('Opatrenia zatiaľ chýbajú.','No safeguards recorded yet.'),
+    critical.length && join(label('Kritické opatrenia bez preukázanej účinnosti','Critical safeguards with unconfirmed effectiveness'),
+      ratio(unsupported,critical.length)));
   block(label('Čo treba vyriešiť', 'What needs attention'),
     join(blocked.length && label('Prekážky v podmienkach rozhodnutia','Blocked decision conditions') + ' · ' + blocked.length,
       blockers.length && label('Kritické zistenia','Critical findings') + ' · ' + blockers.length,
       failed.length && label('Záznamy o zlyhaní', 'Failed test records') + ' · ' + failed.length),
-    priority && excerpt(priority.message,185),
-    priority?.kind === 'failed' && excerpt(trial ? trial.actual : control?.results,120),
-    focus && join(focus.title, gateLabel(p.gates[focus.id]), excerpt(p.gates[focus.id].reason,95)));
-  const projection = risk?.residualBasis === 'projected' && risk.residualLevel;
+    priority?.message,
+    priority?.kind === 'failed' && (trial ? trial.actual : control?.results),
+    focus && focus.id !== 'G04' && join(focus.title, gateLabel(p.gates[focus.id]),p.gates[focus.id].reason));
   block(label('Riziko pre ľudí', 'Risk to people'),
-    risk ? join(excerpt(name(risk),80), excerpt(risk.harm,96)) :
-      label('Scenáre zatiaľ chýbajú.', 'No scenarios recorded yet.'),
-    excerpt(p.fields.F48.text,150),
-    projection && join(label('Iba predpoklad po zmene','Projection after changes only'),
-      riskEnums.residualLevel[risk.residualLevel]),
-    risk?.residualLevel && risk.residualBasis === 'validated' && join(
-      label('Odhad zaznamenaný po skúške','Estimate recorded after testing'),riskEnums.residualLevel[risk.residualLevel],
-      warnings.some(x=>x.riskIds?.includes(risk.id) || x.path.startsWith('risks.'+risk.id+'.')) &&
-        label('Treba preveriť','Reassessment needed')),
-    (high.length || blockers.length || projected.length) ?
-      label('Preverte aktuálne riziko a postup podľa čl. 36. Samotný predpoklad nedokladá účinnosť.',
-        'Review the current risk and Article 36. A projection alone cannot establish effectiveness.') :
-      excerpt(p.fields.F56.text,120));
+    risk && join(name(risk),risk.harm),
+    risk?.residualLevel && join(
+      risk.residualBasis === 'projected' ? label('Iba predpoklad po zmene','Projection after changes only') :
+      risk.residualBasis === 'validated' ? label('Odhad zaznamenaný po skúške','Estimate recorded after testing') :
+      label('Odhad bez uvedeného podkladu','Estimate without a stated basis'),
+      riskEnums.residualLevel[risk.residualLevel], review(risk) && draft),
+    answer('F48'));
+  const advice = answer('F51'), reply = answer('F52');
+  block(label('Rada DPO a reakcia prevádzkovateľa','DPO advice and controller response'),
+    p.screening?.dpo && join(label('Pri screeningu','At screening'),p.screening.dpo),
+    (advice || reply) && join(label('Rada DPO v DPIA','DPO advice in the DPIA'),advice || missing),
+    (advice || reply) && join(label('Reakcia prevádzkovateľa','Controller response'),reply || missing),
+    clean(d.dpo) && join(label('V rozhodnutí','In the decision'),d.dpo),
+    !advice && !reply && !clean(d.dpo) &&
+      label('Radu k DPIA alebo dôvod jej absencie a reakciu prevádzkovateľa treba doplniť.',
+        'Record the advice on the DPIA or explain its absence. Add the controller’s response.'));
+  block(label('Predchádzajúca konzultácia podľa čl. 36','Prior consultation under Article 36'),
+    answer('F56') || label('Záver k čl. 36 chýba.','No Article 36 conclusion recorded.'),
+    join(label('Výsledok kontroly pred rozhodnutím','Pre-decision check'),gateLabel(article),article.reason),
+    high.length && join(label('Zaznamenané pretrvávajúce vysoké riziká','Recorded remaining high risks'),String(high.length)),
+    (high.length || blockers.length || projected.length || postTest.some(review) || unrated) &&
+      label('Preverte aktuálne riziko a postup podľa čl. 36.','Review current risk and Article 36.') +
+      (projected.length ? label(' Samotný predpoklad nedokladá účinnosť.',' A projection alone cannot establish effectiveness.') : ''));
   block(label('Ďalší postup', 'Next steps'),
-    control && join(excerpt(control.owner,55) || unassigned(),
-      control.deadline?.trim() && join(label('Zavedenie','Implementation'), excerpt(control.deadline,42)),
-      excerpt(control.remediation,100), excerpt(control.retest,75),
-      !control.remediation?.trim() && !control.retest?.trim() &&
-        label('Doplňte ďalší krok a termín.', 'Specify the next step and deadline.')),
-    excerpt(d.conditions || p.fields.F55.text || (focus && p.gates[focus.id].condition),145),
-    ...pending.slice(0,2).map(task => join(excerpt(task.owner,45) || unassigned(), calendarDate(task.due,tr) || missingDate(),
-      excerpt(task.question,110))),
+    control && join(clean(control.owner) || unassigned(),
+      clean(control.deadline) && join(label('Zavedenie','Implementation'),control.deadline),
+      control.remediation, control.retest,
+      !clean(control.remediation) && !clean(control.retest) &&
+        label('Doplňte ďalšiu skúšku a jej termín.', 'Specify the next test and its due date.')),
+    focus && join(focus.title,clean(p.gates[focus.id].owner) || unassigned(),p.gates[focus.id].condition),
+    !focus && !control && !pending.length && issues.length &&
+      join(label('Preverte otvorené body v akčnom pláne.','Review open items in the action plan.'),
+        answer('F49') || (risk && review(risk) && join(name(risk),clean(risk.owner) || unassigned(),clean(risk.deadline) || missingDate())) ||
+        join(unassigned(),missingDate())),
+    ...pending.slice(0,2).map(task => join(clean(task.owner) || unassigned(), calendarDate(task.due,tr) || missingDate(),
+      task.question)),
     join(label('Otvorené úlohy', 'Open tasks') + ' · ' + pending.length,
       label('Otvorené otázky v sprievodcovi', 'Open guide questions') + ' · ' + s.fields.filter(f=>!complete(p,f.id)).length));
   block(label('Ďalšia kontrola', 'Next review'),
-    excerpt(d.review || p.fields.F11.text,112) || label('Zatiaľ neurčená.', 'Not yet specified.'));
+    clean(d.review) || answer('F11') || label('Zatiaľ neurčená.', 'Not yet specified.'));
   add(label('Výber zo záznamov. Úplné dôvody a podmienky overte v DPIA s prílohami a v akčnom pláne.',
     'Selected entries only. See the DPIA with supporting schedules and the action plan for all reasons and conditions.'));
 }

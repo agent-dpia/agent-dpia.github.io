@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     expect(find('html')).to_have_attribute('lang', 'sk')
     expect(paper).to_contain_text(title)
     md = save('Stiahnuť Markdown').decode()
-    for snippet in [title, 'podklady-en/dpia-agenticka-ai/01-dpia-sablona.md#f09',
+    for snippet in [title, 'https://agent-dpia.github.io/?lang=en#library/dpia-agenticka-ai%2F01-dpia-sablona.md/f09/en/',
                     'WP248', 'Ireland', 'Test list for Portugal']:
         assert snippet in md, snippet
     find('#report-language').select_option('')
