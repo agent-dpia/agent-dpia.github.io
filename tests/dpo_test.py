@@ -111,7 +111,7 @@ with sync_playwright() as pw:
     saved()
     layout()
     link('Dokument')
-    link('Úplné posúdenie')
+    link('Iba hlavná časť')
     expect(paper).to_contain_text('zálohy na 60 dní')
     expect(paper).to_contain_text('Overenie stavu')
     with page.expect_download() as job:

@@ -68,6 +68,9 @@ import {
 } from './guide.js';
 
 import { catalogName, severity, probability } from './catalog-names.js';
+import {actionLinks} from './system-editor.js';
+
+const say = (sk, en) => t.locale === 'en' ? en : sk;
 
 const label = x => catalogName(x.id) || x.title;
 let types;
@@ -249,7 +252,21 @@ function inputGroup(ctx, obj, defs, enums, keys, type, cb) {
     if (k === 'validation') title = type === 'risks' ? phrase('Čo ste na začiatku overili a s akým výsledkom?') : phrase('Výsledok skúšky');
     if (k === 'critical' && type === 'risks') title = phrase('Ktorá ochrana je nevyhnutná a prečo?');
     if (k === 'method' && type === 'controls') title = phrase('Ako skúšku vykonáte?');
-    if (type === 'decision' || type === 'gates') title = defs[k].replace('EVID', phrase('Podklad')).replace('DPO', phrase('zodpovednej osoby'));
+    if (type === 'gates') title = {
+      applicability: say('Týka sa táto podmienka danej fázy?', 'Does this condition apply to this phase?'),
+      result: say('Čo ste zistili?', 'What did you find?'),
+      reason: say('O čo sa váš záver opiera?', 'What supports this finding?'),
+      condition: say('Čo ešte treba vyriešiť a v akom je to stave?', 'What still needs to happen and how far have you got?'),
+      evidence: say('Ktoré podklady to dokazujú a dokedy platia?', 'Which evidence supports this and how long is it valid?')
+    }[k] || defs[k];
+    if (type === 'decision') title = {
+      dpo: say('Čo odporučila zodpovedná osoba a ako prevádzkovateľ reagoval?', 'What did the DPO advise and how did the controller respond?'),
+      conditions: say('Ktoré podmienky platia pred spustením a kto zodpovedá za ich splnenie?', 'What must happen before launch and who is responsible?'),
+      scope: say('Na ktorú fázu a nastavenia sa rozhodnutie vzťahuje? Kedy môže fáza začať?', 'Which phase and settings does the decision cover? When may the phase start?')
+    }[k] || defs[k];
+    if (type === 'controls' && k === 'deadline') title = say('Termín zavedenia opatrenia', 'Implementation deadline');
+    if (type === 'controls' && k === 'results') title = say('Čo sa pri skúške skutočne stalo?', 'What happened during the test?');
+    if (type === 'controls' && k === 'date') title = say('Dátum skúšky', 'Test date');
     const choices = options[k] || enums[k];
     const items = choices && Object.fromEntries(Object.entries(choices).map(([v, display]) =>
       [v, t('records.' + type + '.' + k + '.' + (v || 'empty'), display.replaceAll('N/A', phrase('Netýka sa nás')))]));
@@ -560,9 +577,99 @@ function ratingPanel(ctx, r, notify) {
     jump(t('records.openScale', phrase('Ako funguje voliteľná stupnica?')), 'worksheets/syn-m1'),
     shared, stages,
     h('h3', {}, t('records.legalReview', phrase('Samostatné posúdenie vysokého rizika'))),
-    para(t('records.legalHint', phrase('Stupeň rizika sám o sebe nerozhoduje o potrebe konzultácie s úradom.')), 'hint'),
+    para(say('Posúďte dnešný stav podľa toho, čo bolo skutočne overené. Pri nedostatku podkladov vyberte neistý výsledok. Predpoklad po plánovaných zmenách nestačí na určenie ďalšieho postupu podľa článku 36.',
+      'Assess the current position using what you have actually verified. Choose “Uncertain” if evidence is missing. A projection alone cannot settle the next step under Article 36.'),'hint'),
     inputs(reviewFields));
   return { view, refresh: () => refresh.forEach(fn => fn()) };
+}
+
+// A count of completed fields says nothing about whether a safeguard works.
+// The three statuses link directly to the inputs that support each claim.
+function safeguardOverview(c, fields, focus) {
+  const entries = [
+    [say('Plán skúšky','Test plan'), 'method'],
+    [say('Zavedenie','Implementation'), 'state'],
+    [say('Overenie účinnosti','Effectiveness test'), 'validation']
+  ];
+  const items = entries.map(([name, key]) => {
+    const item = button('', () => focus(key), 'test-step');
+    item.append(h('span',{},name),h('strong'));
+    return item;
+  });
+  const critical = para('', 'test-essential');
+  const view = div('safeguard-stages', critical, div('test-steps',items));
+  const refresh = alerts => {
+    const ready = fields.every(k=>c[k].trim()) && c.critical !== 'uncertain';
+    const failed = c.validation === 'fail';
+    const disputed = alerts.some(item => item.source==='control') ||
+      alerts.some(item => item.kind==='failed' || item.kind==='conflict');
+    const state = [
+      [ready ? say('Základný plán vyplnený','Basic plan recorded') : say('Treba doplniť','Details needed'),ready],
+      [controlEnums.state[c.state], c.state==='implemented'],
+      [c.validation==='pass' && disputed ? say('Úspech treba preveriť','Recheck the pass') :
+        c.validation ? controlEnums.validation[c.validation] : say('Bez výsledku','No result yet'),
+        c.validation==='pass' && !disputed]
+    ];
+    items.forEach((item, i) => {
+      item.lastElementChild.textContent = state[i][0];
+      item.dataset.tone = i===2 && failed ? 'failed' : state[i][1] ? 'recorded' : 'open';
+    });
+    critical.textContent = c.critical==='yes' ? say('Nevyhnutné pred spustením tejto fázy','Essential before this phase starts') :
+      c.critical==='no' ? say('Označené ako nepovinné pre túto fázu','Marked as non-essential for this phase') :
+        say('Preverte, či je opatrenie pre túto fázu nevyhnutné.','Check whether this phase depends on the safeguard.');
+  };
+  return {view,refresh};
+}
+
+function issueLinks(ctx, issue, {currentControl, currentRisk} = {}) {
+  const {p,s} = ctx;
+  const links = [];
+  const control = p.controls.find(c=>c.id === issue.controlId);
+  if (control && currentControl!==control)
+    links.push(jump(say('Skontrolovať skúšku · ', 'Review test · ') + recordName(control,s),
+      'controls/'+p.controls.indexOf(control)+'/validation','textlink','edit'));
+  if (issue.source==='action') {
+    const index = p.system?.actions.findIndex(row=>row.details?.id===issue.actionId);
+    if (index>=0) links.push(jump(say('Preveriť úkon ','Review action ')+(index+1),'guide/F19/tests/'+(index+1),'textlink','arrow'));
+  }
+  for (const id of issue.riskIds || []) {
+    const risk = p.risks.find(r=>r.id===id);
+    if (risk && risk!==currentRisk) links.push(jump(
+      say('Prehodnotiť riziko · ','Reassess risk · ')+recordName(risk,s),'risks/'+p.risks.indexOf(risk)+'/residualBasis','textlink','arrow'));
+  }
+  if (issue.route==='todo') links.push(jump(say('Preveriť skorší záver','Review earlier finding'),'todo','textlink','arrow'));
+  else if (!links.length && !currentControl && !currentRisk && issue.route)
+    links.push(jump(say('Otvoriť záznam','Open record'),issue.route,'textlink','arrow'));
+  const followUp = control && issue.kind==='failed' && !currentControl ?
+    [control.remediation || control.owner, control.retest].filter(Boolean).join(' · ') : '';
+  return h('div',{class:'review-issue', 'data-tone':issue.severity},
+    h('strong',{},issue.message),followUp ? para(followUp) : null, links);
+}
+
+// Keep test results and outstanding actions visible outside the technical appendix.
+function verification(ctx,c,notify) {
+  const inputs = keys => inputGroup(ctx,c,controlFields,controlEnums,keys,'controls',notify);
+  const outcome = inputs('state deadline validation date results limits evidence');
+  const failure = div('test-followup');
+  const correction = inputs('remediation retest review');
+  const view = div('sheet verification',h('h2',{},say('Zavedenie a výsledok skúšky','Implementation and test results')),
+    para(say('Opatrenie môže byť zavedené a v skúške zlyhať. Ak skúška ešte neprebehla, uveďte to vo výsledku.',
+      'An implemented safeguard can still fail. If you have not run the test, select “Not performed”.'),'hint'),
+    outcome, h('h3',{},say('Náprava a ďalšie overenie','Correction and retesting')),failure,correction);
+  const refresh = alerts => {
+    const failed = c.validation==='fail' || alerts.some(i=>i.kind==='failed');
+    view.classList.toggle('has-failure',failed);
+    failure.hidden = !failed;
+    if (failed) {
+      failure.replaceChildren(
+        h('strong',{},say('Skúška zlyhala. Preverte aj odhady, ktoré sa opierali o úspešný výsledok.',
+          'A test failed. Revisit estimates that depended on it passing.')),
+        para(say('Za opatrenie zodpovedá · ','Safeguard owner · ')+(c.owner.trim() || say('treba určiť','unassigned'))),
+        para(say('Určte, kto a dokedy chybu odstráni a kedy skúšku zopakujete.',
+          'Name the person who will fix the problem, set a deadline and plan the retest.')));
+    }
+  };
+  return {view,refresh};
 }
 
 function editView(ctx, type, index, focus) {
@@ -580,17 +687,22 @@ function editView(ctx, type, index, focus) {
     source.markdown, source.source.split('#')[0]));
   const steps = div('record-steps');
   const short = type === 'risks' ? 'title cause harm owner additionalControls' :
-    type === 'controls' ? 'title description state owner method criterion' : '';
+    type === 'controls' ? 'title description critical owner method criterion' : '';
   const shortKeys = short.split(' ');
-  const ratings = type === 'risks' ? ratingPanel(ctx, r, () => {
+  const notify = () => {
     changed();
     update();
-  }) : null;
+  };
+  const test = type === 'controls' ? verification(ctx,r,notify) : null;
+  const testKeys = test ? [...test.view.querySelectorAll('[data-key]')].map(i=>i.dataset.key) : [];
+  const plan = test ? safeguardOverview(r,short.split(' '),focusKey) : null;
+  shortKeys.push(...testKeys);
+  const ratings = type === 'risks' ? ratingPanel(ctx, r, notify) : null;
   if (ratings) shortKeys.push(...[sharedFields, reviewFields, ...Object.values(ratingFields)].join(' ').split(' '));
   const detailed = def.groups.map(([title, keys]) => [title, keys.split(' ').filter(k => !shortKeys.includes(k)).join(' ')]).filter(row =>
     row[1]);
   const groups = short ? [
-    [type === 'risks' ? phrase('Komu a ako môže vzniknúť ujma?') : phrase('Čo zmeníme a ako to preveríme?'), short], ...detailed
+    [type === 'risks' ? phrase('Komu a ako môže vzniknúť ujma?') : say('Základný plán opatrenia a skúšky','Safeguard and test plan'), short], ...detailed
   ] : def.groups;
   const details = fold(phrase('Odborné podrobnosti'), para(
     phrase('Pred rozhodnutím prejdite aj tieto časti. Zostávajú v kontrole úplnosti aj v dokumente.'), 'hint'));
@@ -606,10 +718,25 @@ function editView(ctx, type, index, focus) {
     })
   };
 
+  function focusKey(key) {
+    const i = groups.findIndex(row => row[1].split(' ').includes(key));
+    if (i>=0 && (!panels[i].open || i>0)) go(i);
+    const input = [...view.querySelectorAll('[data-key]')].find(el=>el.dataset.key===key);
+    if (!input) return false;
+    input.focus({preventScroll:true});
+    input.scrollIntoView({block:'center'});
+    return true;
+  }
+
   function update() {
-    const flags = checks(p).filter(x => x.path.includes(r.id));
-    const otherFlags = flags.filter(x => !ratings || !/\.(inherent|residual)\.conflict$/.test(x.path));
-    check.replaceChildren(...otherFlags.map(x => callout(x.message, true)));
+    const flags = checks(p);
+    const alerts = flags.filter(x => x.severity && (x.controlId===r.id || x.riskIds?.includes(r.id)));
+    const otherFlags = flags.filter(x => !x.severity && x.path.split('.')[1]===r.id &&
+      (!ratings || !/\.(inherent|residual)\.conflict$/.test(x.path)));
+    const current = {currentControl:test ? r : undefined,currentRisk:ratings ? r : undefined};
+    check.replaceChildren(...alerts.map(x=>issueLinks(ctx,x,current)), ...otherFlags.map(x => callout(x.message, true)));
+    test?.refresh(alerts);
+    plan?.refresh(alerts);
     ratings?.refresh();
     if (short) {
       const hiddenKeys = new Set(detailed.flatMap(([, keys]) => keys.split(' ')));
@@ -620,7 +747,7 @@ function editView(ctx, type, index, focus) {
     panels.forEach((v, j) => {
       const group = groups[j][1].split(' ');
       const cnt = group.filter(k => r[k]).length;
-      v.querySelector('small').textContent = cnt ? cnt + ' / ' + group.length : ''
+      v.querySelector('small').textContent = cnt && !(test && j===0) ? cnt + ' / ' + group.length : ''
     });
   }
   groups.forEach(([title, keys], i) => {
@@ -628,12 +755,6 @@ function editView(ctx, type, index, focus) {
       class: 'step-circle'
     }, i + 1), h('strong', {}, title), h('small')));
     const body = panel.lastChild;
-    if (type === 'controls' && keys.includes('results')) body.append(para(
-      phrase('Odlišujte plánovanú a vykonanú skúšku. Pri neúspechu zachyťte aj nápravu a opakovanie.'), 'hint'));
-    const notify = () => {
-      changed();
-      update();
-    };
     const inputs = inputGroup(ctx, r, def.defs, def.enums, keys, type, notify);
     body.append(inputs);
     for (const input of inputs.querySelectorAll('[data-key]')) {
@@ -650,7 +771,8 @@ function editView(ctx, type, index, focus) {
       ratings.view.querySelector('textarea,select').focus();
       ratings.view.scrollIntoView({ block: 'start' });
     }, 'soft', 'arrow')));
-    else body.append(div('actions', i < groups.length - 1 ? action(short && !i ? phrase('Doplniť odborné údaje') : phrase('Ďalšia časť'), () => go(i + 1),
+    else if (test && !i) body.append(div('actions',action(say('Prejsť k výsledkom skúšky','Go to test results'),()=>focusKey('state'),'soft','arrow')));
+    else body.append(div('actions', i < groups.length - 1 ? action(phrase('Ďalšia časť'), () => go(i + 1),
       'soft', 'arrow') : jump(
       phrase('Späť na zoznam'), type, 'link-button primary')));
     panel.open = i === 0;
@@ -659,10 +781,15 @@ function editView(ctx, type, index, focus) {
   });
   update();
   const picker = type === 'controls' ? div('sheet risk-picker') : null;
-  if (picker) view.append(picker, check);
+  if (plan) view.append(plan.view);
+  view.append(check);
+  if (picker) view.append(picker);
   view.append(steps);
   if (ratings) view.append(ratings.view);
-  view.append(...(picker ? [] : [check]), joins(ctx, type, r, update, picker), ...(short ? [details] : []), div('actions', jump(phrase('Späť na zoznam'), type,
+  if (test) view.append(test.view);
+  const attach = actionLinks(p,type,r,notify);
+  if (attach) view.append(attach);
+  view.append(joins(ctx, type, r, update, picker), ...(short ? [details] : []), div('actions', jump(phrase('Späť na zoznam'), type,
     'link-button primary'), jump(phrase('Na overenie'),
     'todo'), button(phrase('Odstrániť záznam'), guarded(async () => {
     const idsKey = {risks:'riskIds', controls:'controlIds', evidence:'evidenceIds'}[type];
@@ -679,20 +806,9 @@ function editView(ctx, type, index, focus) {
     changed();
     location.hash = type;
   }), 'danger subtle')));
-  if (focus) {
-    const i = groups.findIndex(row => row[1].split(' ').includes(focus));
-    if (i < 0 && picker) requestAnimationFrame(() => {
-      if (view.isConnected) picker.querySelector('input,a')?.focus();
-    });
-    if (i < 0 && ratings && shortKeys.includes(focus)) requestAnimationFrame(() => {
-      if (view.isConnected) ratings.view.querySelector('[data-key="' + focus + '"]')?.focus();
-    });
-    if (i >= 0) requestAnimationFrame(() => {
-      if (!view.isConnected) return;
-      go(i);
-      panels[i].querySelector('[data-key="' + focus + '"]')?.focus();
-    });
-  }
+  if (focus) requestAnimationFrame(() => {
+    if (view.isConnected && !focusKey(focus)) picker?.querySelector('input,a')?.focus();
+  });
   return view;
 }
 
@@ -711,6 +827,14 @@ function gateLinks(p, issues, gate) {
   const add = (route, label, key = route) => {
     if (!links.has(key)) links.set(key, {route, label});
   };
+  // Show failures before routine missing fields from the same record.
+  for (const x of issues.filter(x=>x.severity)) {
+    if (gate==='G03' && (x.source==='control' || x.source==='action')) {
+      const [group,id]=x.path.split('.');
+      add(x.route,x.message,group+'/'+id);
+    }
+    if (gate==='G04' && x.riskIds?.length) add(x.route,x.message);
+  }
   for (const task of p.guide.tasks) {
     if (task.done || !(relevant.has(task.field) || (!task.field && gate === 'G05'))) continue;
     add('todo/task/' + task.id, [task.owner, task.question || nameOf(task.field), task.due].filter(Boolean).join(' · '));
@@ -730,8 +854,22 @@ function gateLinks(p, issues, gate) {
   }
   if (!links.size) return null;
   const items = [...links.values()].map(({label, route}) => jump(label, route, 'index-link', 'edit'));
-  return div('gate-gaps', para(t('records.openLinks', phrase('Súvisiace otvorené body · {count}'), { count: items.length }), 'hint'),
+  return div('gate-gaps', para(say('Súvisiace otázky a záznamy','Related questions and records'), 'hint'),
     ...items.slice(0, 3), items.length > 3 ? fold(t('records.moreLinks', phrase('Ďalšie otvorené body')), ...items.slice(3)) : null);
+}
+
+function decisionChecks(ctx, flags) {
+  const box=div('decision-checks');
+  const relevant=flags.filter(x=>x.severity).sort((a,b)=>
+    Number(b.severity==='blocker')-Number(a.severity==='blocker') ||
+    Number(b.kind==='failed')-Number(a.kind==='failed'));
+  if (!relevant.length) return box;
+  const heading=relevant.some(x=>x.severity==='blocker') ?
+    say('Chýba potvrdenie kritickej ochrany','Critical safeguards need attention') :
+    say('Čo ešte treba preveriť','Findings to review');
+  box.append(h('h2',{},heading), ...relevant.slice(0,3).map(x=>issueLinks(ctx,x)));
+  if (relevant.length>3) box.append(fold(say('Ďalšie zistenia','More findings'), ...relevant.slice(3).map(x=>issueLinks(ctx,x))));
+  return box;
 }
 
 function decision(ctx, id) {
@@ -742,8 +880,15 @@ function decision(ctx, id) {
   } = ctx;
   const warnings = div('stack');
   const issues = checkProject(p, s);
+  const states = [];
+  const record=para('','decision-state');
   const update = () => {
     const flags = checks(p);
+    states.forEach(([element,data])=>{
+      element.textContent = data.result ? gateEnums.result[data.result] : say('Bez záveru','No finding yet');
+      element.dataset.tone = data.result==='blocked' ? 'failed' : data.result==='clear' ? 'recorded' : 'open';
+    });
+    record.textContent = say('Zaznamenané rozhodnutie · ','Recorded decision · ') + decisionEnums.state[p.decision.state];
     warnings.replaceChildren(...flags.filter(i => i.path.endsWith('.conflict') || i.path.endsWith('.high')).map(i => callout(i.message,
       true)));
     if (p.decision.state === 'phase' && checkProject(p, s).length) warnings.append(callout(
@@ -752,7 +897,7 @@ function decision(ctx, id) {
   const view = div('narrow', head(phrase('Pred rozhodnutím'),
       phrase('Pre každú fázu skontrolujte podmienky. O nasadení rozhoduje oprávnená osoba prevádzkovateľa. Zodpovedná osoba pre ochranu údajov poskytuje radu.')
     ),
-    sourceDetails(phrase('Ako posúdiť jednotlivé podmienky'), s.sections09.find(x => x.id === 'rozhodnutie').markdown,
+    decisionChecks(ctx,issues), sourceDetails(phrase('Ako posúdiť jednotlivé podmienky'), s.sections09.find(x => x.id === 'rozhodnutie').markdown,
       'dpia-agenticka-ai/09-firemny-postup-a-prilohy.md'), jump(phrase('Preveriť otvorené body'), 'todo', 'textlink', 'list'));
   const onChange = () => {
     changed();
@@ -760,23 +905,30 @@ function decision(ctx, id) {
   };
   for (const [i, gate] of s.gates.entries()) {
     const data = p.gates[gate.id];
+    const state=h('small',{class:'gate-state'});
+    states.push([state,data]);
     const panel = fold(div('topic-label', h('span', {
         class: 'step-circle'
-      }, i + 1), gate.title),
+      }, i + 1), h('strong',{},gate.title),state),
       gateLinks(p, issues, gate.id),
       inputGroup(ctx, data, gateFields, gateEnums, 'applicability result reason condition', 'gates', onChange),
       fold(phrase('Rozsah, zodpovednosti a podklady'), relatedRecords(ctx, gate.id, onChange), inputGroup(ctx, data, gateFields, gateEnums,
         'scope phase configuration evidence owner verifier date', 'gates', onChange)));
+    panel.dataset.gate=gate.id;
     panel.open = gate.id === id;
     view.append(panel);
   }
   const panel = fold(phrase('Rozhodnutie prevádzkovateľa'), para(
       phrase('Zapíšte iba rozhodnutie, ktoré bolo skutočne prijaté. Ak pretrváva vysoké riziko, posúďte predchádzajúcu konzultáciu pred spracúvaním.'),
       'hint'),
+    issues.some(x=>x.severity==='blocker') ?
+      callout(say('Pred zaznamenaním rozhodnutia skontrolujte vyššie uvedené kritické opatrenia.',
+        'Review the critical safeguards highlighted above before recording the decision.'),true) : null,
     jump(phrase('Posúdenie článku 36'), 'guide/F56'), relatedRecords(ctx, 'decision', onChange), inputGroup(ctx, p.decision, decisionFields,
       decisionEnums, Object.keys(decisionFields).join(' '), 'decision', onChange));
   panel.open = id === 'decision';
-  view.append(panel, warnings, div('actions', jump(phrase('Späť k odôvodneniu'), 'guide/F57'), jump(phrase('Prejsť na dokument'), 'document',
+  panel.dataset.gate='decision';
+  view.append(panel,record,warnings, div('actions', jump(phrase('Späť k odôvodneniu'), 'guide/F57'), jump(phrase('Prejsť na dokument'), 'document',
     'link-button primary', 'doc')));
   update();
   if (id) requestAnimationFrame(() => view.querySelector('details[open]')?.scrollIntoView());
@@ -808,9 +960,14 @@ export function recordsView(ctx, type, id, sub) {
         info = value + ' ' + riskState(r, flags);
       } else if (type === 'controls') {
         const paired = p.guide.links.some(x => x.to === r.id && p.risks.some(risk => risk.id === x.from));
-        info = controlState(r) + (paired ? '' : t('records.controlMissing', phrase(' · bez priradeného rizika')));
+        const critical=r.critical==='yes' ? say('Kritické opatrenie · ','Critical safeguard · ') : '';
+        const alert=flags.find(x=>x.controlId===r.id && x.severity);
+        info = critical + controlState(r) + (alert ? say(' · treba preveriť',' · review needed') : '') +
+          (paired ? '' : t('records.controlMissing', phrase(' · bez priradeného rizika')));
       } else info = evidenceEnums.status[r.status];
-      list.append(jump(div('record-link', h('strong', {}, recordName(r, s)), h('small', {}, info), icon('chevron')), type + '/' + i,
+      const failed = type==='controls' && r.validation==='fail' ||
+        type==='risks' && flags.some(x=>x.kind==='failed' && x.riskIds?.includes(r.id));
+      list.append(jump(div('record-link', h('strong', {}, recordName(r, s)), h('small', {'data-tone':failed?'failed':null}, info), icon('chevron')), type + '/' + i,
         'index-link'));
     }
     view.append(list);

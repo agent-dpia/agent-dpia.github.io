@@ -137,7 +137,7 @@ test('Dátumy, čísla a množné čísla možno formátovať pre 24 jazykov bez
     const variants = Object.fromEntries(rules.resolvedOptions().pluralCategories.map(key=>[key,key+' {count}']));
     const locale = createLocalizer({ui:'sk', report:tag, packs:{[tag]:{quantity:variants}}});
     const day = new Date(2026,1,18);
-    assert.equal(locale.formatDate(day,'report'), new Intl.DateTimeFormat(tag).format(day));
+    assert.equal(locale.formatDate(day,'report'), new Intl.DateTimeFormat(tag==='en'?'en-IE':tag).format(day));
     assert.equal(locale.formatNumber(1234.5,'report'), new Intl.NumberFormat(tag).format(1234.5));
     for (const count of [0,1,2,3,5,11,101]) {
       assert.equal(locale.tr('quantity','',{count}), rules.select(count)+' '+count);

@@ -9,3 +9,5 @@ import './purposes.test.mjs';
 import './actions.test.mjs';
 import './screening.test.mjs';
 import './editions.test.mjs';
+import './consistency.test.mjs';
+import './outputs24.test.mjs';

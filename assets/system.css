@@ -55,6 +55,25 @@
 .system-editor .action-test legend { padding: 0 .4rem; margin-inline-start: -.4rem }
 .system-editor .action-sources { display: grid; grid-template-columns: minmax(0,1fr); gap: .6rem }
 .system-editor .textlink { white-space: normal; text-align: start }
+.action-record-links {
+  margin-block-start:.8rem;
+  max-height:18rem;
+  overflow:auto;
+}
+.action-record-link {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.3rem .85rem;
+  align-items:center;
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+  padding:.3rem;
+}
+.action-record-link+.action-record-link {border-top:1px solid var(--line)}
+.action-record-link .hint {flex:1 1 200px;margin:0}
+.action-record-link strong {color:var(--deep)}
+.action-record-link button, .action-record-link .textlink {white-space:normal; text-align:start}
+.action-review-links .index-link {color:var(--bad);overflow-wrap:anywhere}
 @media (max-width: 520px) {
   .guided-box.system-editor { padding-inline: .5rem }
   .system-editor .system-step { padding-inline: .55rem }

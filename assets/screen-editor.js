@@ -54,13 +54,31 @@ function output(ctx) {
   });
   const doc=()=>exportMarkdown(p,s,'screening');
   const convert=action(msg('continue',phrase('Pokračovať do úplnej DPIA')),guarded(async()=>{
-    const ok=await modal(msg('continueTitle',phrase('Pokračovať v tomto zázname?')),
-      div('',para(msg('continueHelp',phrase('Odpovede a samostatný výstup screeningu ostanú dostupné aj v úplnej DPIA. Otvorené body zostanú na preverenie.'))),
+    const say = (sk,en) => t.locale === 'en' ? en : sk;
+    const items = [
+      ['F01',say('Prevádzkovateľ','Controller'),p.screening.controller],
+      ['F03',say('Názov operácie z názvu záznamu','Operation name from the record title'),p.name],
+      ['F14',say('Opis operácie do časti o účele','Processing description for the purpose section'),p.screening.operation],
+      ['F10',say('Odvetvie a okolnosti do rozsahu DPIA','Sector and context for the scope of the DPIA'),p.screening.sector]
+    ].filter(([id,,v])=>v.trim() && !p.fields[id].status && !p.fields[id].text.trim());
+    const selected = new Set();
+    const offer = items.map(([id,label,value]) => h('label',{class:'transfer-choice'},
+      h('input',{type:'checkbox',value:id,name:'transfer',
+        onchange:e=>e.target.checked ? selected.add(id) : selected.delete(id)}),
+      div('',h('strong',{},label),para(value,'prose'))));
+    const ok=await modal(say('Čo už vieme zo screeningu','What we already know'),
+      div('transfer',para(msg('continueHelp',phrase('Odpovede a samostatný výstup screeningu ostanú dostupné aj v úplnej DPIA. Otvorené body zostanú na preverenie.'))),
+        items.length ? para(say('Vybrané údaje sa skopírujú ako návrhy na kontrolu. Môžete pokračovať aj bez výberu.',
+          'Select any details to copy as drafts for review. You can continue without selecting any.')) : null,
+        offer,
         para(msg('continueBackup',phrase('Ak potrebujete aj samostatnú kópiu, najprv si uložte zálohu JSON.')),'hint')),
       done=>[button(phrase('Zrušiť'),()=>done(false)),button(phrase('Pokračovať do DPIA'),()=>done(true),'primary')]);
     if (!ok) return;
     await flush();
     continueToDpia(p);
+    for(const [id,,value] of items) {
+      if(selected.has(id)) Object.assign(p.fields[id], {text:value.trim(), status:'working'});
+    }
     ctx.changed();
     location.hash='guide/F14';
   }),'primary','arrow');
@@ -214,6 +232,9 @@ export function screenView(ctx,id) {
         const applicable=s.legal.law.answer==='yes';
         clear.hidden=applicable || !['prior','extra'].some(key=>hasContent(s.legal[key]));
         cards.prior.hidden=cards.extra.hidden=!applicable && clear.hidden;
+        Object.values(cards).filter(card => !card.hidden).forEach((card, i) => {
+          card.querySelector('.screen-number').textContent = String(i + 1).padStart(2, '0');
+        });
       };
     }
   }

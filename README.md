@@ -16,16 +16,16 @@ Ak ešte posudzujete, či má organizácia vykonať DPIA, na úvodnej stránke v
 4. Pridajte každý príslušný štát alebo dozorný orgán. Zaznamenajte konkrétny zdroj, dátum a výsledok kontroly. Aplikácia sama nevyhľadáva vnútroštátne zoznamy.
 5. Zapíšte záver, odôvodnenie, radu zodpovednej osoby alebo vysvetlenie, zodpovednosť a revíziu. Záver určuje prevádzkovateľ. Počet kritérií ho automaticky neurčí.
 
-**Výsledok** môžete vytlačiť, uložiť ako PDF alebo stiahnuť ako Markdown aj s otvorenými bodmi. Záloha JSON slúži na ďalšiu prácu. **Pokračovať do úplnej DPIA** rozšíri tento istý záznam. Ak chcete uchovať pôvodný stav, najprv ho zálohujte alebo duplikujte. Odpovede ostanú v časti o potrebe DPIA aj v odbornej karte K02. Výsledok screeningu zostáva dostupný aj z dokumentu úplnej DPIA. Sprievodca rozlišuje úplnosť záznamu, právny záver o potrebe DPIA a rozhodnutie o spustení spracúvania.
+**Výsledok** môžete vytlačiť, uložiť ako PDF alebo stiahnuť ako Markdown aj s otvorenými bodmi. Záloha JSON slúži na ďalšiu prácu. **Pokračovať do úplnej DPIA** rozšíri tento istý záznam. Sami si vyberiete, ktoré údaje prenesiete do rozpracovaných odpovedí. Nič nie je vopred zaškrtnuté. V sprievodcovi môžete porovnať označenie prevádzkovateľa so screeningom a vysvetliť rozdiel. Ak chcete uchovať pôvodný stav, najprv ho zálohujte alebo duplikujte. Odpovede ostanú v časti o potrebe DPIA aj v odbornej karte K02. Výsledok screeningu zostáva dostupný aj z dokumentu úplnej DPIA. Sprievodca rozlišuje úplnosť záznamu, právny záver o potrebe DPIA a rozhodnutie o spustení spracúvania.
 
 ## Prvé posúdenie
 
 1. Vyskúšajte **Pozrieť ukážku**. Na príklade reklamácie v e-shope si môžete porovnať, čo sa mení, keď správu odošle človek alebo agent. Príklad sa neukladá.
 2. Vyberte **Začať novú DPIA** a zadajte názov. Každé posúdenie začína bez odpovedí. Uveďte konkrétnu úlohu, komu pomáha a prečo sú na ňu potrebné dané údaje.
 3. V časti **Sprievodca** sa môžete držať poradia siedmich tém alebo použiť **Všetky témy**. Možnosti sa dajú kombinovať a doplniť vlastným textom. Nápoveda **Prečo sa pýtame?** vedie k odbornému zneniu otázky aj zdroju. Odborný prehľad a sprievodca pracujú s tým istým posúdením. Pri opise systému rozlíšte jednotlivé úkony. Človek môže napríklad schvaľovať odpovede zákazníkom, kým systém sám zapisuje splátky.
-4. Ak chýba informácia, vyberte **Zatiaľ neviem**. Otázku, zodpovednú osobu a termín nájdete v časti **Na overenie**. Otázku možno skopírovať pre kolegu. Aplikácia ju sama neodosiela. Po overení zaznamenajte výsledok a upravte aj príslušnú odpoveď. Voľba **Netýka sa nás** vyžaduje dôvod. Preskočená otázka ostáva otvorená.
+4. Ak chýba informácia, vyberte **Zatiaľ neviem**. Otázku, zodpovednú osobu a termín nájdete v časti **Na overenie**. Vyberte adresáta a skontrolujte náhľad jeho otvorených otázok. Návrh môže obsahovať názov služby, krajinu a vlastný text. Pred kopírovaním alebo uložením do TXT odstráňte citlivé údaje. Aplikácia otázky neodosiela. Po overení zaznamenajte výsledok a upravte aj príslušnú odpoveď. Voľba **Netýka sa nás** vyžaduje dôvod. Preskočená otázka ostáva otvorená.
 5. Pri rizikách zvážte, čo sa môže stať človeku aj pri správnom fungovaní systému. Ku konkrétnej ujme priraďte opatrenie, zodpovednosť, spôsob skúšky a podklad. Oddeľte plán, skutočné zavedenie a overený výsledok. Prejdite aj ostatné scenáre a pridajte vlastné.
-6. V časti **Dokument** zvoľte zhrnutie, úplné posúdenie, auditnú prílohu alebo všetky časti. Pri odseku úplného posúdenia sa dá prejsť priamo k odpovedi a po úprave späť. Zvolený rozsah môžete stiahnuť ako Markdown alebo vytlačiť. Pre PDF vyberte uloženie do súboru v okne tlače a podľa potreby vypnite hlavičky a päty prehliadača.
+6. V časti **Dokument** zvoľte **Podklad pre vedenie** pre stručné rozhodnutie, **DPIA s prílohami** pre odbornú kontrolu vrátane dôvodov zo screeningu, **Akčný plán** pre jednotlivé zodpovedné osoby alebo **Auditnú prílohu** pre zdroje, overenia a zmeny. K dispozícii je aj samotná hlavná časť, rozšírené zhrnutie a celý dokument. Podklad pre vedenie skracuje dlhé odpovede. Pred zdieľaním skontrolujte rozsah a externé podklady. Pri odseku úplného posúdenia sa dá prejsť priamo k odpovedi a po úprave späť. Zvolený rozsah môžete stiahnuť ako Markdown alebo vytlačiť. Pre PDF vyberte uloženie do súboru v okne tlače a podľa potreby vypnite hlavičky a päty prehliadača.
 7. Pred odovzdaním preverte otvorené miesta, zdroje, prílohy a záznam rozhodnutia. Na pokračovanie v aplikácii uložte samostatnú **zálohu JSON**.
 
 ## Účely a úkony AI
@@ -36,9 +36,11 @@ Pri každom úkone vyberte účely, ktorým slúži. Zaznamenajte oprávnenia, s
 
 ## Ako postupovať pri prvom použití
 
-- **Prvý prechod** spája osem otázok s výberom rizík. Cez **Všetky témy** sa vráťte k zostávajúcim otázkam. Preskočené položky zostávajú otvorené.
-- **Na overenie** ponúka tri ďalšie kroky a otázky pre kolegov. Pri uzatváraní úlohy môžete skontrolovať a pripojiť odpoveď k pôvodnému textu. Potom ju potvrďte v sprievodcovi. Aj pri neúplnom toku údajov môžete pokračovať s úlohou a doplniť ho neskôr.
+- **Prvý prechod** spája osem otázok s výberom rizík. Cez **Všetky témy** sa vráťte k zostávajúcim otázkam. V časti **Prehľad** nájdete odporúčaný ďalší krok. Otvorené otázky, úlohy pre kolegov, riziká, opatrenia, kritické upozornenia a zaznamenané prekážky majú samostatné počty. Jedna situácia môže patriť do viacerých skupín.
+- **Na overenie** ponúka najbližšie kroky a otázky pre kolegov. Pri uzatváraní úlohy môžete skontrolovať a pripojiť odpoveď k pôvodnému textu. Potom ju potvrďte v sprievodcovi. Aj pri neúplnom toku údajov môžete pokračovať s úlohou a doplniť ho neskôr.
 - Pri riziku a opatrení začnite krátkym opisom. Na karte rizika posúďte závažnosť a pravdepodobnosť pred opatreniami aj po nich. Navrhnutý stupeň môžete potvrdiť alebo zvoliť iný. Chýbajúce hodnotenia a opatrenia bez väzby na riziko nájdete v časti **Na overenie**. Porovnanie rizík nájdete aj v zhrnutí dokumentu. Porovnanie so stupnicou z prílohy 09 slúži ako pomôcka. Odchýlku zdôvodnite a samostatne posúďte vysoké riziko pre ľudí.
+- Prepojte konkrétny úkon s rizikom, opatrením a podkladom. Ak je opatrenie pre túto fázu nevyhnutné, označte ho. Zaznamenajte aj neúspešnú skúšku, nápravu, zodpovednú osobu, termín a ďalší test. Overený protokol môže dokladať aj zlyhanie.
+- Aplikácia porovnáva štruktúrované údaje a ich väzby. Voľný text a externé podklady vyžadujú osobnú kontrolu. Pri zmene podkladov prehodnoťte skorší odhad, zostávajúce riziko a postup podľa čl. 36. Upozornenie nemení váš záver ani rozhodnutie prevádzkovateľa.
 - Príklady a krátke návody sú autorské pomôcky k zodpovedajúcim otázkam a scenárom. Pôvodný postup a odkazy nájdete v odborných podkladoch a auditnej prílohe.
 
 ## Údaje a zálohy
@@ -59,7 +61,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 2.3** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 2.4** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

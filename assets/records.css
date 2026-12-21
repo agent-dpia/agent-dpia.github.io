@@ -68,3 +68,88 @@
 }
 .scale-help:empty {display:none;}
 .risk-picker .picklist {max-block-size:18rem;overflow:auto;padding:.35rem;}
+
+/* The labels describe the recorded state even when colour is unavailable. */
+.safeguard-stages {
+  margin-block:1.15rem;
+  padding:1rem;
+  background:white;
+  border:1px solid var(--line);
+  border-radius:1rem;
+}
+.test-essential, .decision-state {
+  font-weight:600;
+  font-size:.94rem;
+  color:var(--ink);
+  margin-block:0 .7rem;
+}
+.test-steps {
+  display:grid;
+  gap:.625rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
+}
+.test-step {
+  display:grid;
+  gap:.25rem;
+  justify-content:start;
+  align-content:start;
+  text-align:start;
+  padding:.875rem;
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+  color:var(--ink);
+  background:var(--soft);
+}
+.test-step span {font-weight:500; font-size:.82rem}
+.test-step strong {text-decoration:underline; text-underline-offset:.2em}
+.test-step[data-tone="recorded"] {background:var(--mint);color:var(--deep)}
+.test-step[data-tone="failed"], .review-issue[data-tone="blocker"] {
+  background:#fff1ee;
+  color:var(--bad);
+  border-color:#e4b7af;
+}
+.test-step:hover {border-color:currentColor}
+.verification h2,.decision-checks h2 {margin-top:0;font-size:1.4rem}
+.verification h3 {margin-top:1.4rem}
+.verification .formstack {margin-top:1rem}
+.verification.has-failure [data-key=validation] {border-color:var(--bad);color:var(--bad)}
+.review-issue,.test-followup {
+  margin-block:.65rem;
+  padding:.9rem 1rem;
+  background:var(--amber);
+  color:var(--warn);
+  border-inline-start:.2rem solid currentColor;
+  border-radius:.25rem .75rem .75rem .25rem;
+  font-size:.925rem;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.test-followup {background:#fff1ee;color:var(--bad)}
+.review-issue p,.test-followup p {margin-block-start:.4rem}
+.review-issue .textlink {
+  display:flex;
+  justify-content:start;
+  margin-top:.4rem;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.decision-checks:not(:empty) {margin-block:1.4rem;}
+.topic-label .gate-state {
+  color:var(--dim);
+  font-size:.825rem;
+  line-height:1.4;
+  font-weight:600;
+  min-inline-size:0;
+  max-inline-size:42%;
+  overflow-wrap:anywhere;
+}
+.gate-state[data-tone="recorded"] {color:var(--deep)}
+.gate-state[data-tone="failed"],.record-link small[data-tone="failed"] {color:var(--bad)}
+@media (max-width:550px) {
+  .test-steps {grid-template-columns:1fr}
+  .test-step {padding:.625rem .75rem;align-items:center;justify-content:space-between;grid-template-columns:2fr 3fr}
+  .test-step strong {text-align:end}
+  [data-gate] .topic-label {flex-wrap:wrap;row-gap:.3rem}
+  [data-gate] .topic-label strong {flex:1}
+  [data-gate] .topic-label .gate-state {flex-basis:100%;margin-left:0;text-align:start;max-width:none}
+}

@@ -1,5 +1,6 @@
 import {phrase, bindLabels, t} from './i18n.js';
 import {changeMessage} from './defaults.js';
+import {consistencyIssues} from './consistency.js';
 import {screeningGap} from './projections.js';
 import {screenIssues, screenText} from './screening.js';
 import {purposeText, purposeGaps} from './purposes.js';
@@ -353,6 +354,7 @@ export function checks(p) {
       'controls.' + c.id + '.conflict', phrase('Deklarovaný úspech vyžaduje zavedenie, kritérium, výsledky a overený podklad.'), 'controls/' + p
       .controls.indexOf(c));
   }
+  list.push(...consistencyIssues(p));
   if (p.decision.state === 'phase' && (list.length || Object.values(p.gates).some(x => x.result !== 'clear' || !x.reason.trim() || !['yes',
       'no'
     ].includes(x.applicability)) || p.controls.some(c => c.critical === 'yes' && c.validation !== 'pass') || !complete(p, 'F56'))) flag(

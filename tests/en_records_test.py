@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     expect(paper).to_contain_text(RISK)
     expect(paper).to_contain_text(SAFEGUARD)
     english(paper.inner_text())
-    page.get_by_role('link', name='Full assessment', exact=True).click()
+    page.get_by_role('link', name='Main assessment only', exact=True).click()
     expect(paper.locator('a[data-target]')).to_have_count(57)
     expect(paper.locator('h2,h3,h4')).to_have_count(45)
     expect(paper).to_contain_text('0 Overview of processing')

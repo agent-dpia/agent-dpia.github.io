@@ -1,6 +1,7 @@
 import {phrase, isDefaultText} from './i18n.js';
 
 export const dependencyNotes = {
+  F48: 'Zmenili sa podklady alebo záver o zostávajúcom riziku. Preverte odhad, posúdenie podľa článku 36 a rozhodnutie.',
   F26: 'Zmenilo sa posúdenie oprávneného záujmu. Preverte dotknuté účely a rozhodnutie.',
   F14: 'Zmenil sa účel. Preverte použitý právny základ, rozsah údajov, alternatívy, riziká a rozhodnutie.',
   F19: 'Zmenil sa postup systému. Preverte povolené úkony, dohľad človeka, riziká, skúšky a rozhodnutie.',

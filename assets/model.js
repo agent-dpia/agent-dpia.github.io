@@ -563,8 +563,7 @@ export function checkProject(p, schema) {
       ])
       if (!filled(c[k]) && !(k === 'evidence' && linked(p, c.id).some(x => x.classes))) add(`controls.${c.id}.${k}`,
         `${recordTitle(c) || catalogName(c.sourceId) || c.code || phrase('Opatrenie')}${phrase(" · doplňte „")}${controlFields[k]}${phrase("“.")}`, 'controls');
-    if (c.critical === 'yes' && c.validation !== 'pass') add(`controls.${c.id}.critical`,
-      `${c.code || c.sourceId}${phrase(": kritická skúška nemá doložený úspešný výsledok.")}`, 'controls');
+    // checks(p) reports critical results with their linked risks and test state.
   }
   for (const e of p.evidence) {
     for (const k of ['code', 'content', 'location', 'version', 'scope', 'configuration', 'owner', 'verifier', 'date', 'validUntil',

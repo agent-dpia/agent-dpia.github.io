@@ -1,4 +1,4 @@
-import {phrase, bindLabels} from './i18n.js';
+import {phrase, bindLabels, t} from './i18n.js';
 // Display and consistency checks only. The optional SYN-M1 scale comes from
 // 09-firemny-postup-a-prilohy.md. It never sets an answer or an Art. 36 outcome.
 import {
@@ -56,7 +56,8 @@ export function controlState(c) {
 
 export function riskState(r, flags = []) {
   const assessment = estimate(r, 'residual');
-  const pending = assessment.pending || flags.some(x => x.path.startsWith('risks.' + r.id + '.') &&
+  const impacted = flags.some(x => x.riskIds?.includes(r.id));
+  const pending = impacted || assessment.pending || flags.some(x => x.path.startsWith('risks.' + r.id + '.') &&
     /\.(protection|conflict)$/.test(x.path));
   let level = phrase('Zostávajúce riziko zatiaľ nebolo určené.');
   if (r.residualLevel) {
@@ -66,7 +67,13 @@ export function riskState(r, flags = []) {
   }
   const legal = {
     yes: phrase('Vysoké riziko pre ľudí zostáva. Preverte postup podľa článku 36.'),
-    no: phrase('Podľa posúdenia vysoké riziko pre ľudí nezostáva.'),
+    no: pending || r.residualBasis !== 'validated' || !r.residualLevel || r.residualLevel === 'unknown'
+      ? (t.locale === 'en'
+        ? 'Recorded answer to “Does high risk remain?” · No. Reassess the current risk and Article 36 before relying on this answer.'
+        : 'Zaznamenaná odpoveď na otázku „Zostáva vysoké riziko?“ · Nie. Pred použitím tohto záveru znovu posúďte aktuálne riziko a postup podľa článku 36.')
+      : (t.locale === 'en'
+        ? 'Recorded answer to “Does high risk remain?” · No.'
+        : 'Zaznamenaná odpoveď na otázku „Zostáva vysoké riziko?“ · Nie.'),
     uncertain: phrase('Či zostáva vysoké riziko pre ľudí, ešte nevieme.'),
     '': phrase('Vysoké riziko pre ľudí treba osobitne posúdiť.')
   };

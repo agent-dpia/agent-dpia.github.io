@@ -1,5 +1,5 @@
 import {phrase, t} from './i18n.js';
-import { div, para, jump } from './components.js';
+import { div, para, jump, callout } from './components.js';
 import { h } from './ui.js';
 import { recordName } from './report.js';
 import { riskState, controlState, estimate } from './assessment.js';
@@ -26,10 +26,13 @@ export function riskOverview(p, s) {
     const proof = new Set([r,...linked].flatMap(record=>[
       record.evidence.trim(),...(edges.get(record.id) || []).filter(id=>evidence.has(id)).map(id=>recordName(evidence.get(id),s))
     ]).filter(Boolean));
+    const alerts = flags.filter(issue => issue.riskIds?.includes(r.id));
     const level = estimate(r,'inherent');
     const before = !r.inherentLevel ? t('overview.open',phrase('Treba posúdiť')) :
       (level.pending ? t('overview.pending',phrase('Nepotvrdený odhad')) + ' · ' : '') + level.value;
     panel.append(h('article',{},h('h4',{},(r.title.trim() || r.sourceId ? recordName(r,s) : t('overview.unnamed',phrase('Riziko {n}'),{n:i+1}))),
+      ...alerts.map(issue => callout(div('', para(issue.message),
+        jump(t.locale==='en'?'Review this record':'Preveriť záznam',issue.route,'textlink','arrow')),true)),
       para(r.harm.trim() || t('overview.noHarm',phrase('Opíšte ujmu človeka'))),
       h('dl',{},
         row(t('overview.before',phrase('Pred ďalšími opatreniami')),before),

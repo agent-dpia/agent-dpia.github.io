@@ -1,4 +1,4 @@
-import {phrase, bindLabels, materialRoot, t, tr} from './i18n.js';
+import {phrase, bindLabels, materialRoot, t, tr, calendarDate} from './i18n.js';
 // Canonical screening answers for the short record, F09 and the K02 worksheet.
 // These labels and consistency checks are editorial aids. They never decide for the controller.
 import {answerStates} from './definitions.js';
@@ -259,7 +259,7 @@ function conclusion(s, translate) {
     line(translate('screening.reason',phrase('Odôvodnenie')),s.reason),
     line(translate('screening.dpo',phrase('Rada zodpovednej osoby alebo vysvetlenie')),s.dpo),
     line(translate('screening.author',phrase('Vypracoval')),s.author),
-    line(translate('screening.date',phrase('Dátum posúdenia')),s.date),
+    line(translate('screening.date',phrase('Dátum posúdenia')),calendarDate(s.date,translate)),
     line(translate('screening.owner',phrase('Za rozhodnutie zodpovedá')),s.owner),
     line(translate('screening.review',phrase('Nové preverenie')),s.review)
   );
@@ -289,7 +289,7 @@ function countryRows(s,translate) {
     line(translate('screening.excluded',phrase('Zoznam bez povinnosti podľa čl. 35 ods. 5')),valueOf(labels,c.excluded,translate)),
     line(translate('screening.effect',phrase('Podmienky a ich uplatnenie')),c.reason),
     line(translate('screening.source',phrase('Zdroj')),c.source),
-    line(translate('screening.checked',phrase('Overené dňa')),c.date)
+    line(translate('screening.checked',phrase('Overené dňa')),calendarDate(c.date,translate))
   ));
 }
 
@@ -299,7 +299,7 @@ export function screenPrompts(p, translate = t) {
   if (!s) return {v0:'',v1:'',v2:'',v3:'',v4:'',v5:'',v6:'',v7:''};
   const law = decisionRows(s,'legal',translate);
   return {
-    v0:join(context(s,translate), ...s.countries.map(c=>[c.country,c.authority,c.source,c.date].filter(present).join(' · '))),
+    v0:join(context(s,translate), ...s.countries.map(c=>[c.country,c.authority,c.source,calendarDate(c.date,translate)].filter(present).join(' · '))),
     v1:law.high,
     v2:join(law.a,law.b,law.c),
     v3:countryRows(s,translate).join('\n\n'),
@@ -333,7 +333,7 @@ export function screenText(p, translate = t) {
     return [label,
       (unresolved(c.required) || unresolved(c.excluded)) && translate('screening.countryOpen',phrase('zoznamy ešte preverujeme')),
       c.authority.trim(), phrase('čl. 35 ods. 4 – ')+valueOf(choices,c.required,translate),
-      phrase('čl. 35 ods. 5 – ')+valueOf(choices,c.excluded,translate),c.date
+      phrase('čl. 35 ods. 5 – ')+valueOf(choices,c.excluded,translate),calendarDate(c.date,translate)
     ].filter(Boolean).join(' · ');
   });
   return join(context(s,translate),conclusion(s,translate),
@@ -374,7 +374,7 @@ export function screenReport(p,schema,esc) {
     for (const step of new Set(issues.map(i=>i.step))) {
       plain(join(...issues.filter(i=>i.step===step).map(i=>'• '+i.message)));
     }
-    for (const task of reviewTasks(p)) plain([task.question,task.owner,task.due].filter(present).join(' · '));
+    for (const task of reviewTasks(p)) plain([task.question,task.owner,calendarDate(task.due,tr)].filter(present).join(' · '));
   }
   heading('criteria',phrase('Deväť kritérií podľa WP248 rev.01'));
   plain(tr('screening.report.noThreshold',phrase('Hodnotí sa súvislosť kritérií s konkrétnou operáciou. Samotný počet neurčuje výsledok.')));

@@ -26,7 +26,7 @@ export function createLocalizer({ui = 'sk', report = 'sk', packs = {en}} = {}) {
     t: translate('ui'),
     tr: translate('report'),
     formatDate: (value, channel = 'ui', options) =>
-      new Intl.DateTimeFormat(language[channel], options).format(new Date(value)),
+      new Intl.DateTimeFormat(language[channel] === 'en' ? 'en-IE' : language[channel], options).format(new Date(value)),
     formatNumber: (value, channel = 'ui', options) =>
       new Intl.NumberFormat(language[channel], options).format(value),
     lower: value => value.toLocaleLowerCase(language.ui)
@@ -65,6 +65,16 @@ export function setLanguages(ui, report = '') {
   ({tr, formatDate, formatNumber, language, lower} = current);
   display(current.t);
 }
+// Calendar fields have no time zone. Keep the entered day even west of UTC.
+// Leave free-form dates, timestamps and unrecognised values untouched.
+export function calendarDate(value, translate = t) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const day = new Date(value + 'T00:00:00Z');
+  if (!Number.isFinite(day.valueOf()) || !day.toISOString().startsWith(value)) return value;
+  const tag = translate.locale || t.locale;
+  return new Intl.DateTimeFormat(tag === 'en' ? 'en-IE' : tag, {dateStyle:'long', timeZone:'UTC'}).format(day);
+}
+
 // All report construction is synchronous, including the review and audit annex.
 // Restore the interface tables before returning, even on validation errors.
 export function inReport(render) {

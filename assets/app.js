@@ -1,3 +1,5 @@
+import {watchRiskReview} from './consistency.js';
+import {firstPassSummary} from './overview.js';
 import {phrase, materialRoot, setLanguages, t, language, exportName} from './i18n.js';
 import {registerEditions, schemaFor} from './editions.js';
 import {readLanguages, saveLanguages, localiseShell, uiPicker, languageSettings} from './language-controls.js';
@@ -30,7 +32,6 @@ import {
 } from './components.js';
 import {
   order,
-  checks,
   questions,
   extraText
 } from './guide.js';
@@ -124,7 +125,7 @@ async function chooseLanguage(ui, report) {
 function navigation() {
   const part = route().split('/')[0];
   const inProject = active && part !== 'projects' && part !== 'example';
-  const page = part === 'review' || part === 'todo' ? 'todo' : ['document', 'export'].includes(part) ? 'document' : 'guide';
+  const page = part === 'topics' || part === 'expert' ? 'topics' : part === 'review' || part === 'todo' ? 'todo' : ['document', 'export'].includes(part) ? 'document' : 'guide';
   const utility = document.querySelector('#utility');
   const current = document.querySelector('#current-project');
   current.hidden = !inProject;
@@ -145,6 +146,7 @@ function navigation() {
     return;
   }
   for (const [id, title, glyph] of [
+      ['topics', language.ui === 'en' ? 'Overview' : 'Prehľad', 'guide'],
       ['guide', t('nav.guide', phrase('Sprievodca')), 'list'],
       ['todo', t('nav.review', phrase('Na overenie')), 'clock'],
       ['document', t('nav.report', phrase('Dokument')), 'doc']
@@ -154,14 +156,13 @@ function navigation() {
     nav.append(a);
   }
   refreshBadge();
-  nav.append(jump(t('nav.topics', phrase('Všetky témy')), 'topics', 'topic-shortcut', 'guide'));
 }
 
 function refreshBadge() {
   const tab = nav.querySelector('a[href="#todo"]');
   if (!tab || !active) return;
-  const count = new Set(checks(active).map(issue =>
-    /\.(unrated|unlinked)$/.test(issue.path) ? issue.path.split('.').slice(0,2).join('.') : issue.path)).size;
+  const count = active.guide?.tasks.filter(item=>!item.done).length || 0;
+  tab.title = (language.ui === 'en' ? 'Open tasks' : 'Otvorené úlohy') + ' · ' + count;
   const badge = tab.querySelector('.badge');
   if (!count) badge?.remove();
   else if (!badge) tab.append(h('span', {class:'badge'}, count));
@@ -188,7 +189,9 @@ function savedState() {
   }
 }
 
+const reviewWatches = new WeakMap();
 function changed() {
+  reviewWatches.get(active)?.();
   dirty++;
   savedState();
   refreshBadge();
@@ -493,7 +496,7 @@ function projectRow(p) {
       class: 'project-card'
     }, div('project-emblem', icon('doc')),
     div('project-info', screen ? para(screenIssues(p).length ? phrase('Screening · na doplnenie') : phrase('Screening · na kontrolu'),'kicker') : null, h('h2', {}, button(p.name, resume, 'plain-name')), para(phrase('Upravené ') + longDate(p.updatedAt) + (count ?
-      phrase(' · Na overenie ') + count : ''), 'meta')),
+      (language.ui === 'en' ? ' · Open tasks ' : ' · Otvorené úlohy ') + count : ''), 'meta')),
     div('actions', action(screen ? phrase('Otvoriť screening') : phrase('Otvoriť DPIA'), resume, 'primary', 'arrow'), action(phrase('Možnosti'), () => modal(p.name, div('manage',
       button(phrase('Premenovať'), guarded(async () => {
         const next = await askName(screen?phrase('Premenovať screening'):phrase('Premenovať DPIA'), p.name, phrase('Premenovať'),screen?phrase('Názov screeningu'):phrase('Názov DPIA'));
@@ -1082,6 +1085,8 @@ function context() {
 
 function render() {
   const version = ++renderVersion;
+  if (active && !active.screenOnly && !reviewWatches.has(active))
+    reviewWatches.set(active, watchRiskReview(active));
   // Do not open a confidential assessment implicitly after a reload.
   if (!active && location.hash && !['projects','example','settings','library'].includes(route().split('/')[0]))
     history.replaceState(null, '', '#projects');
@@ -1117,7 +1122,11 @@ function render() {
       phrase('Odborný prehľad'), 'expert')));
     view.append(div('actions', jump(phrase('Vrátiť sa k otázkam'), Object.hasOwn(questions, sub) ? 'guide/' + sub : 'topics',
       'link-button primary')));
-  } else if (['risks', 'controls', 'evidence', 'gates'].includes(name)) view = recordsView(ctx, name, id, sub);
+  } else if (name==='risks' && id==='first-pass') {
+    view = recordsView(ctx,'risks');
+    view.prepend(firstPassSummary(active));
+  }
+  else if (['risks', 'controls', 'evidence', 'gates'].includes(name)) view = recordsView(ctx, name, id, sub);
   else if (name === 'review' || name === 'todo') view = tasksView(ctx, sub);
   else if (name === 'document' || name === 'export') view = documentView(ctx, id, sub);
   else view = topicIndex(ctx);

@@ -8,6 +8,58 @@ import {
 import {h,field,button,confirmAction} from './ui.js';
 import {div,para,fold,choice,jump} from './components.js';
 
+const say = (sk,en) => t.locale === 'en' ? en : sk;
+const recordKey = {risks:'riskIds',controls:'controlIds',evidence:'evidenceIds'};
+
+// An action reference never implies that the linked test was performed.
+// Attaching a record is explicit, including in the single-action case.
+export function actionLinks(p,type,record,onChange) {
+  const rows = p.system?.actions;
+  const key = recordKey[type];
+  if (!rows?.length || !key) return null;
+  const container = div('action-record-links');
+  const hint = say(
+    'Priraďte tento záznam ku konkrétnemu úkonu AI. Priebeh aj výsledok skúšky daného úkonu zaznamenáte osobitne.',
+    'Link this record to a specific AI action. Record what you tested and the result for that action separately.');
+  const heading = say('Ktorého úkonu sa týka tento záznam?', 'Which action does this record relate to?');
+  const section = rows.length > 1 ? fold(heading,para(hint,'hint'),container) :
+    div('sheet action-link-card',h('h3',{},heading),para(hint,'hint'),container);
+
+  rows.forEach((row,i) => {
+    const box=div('action-record-link');
+    const route='guide/F19/tests/'+(i+1);
+    const label=row.type ? actionLabels[row.type] : t('system.step',phrase('Úkon {n}'),{n:i+1});
+    const caption = rows.length > 1 && row.type ? (i+1)+' · '+label : label;
+    const context = row.details?.tool || row.description;
+    const info = context && para(context.slice(0,120) + (context.length > 120 ? '…' : ''),'hint');
+    const draw = () => {
+      if (row.details?.[key].includes(record.id)) {
+        const linked=jump(say('Skontrolovať väzby a skúšky','Review links and tests'),route,'textlink','arrow');
+        box.replaceChildren(h('strong',{},say('Prepojené','Linked')+' · '+caption),linked);
+        return linked;
+      }
+      if (row.details?.[key].length >= linkLimit) {
+        box.replaceChildren(para(caption+' · '+say('Limit priradených záznamov je vyčerpaný.','Link limit reached.')),
+          jump(say('Skontrolovať väzby','Review links'),route));
+        return;
+      }
+      const link = button(say('Priradiť k úkonu · ','Link to ')+caption,()=>{
+        row.details ??= freshActionDetails();
+        if (!row.details[key].includes(record.id) && row.details[key].length < linkLimit) {
+          row.details[key].push(record.id);
+          onChange();
+        }
+        draw()?.focus();
+      },'soft');
+      box.replaceChildren(link);
+      if (info) box.append(info);
+    };
+    draw();
+    container.append(box);
+  });
+  return section;
+}
+
 function input(obj,key,label,update,opts={}) {
   const {attrs, ...rest} = opts;
   return field(label,obj,key,update,{rows:2,...rest,attrs:{maxlength:textLimit,'data-action-field':key,...attrs}});
@@ -93,6 +145,7 @@ function oversight(d,commit) {
 
 function trialEditor(p,d,row,commit) {
   const cases=div('action-tests');
+  const linksToReview=div('action-review-links');
   const suggestions = row.type==='finance' ?
     [phrase('Suma na hranici limitu'),phrase('Suma nad limitom'),phrase('Zámena účtu'),phrase('Opakovaný zápis')] :
     row.type==='classify' ? [phrase('Nejednoznačný podnet'),phrase('Chybné zatriedenie'),phrase('Oprava pred použitím výsledku')] :
@@ -108,6 +161,16 @@ function trialEditor(p,d,row,commit) {
   },'soft');
   function draw() {
     add.disabled=d.tests.length>=testLimit;
+    // A verified document can substantiate a failed test. Keep the two facts visible.
+    linksToReview.replaceChildren();
+    for (const id of d.controlIds) {
+      const index=(p.controls || []).findIndex(c=>c.id===id);
+      const control=p.controls[index];
+      if (control?.validation!=='fail') continue;
+      linksToReview.append(jump(
+        say('Neúspešná skúška · ','Failed test · ')+linkedName(p,'controlIds',id),
+        'controls/'+index+'/validation','index-link','alert'));
+    }
     cases.replaceChildren(...d.tests.map((trial,i)=>{
       const result=para('','hint');
       const update=()=>{
@@ -153,7 +216,7 @@ function trialEditor(p,d,row,commit) {
     h('h4',{},t('action.tests',phrase('Ako ste overili účinok ochrany?'))),
     para(t('action.example',phrase('Príklad pre schválené skúšobné prostredie s fiktívnymi údajmi. '))+tip,'hint'),
     para(t('action.specific',phrase('Každý prípad zaznamenajte zvlášť. Pri podklade uveďte, čo presne preukazuje. Skúška pri úkone nemení hodnotenie opatrenia.')),'hint'),
-    names,cases,add,
+    linksToReview,names,cases,add,
     input(d,'rationale',t('action.noTrial',phrase('Ak sa niektoré riziko, opatrenie alebo skúška úkonu netýka, vysvetlite prečo.')),commit));
 }
 
@@ -227,6 +290,17 @@ export function systemEditor(p,refresh,s) {
     })));
   }
   draw();
+  // Open the requested action directly when coming from a record or a review alert.
+  const target=location.hash.match(/^#guide\/F19\/tests\/([1-9]\d*)$/);
+  const panel=target && rows.children[Number(target[1])-1]?.querySelector('[data-action-panel="tests"]');
+  if (panel) {
+    panel.open=true;
+    requestAnimationFrame(()=>{
+      if (!panel.isConnected) return;
+      panel.querySelector('summary').focus();
+      panel.scrollIntoView({block:'start'});
+    });
+  }
   return div('guided-box system-editor',
     h('h3',{},t('system.facts',phrase('Aké úkony vykonáva systém?'))),
     para(t('system.help',phrase('Pridajte napríklad hodnotenie žiadosti alebo zmenu na účte. Odosielanie správ posúdite osobitne nižšie.')),'hint'),

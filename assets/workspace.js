@@ -1,3 +1,7 @@
+import {displayPrevious} from './consistency.js';
+import {overview, firstPass} from './overview.js';
+import {requestFor, requestPanel} from './requests.js';
+import {documentSelector} from './document-selector.js';
 import {phrase, bindLabels, t, exportName, lower, language, inReport} from './i18n.js';
 import {languageSettings} from './language-controls.js';
 import {schemaFor} from './editions.js';
@@ -76,7 +80,7 @@ import {
   LIMITS
 } from './model.js';
 // The shorter first pass never changes the coverage or completion rules.
-const firstPass = ['F14', 'F19', 'F10', 'F13', 'F20', 'F25', 'F43', 'F45'];
+const say = (sk,en) => t.locale === 'en' ? en : sk;
 let contextLabels;
 bindLabels(() => {
   contextLabels = {
@@ -103,14 +107,15 @@ export function topicIndex({
     shown = div('actions', jump(phrase('Riziká'), 'risks', 'link-button'), jump(phrase('Opatrenia'), 'controls', 'link-button'), jump(phrase('Podklady k DPIA'),
       'evidence', 'link-button'), jump(phrase('Rozhodnutie'), 'gates', 'link-button'));
   const where = topicFor(p.guide?.last || 'F14');
-  const view = div('narrow', head(expert ? phrase('Odborný prehľad') : phrase('Všetky témy'), expert ?
+  const view = div('narrow', head(expert ? phrase('Odborný prehľad') : say('Prehľad posúdenia','Assessment overview'), expert ?
       phrase('Pôvodné členenie, formulácie a záznamy tej istej DPIA. Zmeny sa prejavia aj v sprievodcovi.') :
-      phrase('Začnite prvou témou alebo prejdite priamo na otázku, ku ktorej máte podklady.')),
+      p.name),
+    expert ? null : overview(p),
     div('actions', jump(phrase('Pokračovať v sprievodcovi'), 'guide', 'link-button primary', 'arrow'), jump(expert ? phrase('Témy sprievodcu') :
       phrase('Odborný prehľad'), expert ? 'topics' : 'expert', 'textlink', 'guide')), shown, search, box);
 
   if (!expert) shown.prepend(jump(phrase('Potreba DPIA'), 'screening/1', 'link-button', 'list'));
-  if (!expert) view.insertBefore(div('guided-box', h('strong', {}, phrase('Prvý prechod')),
+  if (!expert) view.insertBefore(fold(phrase('Prvý prechod'),
       para(phrase('Osem otázok na zorientovanie sa v prípade. Zvyšok doplníte v siedmich témach.')),
       jump(phrase('Prejsť základné otázky'), 'guide/' + (firstPass.find(id => !complete(p, id)) || 'F14') + '/start', 'textlink', 'arrow')),
     shown);
@@ -168,7 +173,7 @@ export function changeWatcher(ctx, f) {
     answered = complete(p, f.id) || !!p.decision.state;
   let noted = false;
   return () => {
-    if (!noted && answered && before && before !== text() && dependencyNotes[f.id]) {
+    if (!noted && answered && before && before !== text() && f.id !== 'F48' && dependencyNotes[f.id]) {
       g.changes.unshift({
         id: uid('h'),
         field: f.id,
@@ -305,27 +310,16 @@ function upsertTask(p, id, question) {
   }
   return t;
 }
-function missingFlowQuestions(p) {
-  const rows = p.guide?.facts?.flows || [];
-  return rows.flatMap((row, i) => {
-    const questions = Object.entries(flowKeys).filter(([key]) => !row[key].trim()).map(([, label]) => label);
-    return questions.length ? [t('flow.stepMissing', phrase('Krok {step} · {questions}'), {
-      step: i + 1,
-      questions: questions.join(' ')
-    })] : [];
-  }).join('\n');
-}
-
 export async function makeTask(ctx, id = '', question = '', role = '', destination = '') {
   const {
     p,
     changed,
     render
   } = ctx;
-  const gaps = id === 'F20' ? missingFlowQuestions(p) : '';
-  let prompt = gaps ? t('flow.requestMissing', phrase('Prosím, doplňte informácie o týchto krokoch spracúvania.')) + '\n' + gaps : '';
+  let prompt = requestFor(p, id);
   if (prompt.length > LIMITS.text) prompt = t('flow.manyMissing',
     phrase('Ktoré údaje chýbajú pri jednotlivých krokoch spracúvania? Doplňte prosím všetky otvorené položky.'));
+  const gaps = prompt;
   const obj = {
     question: prompt || question || nameOf(id),
     owner: role,
@@ -362,12 +356,17 @@ export async function makeTask(ctx, id = '', question = '', role = '', destinati
     })[role] || phrase('Pre právne oddelenie'), () => {
       const area = body.querySelector('textarea'),
         owner = body.querySelector('input');
-      if (!prompt) area.value = obj.question = prompts[id];
-      owner.value = obj.owner = role;
+      const unedited = obj.question === (prompt || question || nameOf(id)) ||
+        Object.values(colleagues).some(entries => entries[id] === obj.question);
+      if (!prompt && unedited) area.value = obj.question = prompts[id];
+      if (!obj.owner.trim() || Object.keys(colleagues).includes(obj.owner)) owner.value = obj.owner = role;
       area.focus();
     }, 'soft'));
   }
   if (templates.children.length && !old) body.prepend(templates);
+  if (prompt) body.append(para(say(
+    'Pred zdieľaním skontrolujte názvy služieb a krajín v návrhu. Neuvádzajte údaje zákazníkov ani prístupové údaje.',
+    'Review service and country names in the draft before sharing. Leave out customer details and credentials.'),'hint'));
   if (old && prompt && !old.question.includes(gaps)) {
     body.append(para(gaps, 'prose'), button(t('flow.addMissing', phrase('Pripojiť chýbajúce otázky')), () => {
       const area = body.querySelector('textarea');
@@ -455,15 +454,13 @@ export function guideView(ctx, id, ret, sub) {
   if (!questions[id] || !Object.hasOwn(questions, id)) id = questions[g.last] ? g.last : 'F14';
   const f = s.fields.find(o => o.id === id),
     a = p.fields[id],
-    topic = topicFor(id),
-    number = topics.indexOf(topic) + 1;
-  const index = order.indexOf(id),
-    idx = topic.ids.indexOf(id);
+    topic = topicFor(id);
+  const index = order.indexOf(id);
   const dest = next => questions[next] ? 'guide/' + next : next || 'document';
   const short = (ret === 'start' || (!ret && g.firstPass && g.last === id)) && firstPass.includes(id);
   const position = firstPass.indexOf(id);
   const shortNext = firstPass[position + 1];
-  const after = short ? (shortNext ? 'guide/' + shortNext + '/start' : 'risks') : ret === 'document' ? 'document/' + (Object.hasOwn(
+  const after = short ? (shortNext ? 'guide/' + shortNext + '/start' : 'risks/first-pass') : ret === 'document' ? 'document/' + (Object.hasOwn(
       reportNames, sub) ? sub : 'full') + '/' + id : ret === 'todo' ? 'todo' :
     dest(order[index + 1]);
   const preview = div('paper'),
@@ -476,25 +473,18 @@ export function guideView(ctx, id, ret, sub) {
   const na = a.status === 'na';
   const fieldMain = div('answer-form');
   const heading = h('h1', {}, questions[id][0]);
-  const stepbar = div('stepbar', div('step-head', div('step-title', h('span', {
-      class: 'step-circle'
-    }, number), div('', para(phrase('Téma ') + number + phrase(' zo 7'), 'meta'), h('strong', {}, topic.name))), jump(phrase('Všetky témy'), 'topics',
-      'textlink', 'list')),
-    div('step-track', topics.map((t, i) => jump(h('span', {
-      class: 'sr-only'
-    }, t.name), dest(t.ids[0]), i === number - 1 ? 'active' : t.ids.every(x => !questions[x] || complete(p, x)) ? 'done' : ''))));
-  const questionIds = topic.ids.filter(key => questions[key]);
-  const side = div('question-side', stepbar, div('question-block', para(short ? phrase('Prvý prechod · otázka ') + (position + 1) + phrase(' z ') +
-      firstPass.length : phrase('Otázka ') + (questionIds.indexOf(id) + 1) + phrase(' z ') + questionIds.length, 'kicker'),
-    heading, para(questions[id][1], 'lead'), fieldMain));
-
-  if (short) stepbar.replaceChildren(div('step-head', h('strong', {}, phrase('Prvý prechod')), jump(phrase('Všetky témy'), 'topics', 'textlink', 'list')),
+  const track = short ? firstPass : order.filter(key=>questions[key]);
+  const positionLabel = (short ? phrase('Prvý prechod · otázka ') : phrase('Otázka ')) +
+    (track.indexOf(id)+1) + phrase(' z ') + track.length;
+  const stepbar = div('stepbar',
+    div('step-head', h('strong', {}, short ? phrase('Prvý prechod') : topic.name),
+      jump(phrase('Všetky témy'), 'topics','textlink','list')),
+    h('progress',{class:'guide-position', max:track.length, value:track.indexOf(id)+1, 'aria-label':positionLabel}));
+  if (short) stepbar.append(
     para(phrase('Zbierate základné fakty. Ďalšie otázky zostanú otvorené.'), 'hint'),
-    jump(phrase('Prejsť na všetky otázky'), 'guide/' + id + '/all', 'textlink'),
-    div('step-track', firstPass.map((key, i) => jump(h('span', {
-      class: 'sr-only'
-    }, nameOf(key)), 'guide/' + key + '/start', i === position ? 'active' : complete(p, key) ? 'done' : ''))));
-  else if (id === 'F14') stepbar.append(jump(phrase('Začať kratšie · 8 otázok a potom riziká'), 'guide/F14/start', 'textlink', 'arrow'));
+    jump(phrase('Prejsť na všetky otázky'), 'guide/' + id + '/all', 'textlink'));
+  const side = div('question-side', stepbar, div('question-block', para(positionLabel,'kicker'),
+    heading, para(questions[id][1], 'lead'), fieldMain));
   const lawPanel = div('guided-box');
   let supplemental, hadPurposes = !!p.purposes?.length;
   const nextLabel = short && !shortNext ? phrase('Prejsť na riziká') : ret === 'document' ? phrase('Späť do dokumentu') : ret === 'todo' ?
@@ -518,7 +508,7 @@ export function guideView(ctx, id, ret, sub) {
       ...(chosen.length ? [div('paper-picks', h('b', {lang:language.report}, caption), h('p',{lang:language.report},chosen.join(' · ')))] : []),
       ...(related.length ? [callout(related[0].message, true)] : task ? [callout(phrase('Čaká na overenie') + (task.owner ? ' · ' + task.owner :
         ''), true)] : gap && copy ? [callout(gap, true)] : []),
-      jump(phrase('Pozrieť dokument'), 'document/full/' + id, 'textlink', 'eye'));
+      jump(phrase('Pozrieť dokument'), 'document/dpia/' + id, 'textlink', 'eye'));
     status.textContent = na ? phrase('Netýka sa nás') : task ? phrase('Na overenie') : complete(p, id) ? phrase('Odpoveď zaznamenaná') : copy || chosen.length ?
       phrase('Rozpracované') : '';
   }
@@ -611,6 +601,8 @@ export function guideView(ctx, id, ret, sub) {
   }, 'soft');
   if (!na) {
     if (id === 'F14') {
+      if (!short && !ret && (!a.status || a.status === 'working')) fieldMain.append(div('switch-path',
+        jump(phrase('Začať kratšie · 8 otázok a potom riziká'), 'guide/F14/start', 'textlink', 'arrow')));
       if (p.screening) {
         const previous=p.screening.operation.trim();
         fieldMain.append(div('guided-box', h('strong',{},phrase('Máte uložený screening.')),
@@ -635,7 +627,12 @@ export function guideView(ctx, id, ret, sub) {
       if (id==='F01' && p.screening?.controller.trim()) {
         const controller=p.screening.controller.trim();
         fieldMain.append(div('guided-box',para(phrase('Prevádzkovateľ v screeningu · ')+controller),
-          insert(phrase('Prevziať prevádzkovateľa'),controller,true)));
+          !a.text.includes(controller) ? insert(phrase('Prevziať prevádzkovateľa'),controller,true) : null,
+          jump(say('Porovnať so screeningom','Compare with screening'),'screening/1','textlink','eye'),
+          button(say('Ponechať rozdiel a vysvetliť ho','Keep and explain a difference'), () => {
+            extra.open = true;
+            reason.querySelector('textarea').focus();
+          },'textlink')));
       }
       if (id === 'F09') fieldMain.append(screenPanel(ctx));
       if (id === 'F25' || id === 'F26') fieldMain.append(purposeEditor(p,refresh,id));
@@ -912,15 +909,27 @@ export function tasksView(ctx, taskId) {
     guarded
   } = ctx, g = attachGuide(p);
   const issues = checkProject(p, s),
-    flags = issues.filter(x => /\.(conflict|high|protection|excluded|unrated|unlinked)$/.test(x.path));
+    flags = issues.filter(x => x.severity || /\.(conflict|high|protection|excluded|unrated|unlinked)$/.test(x.path));
   const view = div('narrow', div('title-row', head(phrase('Na overenie'),
     phrase('Zistite, čo ešte potrebujete od kolegov a ktoré odpovede si vyžadujú kontrolu.')), action(phrase('Pridať úlohu'), guarded(() => makeTask(
     ctx)), 'primary', 'add')));
+  const taskCount = g.tasks.filter(item=>!item.done).length;
+  view.append(para(say('Otvorené úlohy pre kolegov','Open tasks for colleagues') + ' · ' + taskCount +
+    say('. Číslo v menu zahŕňa iba tieto úlohy. Otázky a upozornenia sú nižšie.',
+        '. The menu counts these tasks only. Open questions and alerts are listed separately.'),'hint'));
   const missing = assessmentGaps(flags);
   const prioritiesBox = priorities(p, s, issues, missing);
   if (prioritiesBox) view.append(prioritiesBox);
+  const bundle = div('request-slot');
+  function rebuildGroups() {
+    const panel = requestPanel(ctx);
+    bundle.replaceChildren(...(panel ? [panel] : []));
+  }
+  rebuildGroups();
+  view.append(bundle);
+  const updateRecipient = () => { changed(); rebuildGroups(); };
   view.append(fold(phrase('Otázky pre kolegov'), para(phrase('Vyberte otázku, upravte ju a skopírujte pre kolegu. Aplikácia ju sama neodosiela.')),
-    ...Object.entries(colleagues).map(([role, items]) => fold(role, ...Object.entries(items).map(([id, line]) =>
+    ...Object.entries(colleagues).map(([role, items]) => fold(role, ...Object.entries(items).map(([id, line]) => [id, requestFor(p,id) || line]).map(([id, line]) =>
       div('prompt-row', para(line), button(phrase('Pripraviť úlohu'), async () => {
         if (await makeTask(ctx, id, line, role)) render();
       }, 'soft'), button(phrase('Kopírovať'), guarded(async () => {
@@ -940,7 +949,7 @@ export function tasksView(ctx, taskId) {
       resolution: ''
     };
     view.append(div('sheet', para(phrase('Zmena v posúdení · ') + longDate(x.date), 'kicker'), h('h3', {}, changeMessage(x)),
-      fold(phrase('Čo bolo uvedené pred zmenou?'), para(x.previous, 'prose')),
+      fold(phrase('Čo bolo uvedené pred zmenou?'), para(displayPrevious(x), 'prose')),
       div('actions', jump(phrase('Upraviť odpoveď'), 'guide/' + x.field + '/todo'), jump(phrase('Oprávnenia'), 'guide/F22/todo'), jump(phrase('Riziká'),
         'risks'), jump(phrase('Opatrenia'), 'controls'), jump(phrase('Rozhodnutie'), 'gates')),
       field(phrase('Čo ste preverili a aký je výsledok?'), obj, 'resolution', () => {}),
@@ -963,10 +972,10 @@ export function tasksView(ctx, taskId) {
       body.append(fold(phrase('Doterajšia odpoveď'), para(current || phrase('Odpoveď zatiaľ chýba.'), 'prose')));
     }
     body.append(div('kicker', t.done ? phrase('Vybavené') : t.field ? phrase('Zo sprievodcu') : phrase('Vlastná úloha')),
-      field(phrase('Čo treba zistiť?'), t, 'question', changed, {
+      field(phrase('Čo treba zistiť?'), t, 'question', updateRecipient, {
         rows: 2
       }),
-      div('compact-row', field(phrase('Kto to overí?'), t, 'owner', changed, {
+      div('compact-row', field(phrase('Kto to overí?'), t, 'owner', updateRecipient, {
         small: true
       }), field(phrase('Dokedy?'), t, 'due', changed, {
         small: true,
@@ -1036,7 +1045,7 @@ export function tasksView(ctx, taskId) {
   if (g.tasks.some(t => t.done)) view.append(fold(phrase('Vybavené úlohy'), g.tasks.filter(t => t.done).map(taskBlock)));
   if (g.changes.length > flags.length || g.changes.some(x => x.resolution.trim())) {
     const done = g.changes.filter(x => x.resolution.trim());
-    if (done.length) view.append(fold(phrase('Skontrolované zmeny'), done.map(x => div('subform', h('strong', {}, changeMessage(x)), para(x.previous),
+    if (done.length) view.append(fold(phrase('Skontrolované zmeny'), done.map(x => div('subform', h('strong', {}, changeMessage(x)), para(displayPrevious(x)),
       para(x.resolution)))));
   }
   view.append(h('h2', {}, phrase('Čo ešte doplniť v posúdení')), para(
@@ -1084,14 +1093,10 @@ export function documentView(ctx, mode, focus) {
     backup,
     backupAll
   } = ctx;
-  if (!Object.hasOwn(reportNames, mode)) mode = 'summary';
+  if (!Object.hasOwn(reportNames, mode)) mode = 'dpia';
   const reportSchema = schemaFor(s,language.report);
   const text = exportMarkdown(p, s, mode);
-  const modes = div('report-tabs', Object.entries(reportNames).map(([v, label]) => {
-    const a = jump(label, 'document/' + v, 'report-tab');
-    if (mode === v) a.setAttribute('aria-current', 'page');
-    return a;
-  }));
+  const modes = documentSelector(p,mode,reportNames);
   const toolbar = div('actions', action(phrase('Tlačiť alebo uložiť PDF'), guarded(async () => {
       await flush();
       window.print()
@@ -1103,18 +1108,18 @@ export function documentView(ctx, mode, focus) {
     action(phrase('Záloha JSON'), guarded(backup), 'soft', 'download'));
   const paper = h('article', {
     id: 'print-document',
-    class: 'print-preview', lang: language.report
+    class: 'print-preview mode-'+mode, lang: language.report
   }, md(text));
   if (mode === 'all') {
     for (const heading of paper.querySelectorAll('h2'))
       if ([reportSchema.nodes[0].title, language.report === 'en' ? 'Audit annex' : 'Auditná príloha'].includes(heading.textContent)) heading.classList.add('page-break');
   }
   const intro = head(phrase('Dokument'), phrase('Vyberte, čo chcete čítať, vytlačiť alebo stiahnuť. Na neskoršie úpravy si uložte ešte aj zálohu JSON.'));
-  const report = div('doc-view', div('no-print', intro, modes, languageSettings(ctx.chooseLanguage), exportCaution(), toolbar, para(phrase('Vybraný rozsah · ') + reportNames[mode] +
+  const report = div('doc-view', div('no-print', intro, modes, languageSettings(ctx.chooseLanguage), exportCaution(), toolbar, para(phrase('Vybraný rozsah · ') + (mode==='full'?say('Iba hlavná časť','Main assessment only'):mode==='summary'?say('Rozšírené zhrnutie','Extended summary'):reportNames[mode]) +
       phrase('. Externé dôkazové súbory nie sú súčasťou exportu.'), 'hint')), paper,
     div('actions no-print', p.screening ? jump(phrase('Výsledok screeningu'),'screening/6','link-button') : null, jump(phrase('Na overenie'), 'todo', 'link-button'), action(phrase('Zálohovať všetky DPIA'), guarded(backupAll), 'quiet',
       'download')));
-  if (['full', 'all'].includes(mode)) {
+  if (['dpia','full', 'all'].includes(mode)) {
     const headings = [...paper.querySelectorAll('h2,h3,h4')];
     let cursor = 0;
     for (const node of reportSchema.nodes) {
@@ -1134,9 +1139,9 @@ export function documentView(ctx, mode, focus) {
         block: 'center'
       }));
     }
-  } else if (mode === 'summary') {
+  } else if (['brief','plan','summary'].includes(mode)) {
     paper.append(div('actions no-print', jump(phrase('Upraviť odpovede'), 'topics', 'textlink', 'edit'), jump(phrase('Prejsť na úplné posúdenie'),
-      'document/full', 'textlink', 'doc')));
+      'document/dpia', 'textlink', 'doc')));
   }
   return report;
 }
@@ -1197,8 +1202,11 @@ function priorities(p, s, issues, missing) {
       route
     });
   };
+  for (const x of issues.filter(x=>x.severity==='blocker').sort((a,b)=>Number(b.kind==='failed')-Number(a.kind==='failed')))
+    add(say('Kritické upozornenie','Critical alert'),x.message,x.route);
   for (const x of issues.filter(x => x.path === 'decision.conflict' || x.path.endsWith('.high')))
     add(phrase('Vedenie a zodpovedná osoba'), x.message, x.route);
+  for (const x of issues.filter(x=>x.severity==='review')) add(say('Skontrolujte záver','Review finding'),x.message,x.route);
   for (const gap of missing) add(t('flow.reviewTeam', phrase('Tím posúdenia')), gap.text, gap.route);
   for (const id of ['F25', 'F09', 'F27', 'F56']) {
     const a = p.fields[id];

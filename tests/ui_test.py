@@ -1,5 +1,6 @@
 """Exercise the public Slovak UI using synthetic, disposable records only."""
 import json
+import re
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -189,10 +190,11 @@ def report():
     expect(paper).not_to_contain_text('undefined')
     assert paper.locator('img,script,iframe,a[href^="javascript:"]').count() == 0
     responsive()
-    link('Úplné posúdenie').click()
+    link('Iba hlavná časť').click()
+    expect(paper).to_have_class(re.compile(r'\bmode-full\b'))
     expect(paper.locator('a[data-target]')).to_have_count(57)
     assert paper.locator('h2,h3,h4').count() == 45
-    assert 'SYN' not in paper.inner_text()
+    assert 'SYN' not in paper.inner_text(), [line for line in paper.inner_text().splitlines() if 'SYN' in line][:4]
     paper.locator('a[data-target=F14]').click()
     page.locator('#purpose-why').fill('Na dohľadanie reklamácie je potrebné číslo.')
     button('Späť do dokumentu').click()
