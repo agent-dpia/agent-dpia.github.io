@@ -39,7 +39,7 @@ export function sourceDetails(title, text, path = '') {
     class: 'details-source'
   }, h('summary', {}, title), h('div', {
     class: 'details-body'
-  }, md(text, path)));
+  }, md(text.replace(/<a id="[a-z0-9._-]+"><\/a>/gi, ''), path)));
 }
 let controlId = 0;
 export function field(label, obj, key, change, {

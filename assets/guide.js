@@ -1,5 +1,10 @@
 // The guide is a presentation layer. The source schema fixes the original order,
 // definitions and option identifiers used in storage, backups and the audit annex.
+import {
+  estimate,
+  factsText,
+  factsGap
+} from './assessment.js';
 const groups = [
   ['Úloha a účel agenta', '14 19 10 01 03 04 05 06 07 08 09 11 12'],
   ['Ľudia, údaje a prístupy', '13 16 17 18 20 21 22 23 02 15 24'],
@@ -70,7 +75,7 @@ export const questions = {
     'Preverte možné vysoké riziko, osobitné prípady, národné zoznamy a výnimky. Odôvodnite aj prípadné dobrovoľné posúdenie. Podrobný postup nájdete v pripojenej karte.'
   ],
   F10: ['Ktoré činnosti a verzie agenta sem patria?',
-    'Vymedzte hranice posúdenia. Ak spájate viaceré činnosti, vysvetlite ich podobnosť a rozlíšte odlišné riziká.'
+    'Skúšate jednu verziu alebo ich používate viac? Opíšte, čo agent robí a kde sa jeho úloha končí. Pri viacerých činnostiach vysvetlite, čo majú spoločné a v čom sa líšia ich riziká.'
   ],
   F11: ['Kedy bude posúdenie hotové a kedy sa k nemu vrátite?',
     'Oddeľte termín kontroly dokumentu od povolenia konkrétnej fázy. Uveďte aj zmeny, pri ktorých sa dokument otvorí znova.'
@@ -247,6 +252,8 @@ const trim = v => v.trim().replace(/[.!?]+$/u, '');
 export function extraText(p, id) {
   const g = p.guide;
   if (!g) return '';
+  const facts = factsText(p, id);
+  if (facts) return facts;
   if (id === 'F14') {
     const {
       result,
@@ -255,7 +262,8 @@ export function extraText(p, id) {
       why
     } = g.purpose;
     return [trim(result) && 'Úlohou agenta je ' + trim(result) + '.', trim(people) && 'Služba je určená pre ' + trim(people).replace(
-      /^pre\s+/iu, '') + '.', trim(data) && 'Na tento účel agent používa ' + trim(data) + '.', trim(why) && trim(why) + '.'].filter(
+      /^pre\s+/iu, '') + '.', trim(data) && 'Na tento účel agent používa ' + trim(data) + '.', trim(why) && (/^aby /i.test(why.trim()) ?
+      'Tieto údaje potrebuje, aby ' + trim(why).slice(4) : trim(why)) + '.'].filter(
       Boolean).join(' ');
   }
   if (id !== 'F19' || !g.send || g.send === 'unknown') return '';
@@ -266,6 +274,11 @@ export function extraText(p, id) {
 // Explanations in the guide are keyed to the immutable option IDs.
 // The audit annex always uses the source wording.
 const friendly = {
+  'F10-01': 'Jedna konkrétna úloha',
+  'F10-02': 'Viac podobných úloh, pri ktorých vysvetlíme spoločné posúdenie',
+  'F10-05': 'Ukončenie služby a povinnosti dodávateľa',
+  'F27-04': 'Agent môže citlivý údaj odvodiť aj nepriamo',
+  'F08-04': 'Čo sme upravili alebo ešte potrebujeme overiť',
   'F01-03': 'Určená zodpovedná osoba radí a dohliada na ochranu údajov',
   'F01-04': 'Kontaktná osoba bez formálnej funkcie zodpovednej osoby',
   'F02-01': 'Externý dodávateľ modelu alebo jeho rozhrania',
@@ -369,6 +382,13 @@ export function fieldGap(p, id) {
     if (g.send === 'agent' && (!g.recipient || (g.recipient === 'other' && !g.detail.trim()))) return 'Ako agent určuje príjemcu správy?';
     if (g.send !== 'none') return '';
   }
+  if (id === 'F03' && !a.refs.trim() && a.text.trim() && !/\d|https?:|evidenc|záznam/iu.test(a.text))
+    return 'Doplňte označenie alebo odkaz na záznam v evidencii.';
+  if (id === 'F06' && a.text.trim() && !/\d{4}/.test(a.refs + ' ' + a.text))
+    return 'Uveďte dátum posúdenia aj s rokom.';
+  const gap = factsGap(p, id);
+  if (gap) return gap;
+  if (id === 'F20' && g?.facts?.flows.length) return '';
   if (id === 'F16' && a.choices.length) return '';
   if (id === 'F13' && !a.text.trim() && a.choices.length) {
     const groups = a.choices.filter(k => Number(k.slice(-2)) >= 12);
@@ -400,6 +420,8 @@ export function checks(p) {
     route
   });
   const picked = (id, n) => p.fields[id].choices.includes(id + '-' + String(n).padStart(2, '0')) && p.fields[id].status !== 'na';
+  if (g?.facts && (g.facts.law || g.facts.link) && !picked('F25', 3)) flag('fields.F25.conflict',
+    'Pri právnom základe zostal predpis bez voľby právnej povinnosti. Skontrolujte dôvod a uložený text.', 'guide/F25');
   if (g) {
     if (['none', 'person'].includes(g.send) && picked('F22', 9)) flag('fields.F22.conflict',
       'Pri postupe agent správu sám neodosiela, ale medzi oprávneniami má odosielanie správ. Preverte rozdiel.', 'guide/F22');
@@ -425,7 +447,15 @@ export function checks(p) {
     if (!files.length) return !record.evidence.trim();
     return files.some(e => e.status !== 'verified');
   }
-  for (const r of p.risks) {
+  for (const [i, r] of p.risks.entries()) {
+    for (const stage of ['inherent', 'residual']) {
+      const e = estimate(r, stage);
+      if (e.pending) flag('risks.' + r.id + '.' + stage + '.conflict',
+        (r.title || 'Riziko ' + (i + 1)) + ' · ' + e.name + '. ' + e.message, 'risks/' + i + '/' + stage + 'Level');
+    }
+    if (r.legalHigh === 'uncertain') flag('risks.' + r.id + '.high',
+      (r.title || 'Riziko ' + (i + 1)) + ' · Či zostáva vysoké riziko pre ľudí, ešte nevieme. Uveďte, čo treba zistiť.', 'risks/' + i +
+      '/legalHigh');
     if (r.sourceId && p.dispositions[r.sourceId]?.status === 'no') flag('risks.' + r.id + '.excluded',
       'Vylúčená situácia má zároveň pridané riziko. Skontrolujte dôvod vylúčenia.', 'risks/catalog/' + r.sourceId);
     if (r.residualBasis === 'validated' && linked(p, r.id).some(c => c.validation !== undefined && (c.state !== 'implemented' || c
@@ -450,6 +480,7 @@ export function checks(p) {
     'gates');
   return list;
 }
+const pickedAny = (p, id, keys) => p.fields[id].status !== 'na' && keys.some(k => p.fields[id].choices.includes(k));
 export function suggested(p) {
   const focused = new Map();
 
@@ -463,7 +494,8 @@ export function suggested(p) {
   if (p.fields.F23.choices.length || p.fields.F20.choices.includes('F20-03')) add('R02 R14 R17 R24',
     'V opise je pamäť alebo uchovávanie údajov.');
   if (p.fields.F02.choices.length) add('R08 R09 R16', 'Do postupu sú zapojení dodávatelia.');
-  if (p.fields.F33.choices.length) add('R04 R05 R07', 'Posudzujete rozhodovanie o ľuďoch.');
+  if (pickedAny(p, 'F13', ['F13-15', 'F13-06'])) add('R10 R16', 'Preverte aj správy o ďalších ľuďoch a citlivé prílohy.');
+  if (pickedAny(p, 'F33', ['F33-01', 'F33-02', 'F33-04'])) add('R04 R05 R07', 'Posudzujete rozhodovanie o ľuďoch.');
   if (p.fields.F22.choices.length) add('R11 R12 R19 R20', 'Agent má prístup k nástrojom.');
   return focused;
 }

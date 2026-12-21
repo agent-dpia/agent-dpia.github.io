@@ -52,6 +52,18 @@ import {
   relatedRecords
 } from './workspace.js';
 
+import {
+  estimate,
+  riskState,
+  controlState
+} from './assessment.js';
+import {
+  trial
+} from './prompts.js';
+import {
+  fieldText
+} from './guide.js';
+
 const riskNames = [
   'Agent si vytvorí príliš podrobný obraz o človeku', 'Agent si pamätá údaje dlhšie, než treba', 'Údaje sa použijú na iný účel',
   'O človeku rozhodne systém bez účinnej kontroly', 'Niektoré skupiny ľudí dostanú horší výsledok',
@@ -282,6 +294,22 @@ function catalog(ctx, type, id) {
     para(isRisk ? 'Začnite návrhmi podľa vašich odpovedí. Skontrolujte aj ostatné situácie a pri každej odôvodnite svoj výber.' :
       'Otvorte návrh a prečítajte si, ako možno overiť jeho účinnosť. Do vašej DPIA sa pridá iba po výbere.', 'hint'));
   const rows = s[type].slice();
+  const remaining = h('strong', {
+    'aria-live': 'polite'
+  });
+
+  function count() {
+    if (!isRisk) return;
+    const pending = rows.filter(x => {
+      const d = p.dispositions[x.id];
+      return !['yes', 'no'].includes(d.status) || !d.reason.trim() || (d.status === 'yes' && !p.risks.some(r => r.sourceId === x.id));
+    }).length;
+    remaining.textContent = 'Na posúdenie zostáva ' + pending + ' z ' + rows.length + ' situácií.';
+  }
+  if (isRisk) {
+    count();
+    view.append(remaining);
+  }
   const show = new Map();
   if (isRisk)
     for (const [k, v] of suggestions) show.set(k, v);
@@ -299,12 +327,16 @@ function catalog(ctx, type, id) {
   view.append(query, list);
 
   function item(x) {
-    const detail = fold(div('catalog-title', h('span', {}, label(x))), para(show.get(x.id) || x.title, 'hint'));
+    const detail = fold(div('catalog-title', h('span', {}, label(x))), para(show.get(x.id) || (isRisk ?
+      'Môže sa to stať pri vašom spôsobe práce?' : 'Zvážte, či by opatrenie znížilo konkrétne riziko.'), 'hint'));
     const body = detail.lastElementChild;
     const src = sourceDetails(isRisk ? 'Opis situácie a zdroje' : 'Návrh opatrenia, skúšky a zdroje', x.markdown, x.source.split('#')[0]);
     const orig = x.markdown.split('\n').filter(l => l.startsWith('**')).slice(0, 2).map(l => l.split('**').slice(2).join('').trim()).filter(
       Boolean);
-    for (const l of orig) body.append(para(l));
+    if (isRisk && x.id === 'R13') body.append(para(
+      'Pri vybavení jednej žiadosti sa v odpovedi objavia údaje iného človeka. Kto ich uvidí a aké následky to môže mať?'));
+    else if (!isRisk) body.append(para(trial(x.id), 'guide-tip'));
+    else if (orig.length) body.append(fold('Odborné vysvetlenie', orig.map(l => para(l))));
     if (isRisk) {
       const d = p.dispositions[x.id];
       const state = h('small', {}, ({
@@ -322,10 +354,14 @@ function catalog(ctx, type, id) {
       };
       body.append(field('Je táto situácia relevantná?', d, 'status', () => {
         changed();
+        count();
         state.textContent = statuses[d.status]
       }, {
         options: statuses
-      }), field('Prečo?', d, 'reason', changed, {
+      }), field('Prečo?', d, 'reason', () => {
+        changed();
+        count();
+      }, {
         rows: 2
       }));
     }
@@ -382,8 +418,9 @@ function joins(ctx, type, obj) {
     const picks = matchedControls(s.risks.find(x => x.id === obj.sourceId));
     if (picks.length) area.append(fold('Návrhy ochrany pre toto riziko', picks.map(id => {
       const c = s.controls.find(x => x.id === id);
-      return div('pick-control', h('strong', {}, label(c)), sourceDetails('Ako ochranu overiť?', c.markdown, c.source.split('#')[
-        0]), action('Pridať a prepojiť', () => add(ctx, 'controls', id, obj.id), 'soft', 'add'));
+      return div('pick-control', h('strong', {}, label(c)), fold('Ako ochranu overiť?', para(trial(id)), sourceDetails(
+        'Technický protokol a zdroje', c.markdown, c.source.split('#')[0])), action('Pridať a prepojiť', () => add(ctx,
+        'controls', id, obj.id), 'soft', 'add'));
     })));
     area.append(action('Pridať vlastné opatrenie', () => add(ctx, 'controls', '', obj.id), 'textlink', 'add'));
   } else if (type === 'controls') {
@@ -408,7 +445,44 @@ function joins(ctx, type, obj) {
   return area;
 }
 
-function editView(ctx, type, index) {
+function reuse(ctx, type, r, k, box, cb) {
+  const {
+    p,
+    s
+  } = ctx;
+  const question = {
+    scope: 'F10',
+    method: 'F44',
+    configuration: 'F21',
+    cause: 'F43',
+    baseline: 'F45'
+  } [k];
+  const options = new Set();
+  if (question && !(type === 'controls' && k === 'method') && p.fields[question].status !== 'na')
+    options.add(fieldText(p, s.fields.find(x => x.id === question)));
+  if (k === 'title' && r.sourceId) options.add(label(s[type].find(x => x.id === r.sourceId)));
+  if (type === 'controls' && k === 'method' && r.sourceId) options.add(trial(r.sourceId));
+  if (['owner', 'phase', 'horizon', 'configuration', 'scope'].includes(k) || (type === 'risks' && k === 'method'))
+    for (const rec of [...p.risks, ...p.controls]) {
+      if (rec !== r && rec[k] && !(k === 'method' && rec.description !== undefined)) options.add(rec[k]);
+    }
+  for (const val of [...options].filter(v => v && v.length <= LIMITS.text).slice(0, 2)) {
+    const input = box.querySelector('input,textarea');
+    const sample = button('Použiť · ' + (val.length > 80 ? val.slice(0, 80) + '…' : val), () => {
+      if (input.value) return;
+      r[k] = input.value = val;
+      sync();
+      cb();
+      input.focus();
+    }, 'reuse-value');
+    const sync = () => sample.hidden = !!input.value;
+    input.addEventListener('input', sync);
+    sync();
+    box.after(sample);
+  }
+}
+
+function editView(ctx, type, index, focus) {
   const {
     p,
     s,
@@ -422,8 +496,22 @@ function editView(ctx, type, index) {
   if (source) view.append(sourceDetails(type === 'risks' ? 'Príklad situácie a pôvodný podklad' : 'Návrh ochrany a overenie účinnosti',
     source.markdown, source.source.split('#')[0]));
   const steps = div('record-steps');
+  const short = type === 'risks' ? 'title cause harm owner additionalControls' :
+    type === 'controls' ? 'title description state owner method criterion' : '';
+  const shortKeys = short.split(' ');
+  const detailed = def.groups.map(([title, keys]) => [title, keys.split(' ').filter(k => !shortKeys.includes(k)).join(' ')]).filter(row =>
+    row[1]);
+  const groups = short ? [
+    [type === 'risks' ? 'Komu a ako môže vzniknúť ujma?' : 'Čo zmeníme a ako to preveríme?', short], ...detailed
+  ] : def.groups;
+  const details = fold('Odborné podrobnosti', para(
+    'Pred rozhodnutím prejdite aj tieto časti. Zostávajú v kontrole úplnosti aj v dokumente.', 'hint'));
+  const detailBody = details.lastElementChild;
+  const alerts = new Map();
+  if (type === 'controls' && source) view.append(para(trial(source.id), 'guide-tip'));
   const panels = [];
   const go = i => {
+    if (short && i > 0) details.open = true;
     panels.forEach((v, j) => v.open = i === j);
     panels[i].querySelector('summary').focus();
     panels[i].scrollIntoView({
@@ -434,40 +522,65 @@ function editView(ctx, type, index) {
   function update() {
     const flags = checks(p).filter(x => x.path.includes(r.id));
     check.replaceChildren(...flags.map(x => callout(x.message, true)));
+    if (short) {
+      const missing = checkProject(p, s).filter(x => x.path.startsWith(type + '.' + r.id + '.'));
+      details.querySelector('summary').firstChild.textContent = 'Odborné podrobnosti' + (missing.length ? ' · na preverenie ' + missing
+        .length : '');
+    }
+    for (const [stage, box] of alerts) {
+      const e = estimate(r, stage);
+      box.replaceChildren();
+      if (e.expected) box.append(para('Voliteľná stupnica šablóny · ' + riskEnums.inherentLevel[e.expected], 'guide-tip'));
+      if (e.message) box.append(callout(e.message, e.pending));
+    }
     panels.forEach((v, j) => {
-      const group = def.groups[j][1].split(' ');
+      const group = groups[j][1].split(' ');
       const cnt = group.filter(k => r[k]).length;
       v.querySelector('small').textContent = cnt ? cnt + ' / ' + group.length : ''
     });
   }
-  def.groups.forEach(([title, keys], i) => {
+  groups.forEach(([title, keys], i) => {
     const panel = fold(div('topic-label', h('span', {
       class: 'step-circle'
     }, i + 1), h('strong', {}, title), h('small')));
     const body = panel.lastChild;
-    if (type === 'risks' && [3, 5].includes(i)) body.append(callout(
+    if (type === 'risks' && keys.includes('Level')) body.append(callout(
       'Stupne vychádzajú z voliteľnej metódy. Pred odhadom dohodnite obdobie a spôsob hodnotenia. Pri neistote nevoľte automaticky najnižší stupeň.'
-      ), jump('Metóda hodnotenia', 'worksheets/syn-m1'));
-    if (type === 'controls' && i === 4) body.append(para(
+    ), jump('Metóda hodnotenia', 'worksheets/syn-m1'));
+    if (type === 'controls' && keys.includes('results')) body.append(para(
       'Odlišujte plánovanú a vykonanú skúšku. Pri neúspechu zachyťte aj nápravu a opakovanie.', 'hint'));
-    body.append(inputGroup(ctx, r, def.defs, def.enums, keys, type, () => {
+    const notify = () => {
       changed();
-      update()
-    }));
+      update();
+    };
+    const inputs = inputGroup(ctx, r, def.defs, def.enums, keys, type, notify);
+    body.append(inputs);
+    for (const input of inputs.querySelectorAll('[data-key]')) {
+      const k = input.dataset.key;
+      if (short && input.tagName !== 'SELECT') reuse(ctx, type, r, k, input.closest('label'), notify);
+      if (type === 'risks' && k.endsWith('Level')) {
+        const box = div('estimate');
+        box.setAttribute('aria-live', 'polite');
+        alerts.set(k.replace('Level', ''), box);
+        input.closest('label').after(box);
+      }
+    }
     if (type === 'evidence' && !i) body.append(h('h3', {}, 'O aký podklad ide?'), div('picklist', Object.entries(evidenceClasses).map(([
       v, title
     ]) => choice(title.slice(4), r.classes.includes(v), yes => {
       r.classes = yes ? [...r.classes, v] : r.classes.filter(k => k !== v);
       changed()
     }))));
-    body.append(div('actions', i < def.groups.length - 1 ? action('Ďalšia časť', () => go(i + 1), 'soft', 'arrow') : jump(
+    body.append(div('actions', i < groups.length - 1 ? action(short && !i ? 'Doplniť odborné údaje' : 'Ďalšia časť', () => go(i + 1),
+      'soft', 'arrow') : jump(
       'Späť na zoznam', type, 'link-button primary')));
     panel.open = i === 0;
     panels.push(panel);
-    steps.append(panel);
+    (short && i > 0 ? detailBody : steps).append(panel);
   });
   update();
-  view.append(steps, check, joins(ctx, type, r), div('actions', jump('Späť na zoznam', type, 'link-button primary'), jump('Na overenie',
+  view.append(steps, check, joins(ctx, type, r), ...(short ? [details] : []), div('actions', jump('Späť na zoznam', type,
+    'link-button primary'), jump('Na overenie',
     'todo'), button('Odstrániť záznam', guarded(async () => {
     if (!await confirmAction('Odstrániť záznam?', 'Záznam aj jeho prepojenia sa odstránia. Samostatné podklady zostanú.',
         'Odstrániť')) return;
@@ -476,6 +589,14 @@ function editView(ctx, type, index) {
     changed();
     location.hash = type;
   }), 'danger subtle')));
+  if (focus) {
+    const i = groups.findIndex(row => row[1].split(' ').includes(focus));
+    if (i >= 0) requestAnimationFrame(() => {
+      if (!view.isConnected) return;
+      go(i);
+      panels[i].querySelector('[data-key="' + focus + '"]')?.focus();
+    });
+  }
   return view;
 }
 
@@ -495,7 +616,7 @@ function decision(ctx, id) {
   };
   const view = div('narrow', head('Pred rozhodnutím',
       'Pre každú fázu skontrolujte podmienky. O nasadení rozhoduje oprávnená osoba prevádzkovateľa. Zodpovedná osoba pre ochranu údajov poskytuje radu.'
-      ),
+    ),
     sourceDetails('Ako posúdiť jednotlivé podmienky', s.sections09.find(x => x.id === 'rozhodnutie').markdown,
       'dpia-agenticka-ai/09-firemny-postup-a-prilohy.md'), jump('Preveriť otvorené body', 'todo', 'textlink', 'list'));
   const onChange = () => {
@@ -534,16 +655,16 @@ export function recordsView(ctx, type, id, sub) {
   attachGuide(p);
   if (type === 'gates') return decision(ctx, id);
   const def = types[type];
-  if (/^\d+$/.test(id) && p[type][Number(id)]) return editView(ctx, type, Number(id));
+  if (/^\d+$/.test(id) && p[type][Number(id)]) return editView(ctx, type, Number(id), sub);
   const view = div('narrow', div('title-row', head(def.name, def.desc), action(def.add, () => add(ctx, type), 'primary', 'add')));
   const next = order[order.indexOf(type) + 1],
     prev = order[order.indexOf(type) - 1];
   const url = k => k.startsWith('F') ? 'guide/' + k : k;
   if (p[type].length) {
     const list = div('record-list');
+    const flags = checks(p);
     for (const [i, r] of p[type].entries()) {
-      const info = type === 'risks' ? riskEnums.residualLevel[r.residualLevel] : type === 'controls' ? controlEnums.state[r.state] + ' · ' +
-        controlEnums.validation[r.validation] : evidenceEnums.status[r.status];
+      const info = type === 'risks' ? riskState(r, flags) : type === 'controls' ? controlState(r) : evidenceEnums.status[r.status];
       list.append(jump(div('record-link', h('strong', {}, recordName(r, s)), h('small', {}, info), icon('chevron')), type + '/' + i,
         'index-link'));
     }
@@ -555,10 +676,11 @@ export function recordsView(ctx, type, id, sub) {
       changed();
       location.hash = url(next)
     }, 'primary', 'arrow'));
+  if (type === 'risks') view.append(jump('Všetky témy', 'topics', 'textlink', 'list'));
   view.append(nextRow());
   if (type !== 'evidence') view.append(catalog(ctx, type, sub), nextRow());
   else if (!p.evidence.length) view.append(callout(
     'Príkladom je protokol o skúške s uvedením verzie, rozsahu, dátumu a výsledku. Po pridaní ho môžete priradiť k otázke, riziku aj opatreniu.'
-    ));
+  ));
   return view;
 }

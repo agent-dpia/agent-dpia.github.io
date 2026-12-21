@@ -52,15 +52,30 @@ import {
   recordName
 } from './report.js';
 
+import {
+  flowKeys,
+  openFacts,
+  factsGap
+} from './assessment.js';
+import {
+  hints,
+  colleagues
+} from './prompts.js';
+import {
+  LIMITS
+} from './model.js';
+// The shorter first pass never changes the coverage or completion rules.
+const firstPass = ['F14', 'F19', 'F10', 'F13', 'F20', 'F25', 'F43', 'F45'];
 const contextLabels = {
   F02: 'Dohody a zodpovednosti dodávateľov',
-  F09: 'Ako posúdiť potrebu DPIA',
+  F09: 'Potreba DPIA a skoršie posúdenia · odborná karta',
   F20: 'Tok a životnosť údajov',
   F33: 'Kto v skutočnosti rozhoduje',
-  F44: 'Ako zvoliť stupne rizika',
+  F44: 'Stupnica a pravidlá hodnotenia · odborná karta',
   F56: 'Kedy treba konzultovať s úradom'
 };
-export const cleanTitle = s => s.replace(/^(K\d\d|INFO-01|SYN-M1) /, '').replace('Screening', 'Posúdenie');
+export const cleanTitle = s => s.startsWith('K02 ') ? 'Potreba DPIA a skoršie posúdenia' : s.replace(/^(K\d\d|INFO-01|SYN-M1) /, '')
+  .replace('Screening', 'Posúdenie');
 export function topicIndex({
   p,
   s
@@ -79,6 +94,11 @@ export function topicIndex({
       'Začnite prvou témou alebo prejdite priamo na otázku, ku ktorej máte podklady.'),
     div('actions', jump('Pokračovať v sprievodcovi', 'guide', 'link-button primary', 'arrow'), jump(expert ? 'Témy sprievodcu' :
       'Odborný prehľad', expert ? 'topics' : 'expert', 'textlink', 'guide')), shown, search, box);
+
+  if (!expert) view.insertBefore(div('guided-box', h('strong', {}, 'Prvý prechod'),
+      para('Osem otázok na zorientovanie sa v prípade. Zvyšok doplníte v siedmich témach.'),
+      jump('Prejsť základné otázky', 'guide/' + (firstPass.find(id => !complete(p, id)) || 'F14') + '/start', 'textlink', 'arrow')),
+    shown);
 
   function fill() {
     const q = search.value.trim().toLocaleLowerCase('sk');
@@ -105,7 +125,8 @@ export function topicIndex({
       const details = fold(div('topic-label', !expert ? h('span', {
         class: 'step-circle'
       }, i + 1) : null, h('strong', {}, topic.name), !expert ? h('small', {}, answered + ' / ' + ids.filter(id => questions[id])
-        .length) : null), entries);
+        .length + (ids.some(id => specials[id]) ? ' otázok + ' + ids.filter(id => specials[id]).length + ' ďalší krok' + (ids
+          .filter(id => specials[id]).length > 1 ? 'y' : '') : '')) : null), entries);
       details.open = !!q || where === topic;
       box.append(details);
     });
@@ -171,7 +192,8 @@ function guidePurpose(ctx, refresh) {
       'vyhľadať informácie v interných dokumentoch', 'rozdeliť prijaté požiadavky podľa témy'
     ]],
     ['people', 'Pre koho je výsledok určený?', 'napr. pracovníkov podpory', ['pracovníkov podpory', 'zákazníkov e-shopu',
-    'zamestnancov']],
+      'zamestnancov'
+    ]],
     ['data', 'Ktoré údaje na to potrebuje?', 'napr. číslo objednávky', ['číslo objednávky a stav reklamácie', 'text prijatej žiadosti',
       'kontaktné údaje zákazníka'
     ]],
@@ -278,7 +300,7 @@ function upsertTask(p, id, question) {
   }
   return t;
 }
-export async function makeTask(ctx, id = '', question = '') {
+export async function makeTask(ctx, id = '', question = '', role = '') {
   const {
     p,
     changed,
@@ -286,11 +308,11 @@ export async function makeTask(ctx, id = '', question = '') {
   } = ctx;
   const obj = {
     question: question || nameOf(id),
-    owner: '',
+    owner: role,
     due: ''
   };
   if (!id && !question) obj.question = '';
-  const old = id && p.guide?.tasks.find(t => t.field === id && !t.done);
+  const old = !role && id && p.guide?.tasks.find(t => t.field === id && !t.done);
   if (old) Object.assign(obj, old);
   const body = div('', para('Úloha zostane v tomto prehliadači. Nič sa automaticky neodosiela.', 'hint'), field('Čo treba zistiť?', obj,
     'question', () => {}, {
@@ -306,6 +328,22 @@ export async function makeTask(ctx, id = '', question = '') {
       type: 'date'
     }
   }));
+  const templates = div('actions');
+  for (const [role, prompts] of Object.entries(colleagues)) {
+    if (!prompts[id]) continue;
+    templates.append(button(({
+      IT: 'Pre IT',
+      Dodávateľ: 'Pre dodávateľa',
+      Vedenie: 'Pre vedenie'
+    })[role] || 'Pre právne oddelenie', () => {
+      const area = body.querySelector('textarea'),
+        owner = body.querySelector('input');
+      area.value = obj.question = prompts[id];
+      owner.value = obj.owner = role;
+      area.focus();
+    }, 'soft'));
+  }
+  if (templates.children.length && !old) body.prepend(templates);
   const ok = await modal('Pridať na overenie', body, finish => [button('Zrušiť', () => finish(false)), button('Uložiť úlohu', () => {
     if (!obj.question.trim()) {
       body.querySelector('textarea').focus();
@@ -314,14 +352,26 @@ export async function makeTask(ctx, id = '', question = '') {
     finish(true)
   }, 'primary')]);
   if (!ok) return;
-  const t = upsertTask(p, id, obj.question);
+  if (!old && p.guide?.tasks.length >= LIMITS.records) return ctx.notice('Dosiahli ste limit počtu úloh.');
+  const t = upsertTask(p, role ? '' : id, obj.question);
+  t.field = id;
   Object.assign(t, obj);
-  if (id) p.fields[id].status = 'working';
+  if (id && p.fields[id].status !== 'na') p.fields[id].status = 'working';
   changed();
   if (!id) render();
   return t;
 }
 const examples = {
+  F01: 'O účele agenta rozhoduje Obchod, s. r. o. Kontakt na tím je podpora@example.org a na zodpovednú osobu dpo@example.org.',
+  F03: 'Vybavovanie reklamácií zákazníkov v e-shope.',
+  F04: 'Zatiaľ používame vymyslené objednávky. Termín pilotu s reálnymi údajmi preverí vedúca podpory.',
+  F05: 'Po skončení pilotu správca odoberie oprávnenia a od dodávateľa si vyžiada potvrdenie o vymazaní kópií.',
+  F07: 'Podpora opisuje postup, správca preverí prístupy, zodpovedná osoba poskytne radu. Rozhodnutie prijíma konateľ.',
+  F09: 'Pri zámene prípadov môže niekto získať adresu cudzieho zákazníka. Potrebu posúdenia ešte preverujeme.',
+  F11: 'Posúdenie skontrolujeme pred pilotom a pri zmene modelu, príjemcov alebo oprávnení.',
+  F12: 'Dokument bude prístupný vedúcej podpory, IT, zodpovednej osobe a konateľovi.',
+  F27: 'Pri reklamácii sa môže objaviť údaj o zdraví. Preverujeme, ako oddeliť prílohy pred odovzdaním agentovi.',
+  F45: 'Pracovník musí návrh skontrolovať. Či systém spoľahlivo oddeľuje dva prípady, preverí IT.',
   F10: 'Posudzujeme skúšobnú verziu asistenta pre reklamácie. Agent číta jednu objednávku. Nemá rozhodovať o vrátení peňazí.',
   F13: 'O zákazníkovi používame číslo objednávky a opis reklamácie. O pracovníkovi podpory evidujeme, kto odpoveď schválil.',
   F20: 'Pracovník otvorí reklamáciu. Agent dostane číslo prípadu a jeho stav. Návrh sa vráti do systému podpory. Dobu uchovávania u dodávateľa treba ešte overiť.',
@@ -336,6 +386,11 @@ const examples = {
   F49: 'Správca pred pilotom preverí oddelenie dvoch skúšobných účtov. Pri zámene sa nesmie zobraziť ani návrh správy. Výsledok zdokumentuje nezávislý overovateľ.'
 };
 const extraHelp = {
+  F08: 'Kolega musí vedieť zopakovať hodnotenie aj po zmene dodávateľa alebo verzie modelu.',
+  F09: 'Aby bolo zrejmé, prečo posúdenie robíte. Uveďte aj prípadné dobrovoľné dôvody a otvorené podmienky.',
+  F10: 'Pri zmene z prípravy návrhu na samostatné odosielanie už pôvodné posúdenie nemusí vystihovať všetky riziká.',
+  F20: 'Kópia správy môže zostať v zálohách či u dodávateľa aj po tom, ako ju pracovník zo schránky odstránil.',
+  F44: 'Rovnaká stupnica umožní porovnať odhad pred zmenou aj po zmene.',
   F14: 'Názov oblasti, ako je zákaznícka podpora, ešte nevysvetľuje účel. Konkrétny výsledok potrebujete pri posudzovaní, či sú údaje naozaj potrebné.',
   F19: 'Odoslať návrh a rozhodnúť o uznaní reklamácie sú rozdielne úkony. Každý si môže vyžadovať inú ochranu.',
   F22: 'Porovnajte bežnú úlohu s tým, čo nástroj technicky dovolí. Overte aj to, čo je agentovi výslovne zakázané.',
@@ -361,7 +416,11 @@ export function guideView(ctx, id, ret, sub) {
   const index = order.indexOf(id),
     idx = topic.ids.indexOf(id);
   const dest = next => questions[next] ? 'guide/' + next : next || 'document';
-  const after = ret === 'document' ? 'document/' + (Object.hasOwn(reportNames, sub) ? sub : 'full') + '/' + id : ret === 'todo' ? 'todo' :
+  const short = (ret === 'start' || (!ret && g.firstPass && g.last === id)) && firstPass.includes(id);
+  const position = firstPass.indexOf(id);
+  const shortNext = firstPass[position + 1];
+  const after = short ? (shortNext ? 'guide/' + shortNext + '/start' : 'risks') : ret === 'document' ? 'document/' + (Object.hasOwn(
+      reportNames, sub) ? sub : 'full') + '/' + id : ret === 'todo' ? 'todo' :
     dest(order[index + 1]);
   const preview = div('paper'),
     status = div('answer-state'),
@@ -380,10 +439,22 @@ export function guideView(ctx, id, ret, sub) {
     div('step-track', topics.map((t, i) => jump(h('span', {
       class: 'sr-only'
     }, t.name), dest(t.ids[0]), i === number - 1 ? 'active' : t.ids.every(x => !questions[x] || complete(p, x)) ? 'done' : ''))));
-  const side = div('question-side', stepbar, div('question-block', para('Otázka ' + (idx + 1) + ' z ' + topic.ids.length, 'kicker'),
+  const questionIds = topic.ids.filter(key => questions[key]);
+  const side = div('question-side', stepbar, div('question-block', para(short ? 'Prvý prechod · otázka ' + (position + 1) + ' z ' +
+      firstPass.length : 'Otázka ' + (questionIds.indexOf(id) + 1) + ' z ' + questionIds.length, 'kicker'),
     heading, para(questions[id][1], 'lead'), fieldMain));
 
+  if (short) stepbar.replaceChildren(div('step-head', h('strong', {}, 'Prvý prechod'), jump('Všetky témy', 'topics', 'textlink', 'list')),
+    para('Zbierate základné fakty. Ďalšie otázky zostanú otvorené.', 'hint'),
+    jump('Prejsť na všetky otázky', 'guide/' + id + '/all', 'textlink'),
+    div('step-track', firstPass.map((key, i) => jump(h('span', {
+      class: 'sr-only'
+    }, nameOf(key)), 'guide/' + key + '/start', i === position ? 'active' : complete(p, key) ? 'done' : ''))));
+  else if (id === 'F14') stepbar.append(jump('Začať kratšie · 8 otázok a potom riziká', 'guide/F14/start', 'textlink', 'arrow'));
+  const lawPanel = div('guided-box');
+
   function paint() {
+    lawPanel.hidden = !a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
     const copy = fieldText(p, f),
       gap = fieldGap(p, id),
       chosen = selection(f, a);
@@ -399,7 +470,13 @@ export function guideView(ctx, id, ret, sub) {
       'Rozpracované' : '';
   }
 
+  function rememberMode() {
+    if (short) g.firstPass = true;
+    else if (!ret || ret === 'all') delete g.firstPass;
+  }
+
   function refresh() {
+    rememberMode();
     if (!na) a.status = 'working';
     g.last = id;
     error.replaceChildren();
@@ -449,6 +526,26 @@ export function guideView(ctx, id, ret, sub) {
     'list'));
   if (['F47', 'F48', 'F49', 'F50'].includes(id)) shortcuts.append(jump('Opatrenia a skúšky', 'controls', 'textlink', 'shield'));
   if (['F55', 'F56', 'F57'].includes(id)) shortcuts.append(jump('Podmienky rozhodnutia', 'gates', 'textlink', 'file'));
+  const details = g.facts || openFacts();
+  const touch = () => {
+    g.facts = details;
+    refresh();
+  };
+  const reviewedKey = id === 'F09' ? 'need' : id === 'F27' ? 'sensitive' : '';
+  const review = reviewedKey ? field('Máte už dosť podkladov na záver?', details, reviewedKey, touch, {
+    options: {
+      '': 'Vyberte stav',
+      open: 'Ešte preverujeme',
+      reviewed: 'Posúdené – dôvody uvádzam v odpovedi'
+    }
+  }) : null;
+  const insert = (label, value) => button(label, () => {
+    const next = [a.text, value].filter(Boolean).join('\n');
+    if (next.length > LIMITS.text) return ctx.notice('Skráťte odpoveď pred vložením.');
+    text.querySelector('textarea').value = a.text = next;
+    refresh();
+    text.querySelector('textarea').focus();
+  }, 'soft');
   if (!na) {
     if (id === 'F14') {
       const build = guidePurpose(ctx, refresh);
@@ -466,47 +563,116 @@ export function guideView(ctx, id, ret, sub) {
     } else {
       const related = relatedText(ctx, id);
       if (related) fieldMain.append(related);
+      if (hints[id]) fieldMain.append(para(hints[id], 'guide-tip'));
+      if (id === 'F44') fieldMain.append(fold('Ako vyberiem stupeň rizika?',
+        para(
+          'Zvážte trvanie ujmy a možnosť nápravy. Napríklad vyzradenú adresu nemožno vziať späť. Potom odhadnite, ako často by ju mohol dostať nesprávny človek.'
+          ),
+        para('Šablóna porovná oba stupne podľa voliteľnej tabuľky. Vlastný postup vysvetlite a uveďte, kto ho schválil.'),
+        jump('Otvoriť pravidlá a tabuľku', 'worksheets/syn-m1/F44')));
+      if (id === 'F26' && complete(p, 'F25') && p.fields.F25.choices.length && !p.fields.F25.choices.includes('F25-06') && !a.text && !a
+        .reason && !a.choices.length)
+        fieldMain.append(div('guided-box', h('strong', {}, 'Používate oprávnený záujem pri inom účele?'),
+          para('Ak áno, pokračujte nižšie. Inak si skontrolujte navrhnutý dôvod a potvrďte ho.'),
+          button('Nie, navrhnúť dôvod vylúčenia', async () => {
+            if (a.text || a.reason || a.choices.length) return ctx.notice('Odpoveď už obsahuje údaje. Skontrolujte ich cez voľbu „Netýka sa nás“.');
+            const proposal = {reason: 'Pri žiadnom z posudzovaných účelov neuplatňujeme oprávnený záujem.'};
+            const input = field('Dôvod vylúčenia',proposal,'reason',()=>{});
+            const ok = await modal('Potvrdiť dôvod vylúčenia?',input,finish=>[
+              button('Zrušiť',()=>finish(false)),button('Potvrdiť dôvod',()=>{
+                if(proposal.reason.trim()) finish(true);
+                else input.querySelector('textarea').focus();
+              },'primary')]);
+            if(!ok) return;
+            a.reason = proposal.reason;
+            a.status = 'na';
+            g.last = id;
+            watcher();
+            render();
+          }, 'soft')));
+      if (id === 'F20') fieldMain.append(flowEditor(ctx, details, touch));
       if (examples[id]) fieldMain.append(fold('Ako môže vyzerať odpoveď?', para(examples[id]), para(
-        'Fiktívny príklad. Do posúdenia sa neprenesie.', 'hint')));
+        'Fiktívny príklad. Použite iba to, čo u vás platí.', 'hint'), insert('Vložiť príklad na úpravu', examples[id])));
+      if (['F03', 'F06'].includes(id)) fieldMain.append(field(id === 'F03' ? 'Číslo alebo odkaz na evidenciu' : 'Dátum posúdenia', a,
+        'refs', refresh, {
+          small: true
+        }));
+      if (id === 'F08') fieldMain.append(insert('Vložiť názov a verziu metodiky', 'Používame metodiku AgentDPIA vo verzii ' + s
+        .methodology + '.'));
+      if (id === 'F25') lawPanel.append(h('strong', {}, 'Z čoho vyplýva právna povinnosť?'),
+        field('Predpis a konkrétne ustanovenie', details, 'law', touch, {
+          rows: 2
+        }),
+        field('Na ktorý účel sa povinnosť vzťahuje a prečo?', details, 'link', touch, {
+          rows: 2
+        }));
+      if (id === 'F33' && g.send === 'person') fieldMain.append(para(
+        'Uviedli ste, že správu posiela pracovník. Kto rozhodne o samotnom výsledku a môže ho zmeniť?', 'guide-tip'));
+      if (id === 'F22' && g.send === 'agent') fieldMain.append(para(
+        'Agent môže odosielať správy. Skontrolujte aj príjemcu a obmedzenia pri prílohách.', 'guide-tip'));
+      if (id === 'F27' && p.fields.F13.choices.includes('F13-06')) fieldMain.append(callout(
+        'V údajoch ste uviedli citlivý obsah. Preverte, za akých podmienok ho smiete spracúvať.', true));
       fieldMain.append(para(id === 'F13' ?
           'Vyberte skupinu ľudí a konkrétne údaje. Pri viacerých skupinách doplňte, ktoré údaje patria ku ktorej.' : id === 'F16' ?
           'Môžete vybrať viac činností alebo opísať vlastnú.' :
           'Možnosti slúžia ako pomôcka. Vyberte, čo platí, a doplňte podrobnosti. Môžete napísať aj iba vlastnú odpoveď.', 'hint'),
-        options, text);
+        options, ...(id === 'F25' ? [lawPanel] : []), text, ...(review ? [review] : []));
+      if (review) fieldMain.append(para('Pri voľbe „Ešte preverujeme“ v ďalšom kroku pripravíte otázku pre kolegu.', 'hint'));
     }
   } else {
     fieldMain.append(callout('Otázka je označená ako nepoužiteľná. Odôvodnenie sa zobrazí aj v dokumente.'), reason);
   }
-  const extra = fold('Odôvodnenie a podklady', na ? null : reason, refs, relatedRecords(ctx, id, refresh), evidencePicker(ctx, id,
-  refresh));
+  const extra = fold('Odôvodnenie a podklady', na ? null : reason, !na && ['F03', 'F06'].includes(id) ? null : refs, relatedRecords(ctx, id,
+    refresh), evidencePicker(ctx, id,
+    refresh));
   fieldMain.append(extra, shortcuts, fold('Prečo sa pýtame?', para(extraHelp[id] || f.question.replace(/\*+/g, '')), para(
       'Toto je zjednodušená otázka autorov aplikácie. V odbornom znení nájdete úplný rozsah a odkazy na zdroje.', 'hint'),
     sourceDetails('Odborné znenie a citácie', f.markdown, f.source.split('#')[0]), jump('Otvoriť zdroj', '' + sourceRoute(f.source),
       'textlink', 'guide')));
 
+  for (const task of g.tasks.filter(t => t.field === id && t.reply.trim())) {
+    const reply = [task.owner, task.reply].filter(Boolean).join(' – ');
+    const box = div('guided-box', h('strong', {}, 'Výsledok overenia'), para(reply, 'prose'));
+    if (!na && !a.text.includes(reply)) box.append(insert('Pripojiť k odpovedi', reply));
+    fieldMain.prepend(box);
+  }
+
   function advance() {
-    if (ret !== 'document' && ret !== 'todo') g.last = order[index + 1] || id;
+    rememberMode();
+    if (short) {
+      g.last = shortNext || 'risks';
+      if (!shortNext) delete g.firstPass;
+    } else if (ret !== 'document' && ret !== 'todo') g.last = order[index + 1] || id;
     changed();
     location.hash = after;
   }
-  const next = action(ret === 'document' ? 'Späť do dokumentu' : ret === 'todo' ? 'Späť na overenie' : 'Pokračovať', () => {
-    if (!na && id === 'F19' && g.send === 'unknown') {
-      upsertTask(p, id, 'Kto má právo odosielať správy a ako je to nastavené?');
-      a.status = 'working';
+  const next = action(short && !shortNext ? 'Prejsť na riziká' : ret === 'document' ? 'Späť do dokumentu' : ret === 'todo' ?
+    'Späť na overenie' : 'Pokračovať', () => {
+      if (!na && id === 'F19' && g.send === 'unknown') {
+        if (g.tasks.length >= LIMITS.records && !g.tasks.some(t => t.field === id && !t.done)) return ctx.notice(
+          'Dosiahli ste limit počtu úloh.');
+        upsertTask(p, id, 'Kto má právo odosielať správy a ako je to nastavené?');
+        a.status = 'working';
+        advance();
+        return
+      }
+      if (!na && reviewedKey && details[reviewedKey] === 'open') {
+        makeTask(ctx, id).then(t => {
+          if (t) advance();
+        });
+        return;
+      }
+      const missing = fieldGap(p, id);
+      if (missing) {
+        error.replaceChildren(callout(missing + (na ? '' : ' Ak údaje ešte nemáte, zvoľte „Zatiaľ neviem“.'), true));
+        error.scrollIntoView({
+          block: 'nearest'
+        });
+        return
+      }
+      if (!na) a.status = 'answered';
       advance();
-      return
-    }
-    const missing = fieldGap(p, id);
-    if (missing) {
-      error.replaceChildren(callout(missing + (na ? '' : ' Ak údaje ešte nemáte, zvoľte „Zatiaľ neviem“.'), true));
-      error.scrollIntoView({
-        block: 'nearest'
-      });
-      return
-    }
-    if (!na) a.status = 'answered';
-    advance();
-  }, 'primary', 'arrow');
+    }, 'primary', 'arrow');
   const naButton = button(na ? 'Vrátiť sa k odpovedi' : 'Netýka sa nás', async () => {
     if (!na && (a.choices.length || a.text || a.reason || fieldText(p, f) || id === 'F19' && g.send)) {
       if (!await confirmAction('Nahradiť odpoveď odôvodnením?', 'Text a výbery k tejto otázke sa vymažú. Zdrojové odkazy zostanú.',
@@ -523,6 +689,11 @@ export function guideView(ctx, id, ret, sub) {
         recipient: ''
       });
     }
+    if (!na && g.facts) {
+      if (reviewedKey) details[reviewedKey] = '';
+      if (id === 'F25') details.law = details.link = '';
+      if (id === 'F20') details.flows = [];
+    }
     a.status = na ? 'working' : 'na';
     g.last = id;
     watcher();
@@ -530,11 +701,22 @@ export function guideView(ctx, id, ret, sub) {
     document.querySelector('[data-answer="text"],.answer-form textarea')?.focus();
   }, 'subtle');
   const later = button('Zatiaľ neviem', async () => {
-    if (await makeTask(ctx, id, questions[id][0])) advance()
+    if (await makeTask(ctx, id, questions[id][0])) {
+      if (reviewedKey) {
+        details[reviewedKey] = 'open';
+        g.facts = details;
+      }
+      advance();
+    }
   }, 'subtle');
   const atNext = advance;
+  if (!na && Object.values(colleagues).some(map => map[id])) fieldMain.append(
+    button('Pripraviť otázku pre kolegu', async () => {
+      if (await makeTask(ctx, id)) render()
+    }, 'textlink'));
   fieldMain.append(error, div('decision-row', na ? null : later, naButton, button('Preskočiť', atNext, 'subtle')), div('actions next-row',
-    index ? jump('Späť', dest(order[index - 1]), 'textlink', 'back') : null, status, next));
+    short && position > 0 ? jump('Späť', 'guide/' + firstPass[position - 1] + '/start', 'textlink', 'back') : index ? jump('Späť', dest(
+      order[index - 1]), 'textlink', 'back') : null, status, next));
   paint();
   return div('case-layout', side, div('paper-side', preview, div('aside-links', jump('Odborný prehľad', 'expert', 'textlink', 'guide'),
     jump('Pridať podklad', 'evidence', 'textlink', 'add'))));
@@ -613,7 +795,7 @@ export function evidencePicker({
     change();
   })));
 }
-export function tasksView(ctx) {
+export function tasksView(ctx, taskId) {
   const {
     p,
     s,
@@ -628,13 +810,24 @@ export function tasksView(ctx) {
   const view = div('narrow', div('title-row', head('Na overenie',
     'Zistite, čo ešte potrebujete od kolegov a ktoré odpovede si vyžadujú kontrolu.'), action('Pridať úlohu', guarded(() => makeTask(
     ctx)), 'primary', 'add')));
+  const prioritiesBox = priorities(p, s, issues);
+  if (prioritiesBox) view.append(prioritiesBox);
+  view.append(fold('Otázky pre kolegov', para('Vyberte otázku, upravte ju a skopírujte pre kolegu. Aplikácia ju sama neodosiela.'),
+    ...Object.entries(colleagues).map(([role, items]) => fold(role, ...Object.entries(items).map(([id, line]) =>
+      div('prompt-row', para(line), button('Pripraviť úlohu', async () => {
+        if (await makeTask(ctx, id, line, role)) render();
+      }, 'soft'), button('Kopírovať', guarded(async () => {
+        await navigator.clipboard.writeText(line);
+        notice('Otázka je v schránke.')
+      }), 'textlink')))))));
   const pending = g.tasks.filter(t => !t.done);
   const alerts = g.changes.filter(x => !x.resolution.trim());
-  if (flags.length) view.append(h('h2', {}, 'Skontrolujte súvislosti'), flags.map(x => callout(div('', para(x.message), jump('Preveriť', x
+  if (flags.length) view.append(fold('Všetky upozornenia · ' + flags.length, flags.map(x => callout(div('', para(x.message), jump(
+    'Preveriť', x
     .route)), true)).reduce((a, b) => {
     a.append(b);
     return a
-  }, div('stack')));
+  }, div('stack'))));
   for (const x of alerts) {
     const obj = {
       resolution: ''
@@ -657,6 +850,11 @@ export function tasksView(ctx) {
 
   function taskBlock(t) {
     const body = div('sheet task');
+    if (t.id === taskId) requestAnimationFrame(() => body.querySelector('textarea')?.focus());
+    if (t.field) {
+      const current = fieldText(p, s.fields.find(x => x.id === t.field));
+      body.append(fold('Doterajšia odpoveď', para(current || 'Odpoveď zatiaľ chýba.', 'prose')));
+    }
     body.append(div('kicker', t.done ? 'Vybavené' : t.field ? 'Zo sprievodcu' : 'Vlastná úloha'),
       field('Čo treba zistiť?', t, 'question', changed, {
         rows: 2
@@ -673,12 +871,18 @@ export function tasksView(ctx) {
         if (!t.reply.trim()) t.done = false;
         changed()
       }),
+      t.field && p.fields[t.field].status !== 'na' && !t.done ? h('label', {
+        class: 'pick'
+      }, h('input', {
+        type: 'checkbox',
+        'data-apply': 'yes'
+      }), 'Pri uzavretí skontrolovať a pripojiť výsledok k odpovedi') : '',
       div('actions', t.field ? jump('Doplniť odpoveď', 'guide/' + t.field + '/todo', 'link-button soft', 'edit') : null,
         action('Kopírovať otázku', guarded(async () => {
           await navigator.clipboard.writeText(t.question);
           notice('Otázka je v schránke.')
         }), 'quiet', 'copy'),
-        button(t.done ? 'Znovu otvoriť' : 'Označiť ako vybavené', () => {
+        button(t.done ? 'Znovu otvoriť' : 'Označiť ako vybavené', async () => {
           const ta = body.querySelectorAll('textarea')[1];
           if (!t.done && !t.reply.trim()) {
             ta.focus();
@@ -689,6 +893,23 @@ export function tasksView(ctx) {
             });
             return
           }
+          if (!t.done && t.field) {
+            const a = p.fields[t.field];
+            const reply = [t.owner, t.reply].filter(Boolean).join(' – ');
+            if (a.status !== 'na' && !a.text.includes(reply)) {
+              const excerpt = (a.text || 'Zatiaľ bez textu') + '\n\nDoplnenie\n' + reply;
+              if (body.querySelector('[data-apply]')?.checked) {
+                if (a.text.length + reply.length + 2 > LIMITS.text) return notice('Skráťte text výsledku pred pripojením.');
+                if (!await modal('Pripojiť výsledok k odpovedi?', para(excerpt, 'prose'), finish => [
+                    button('Zrušiť', () => finish(false)), button('Pripojiť výsledok', () => finish(true), 'primary')
+                  ])) return;
+                const watch = changeWatcher(ctx, s.fields.find(x => x.id === t.field));
+                a.text = [a.text, reply].filter(Boolean).join('\n\n');
+                a.status = 'working';
+                watch();
+              }
+            }
+          }
           t.done = !t.done;
           changed();
           render();
@@ -696,7 +917,7 @@ export function tasksView(ctx) {
         }, 'primary'),
         button('Odstrániť', guarded(async () => {
           if (await confirmAction('Odstrániť úlohu?', 'Odstráni sa aj výsledok overenia. Odpoveď v posúdení zostane.',
-            'Odstrániť')) {
+              'Odstrániť')) {
             g.tasks = g.tasks.filter(x => x !== t);
             changed();
             render()
@@ -733,7 +954,8 @@ export function tasksView(ctx) {
     const ids = [...new Set(all.map(x => x.path.split('.')[1]))];
     const items = type === 'decision' ? [jump('Doplniť rozhodnutie', 'gates/decision', 'index-link')] : ids.map(id => {
       const rec = p[type]?.find?.(x => x.id === id);
-      if (rec) return jump(recordName(rec, s), type + '/' + p[type].indexOf(rec), 'index-link', 'edit');
+      if (rec) return jump(recordName(rec, s), all.find(x => x.path.split('.')[1] === id)?.route || type + '/' + p[type].indexOf(rec),
+        'index-link', 'edit');
       const item = [...s.worksheets, ...s.risks, ...s.gates].find(x => x.id === id);
       return jump(item ? cleanTitle(item.title) : 'Overiť prepojenia', type === 'dispositions' ? 'risks/catalog/' + id : type + '/' +
         id, 'index-link', 'edit');
@@ -808,4 +1030,71 @@ export function documentView(ctx, mode, focus) {
       'document/full', 'textlink', 'doc')));
   }
   return report;
+}
+
+function flowEditor(ctx, details, touch) {
+  const box = div('flow-list');
+  const paint = () => {
+    box.replaceChildren(...details.flows.map((row, i) => {
+      const cells = Object.entries(flowKeys).map(([k, label]) => field(label, row, k, touch, {
+        small: true,
+        attrs: {
+          maxlength: 1000
+        }
+      }));
+      return div('guided-box', h('strong', {}, 'Krok ' + (i + 1)), div('flow-grid', cells),
+        button('Odstrániť krok', async () => {
+          if (Object.values(row).some(Boolean) && !await confirmAction('Odstrániť krok?', 'Ostatné kroky zostanú zachované.',
+              'Odstrániť')) return;
+          details.flows.splice(i, 1);
+          touch();
+          paint();
+        }, 'subtle danger'));
+    }));
+  };
+  paint();
+  return div('flow-list', para('Zadajte jednotlivé kroky alebo opíšte celý postup nižšie vlastnými slovami.', 'hint'), box,
+    button('Pridať krok toku údajov', () => {
+      if (details.flows.length >= LIMITS.rows) return ctx.notice('Dosiahli ste limit počtu krokov.');
+      details.flows.push(Object.fromEntries(Object.keys(flowKeys).map(key => [key, ''])));
+      touch();
+      paint();
+      box.lastChild.querySelector('input').focus();
+    }, 'soft'));
+}
+
+function priorities(p, s, issues) {
+  const candidates = [];
+  const add = (who, text, route) => {
+    if (!candidates.some(x => x.route === route)) candidates.push({
+      who,
+      text,
+      route
+    });
+  };
+  for (const x of issues.filter(x => x.path === 'decision.conflict' || x.path.endsWith('.high')))
+    add('Vedenie a zodpovedná osoba', x.message, x.route);
+  for (const id of ['F25', 'F09', 'F27', 'F56']) {
+    const a = p.fields[id];
+    if (!complete(p, id) && (a.status || a.choices.length || a.text)) add(p.guide.tasks.find(t => t.field === id && !t.done)?.owner ||
+      'Zodpovedná osoba', factsGap(p, id) || nameOf(id), 'guide/' + id + '/todo');
+  }
+  for (const x of issues.filter(x => /\.(conflict|protection|excluded)$/.test(x.path)))
+    add('Tím posúdenia', x.message.length > 165 ? x.message.slice(0, 160).replace(/\s+\S*$/, '') + '…' : x.message, x.route);
+  for (const task of p.guide.tasks.filter(t => !t.done)) add(task.owner || 'Určte kolegu', task.question, 'todo/task/' + task.id);
+  for (const [i, c] of p.controls.entries())
+    if (c.critical === 'yes' && c.validation !== 'pass')
+      add(c.owner || 'IT', 'Overte opatrenie „' + recordName(c, s) + '“.', 'controls/' + i + '/validation');
+  for (const id of order.filter(id => questions[id] && !complete(p, id))) add('Tím posúdenia', nameOf(id), 'guide/' + id + '/todo');
+  for (const issue of issues) add('Odborné posúdenie', issue.message, issue.route);
+  if (!candidates.length) return null;
+  return div('priorities', h('h2', {}, 'Čím začať'), para('Odporúčané poradie. Všetky otvorené body nájdete nižšie.', 'hint'),
+    ...candidates.slice(0, 3).map(({
+      who,
+      text,
+      route
+    }, i) => jump(div('priority', h('span', {
+        class: 'step-circle'
+      }, i + 1),
+      div('', h('small', {}, who), h('strong', {}, text)), icon('chevron')), route, 'index-link')));
 }

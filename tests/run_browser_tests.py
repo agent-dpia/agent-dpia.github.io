@@ -6,7 +6,7 @@ import os, subprocess, sys, tempfile, threading
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ['persistence_test.py', 'ui_test.py', 'edge_test.py',
-          'recovery_test.py', 'backup_test.py', 'lifecycle_test.py']
+          'recovery_test.py', 'backup_test.py', 'lifecycle_test.py','dpo_test.py']
 
 
 class Handler(SimpleHTTPRequestHandler):

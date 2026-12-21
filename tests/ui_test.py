@@ -228,6 +228,7 @@ def all_questions():
     for field in DATA['fields']:
         key = field['id']
         goto('guide/'+key, 'input[name='+key+']' if key!='F23' else '.answer-form textarea')
+        assert 'null' not in page.locator('.answer-form').inner_text().splitlines(), key
         if key == 'F23':
             expect(page.locator('.question-block h1')).to_contain_text('pamät')
         else:

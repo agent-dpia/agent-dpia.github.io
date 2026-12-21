@@ -520,7 +520,7 @@ function exampleView() {
         'Ak sa do odpovede dostanú údaje iného zákazníka, príjemca sa môže dozvedieť, čo si tento človek kúpil.'),
       h('h3', {}, 'Navrhovaná skúška'), para(
         'Správca pred pilotom preverí na dvoch skúšobných účtoch, že sa údaje cudzej objednávky nedostanú ani do návrhu správy. Výsledok zatiaľ chýba.'
-        ));
+      ));
     paper.replaceChildren(div('paper-label', icon('doc'), 'Ukážka posúdenia'), body);
     follow.replaceChildren(...(value ? [h('h3', {}, draft ? 'Môže pracovník správu zastaviť?' : auto ? 'Ako sa overí príjemca?' :
       'Otázka pre správcu aplikácie'), para(draft ? 'Overte, či môže upraviť návrh alebo odmietnuť odoslanie.' : auto ?
@@ -579,7 +579,7 @@ function fieldCard(f) {
       class: 'hint'
     },
     'Vyberte žiadnu, jednu alebo viac možností. Voľby možno kombinovať s vlastným textom. Sú to nevýlučné príklady; nič nepredpokladajú o vašej organizácii.'
-    ), h('div', {
+  ), h('div', {
     class: 'options-grid'
   }, f.options.map(o => {
     const checkbox = h('input', {
@@ -676,7 +676,7 @@ function worksheetsView(id = 'k01') {
     class: 'editor'
   }, sectionHeading('Doplňujúce karty a protokoly',
     'Doplňujúce odborné otázky k tej istej DPIA. Ak niektorú kartu vylúčite, zaznamenajte dôvod. Pôvodné označenia zostali pri zdrojoch.'
-    ), h('label', {
+  ), h('label', {
     class: 'field'
   }, 'Karta alebo príloha', picker), h('h2', {}, cleanTitle(w.title)), sourceDetails('Celý pôvodný kontext, podmienky a zdroje', w
     .markdown, w.source.split('#')[0]), h('div', {
@@ -686,6 +686,9 @@ function worksheetsView(id = 'k01') {
   }), field('Ďalšie súvislosti a podklady', a, 'refs', changed, {
     small: true
   })), field('Prečo sa vás karta týka alebo netýka?', a, 'reason', changed));
+  if (w.id === 'syn-m1') view.querySelector('.details-source').open = true;
+  if (w.id === 'k02') view.querySelector('h2:last-of-type')?.after(note(
+    'Pri prvej DPIA začnite dôvodmi posúdenia. Použitie skoršej DPIA riešte iba vtedy, ak takú máte.'));
   view.append(relatedRecords(context(), w.id, changed));
   for (const p of w.prompts) {
     const parts = p.label.split(' | ');
@@ -775,7 +778,7 @@ async function backupAll() {
   await modal('Stiahnutie zálohy po častiach', h('div', {}, h('p', {}, 'Celá záloha má ' + all.length + ' DPIA a je rozdelená do ' +
     batches.length + ' samostatne obnoviteľných častí do 20 MiB.'), h('p', {},
     'Stiahnite každú časť vlastným tlačidlom a uchovajte všetky súbory. Každú časť možno samostatne importovať; obsah externých dôkazov sa nepripája.'
-    )), finish => [...batches.map((batch, index) => button('Stiahnuť časť ' + (index + 1) + ' z ' + batches.length, guarded(() => {
+  )), finish => [...batches.map((batch, index) => button('Stiahnuť časť ' + (index + 1) + ' z ' + batches.length, guarded(() => {
     download(serializeBackup(batch, schema), 'dpia-zaloha-cast-' + (index + 1) + '-z-' + batches.length + '.json');
   }), 'primary')), button('Zavrieť', () => finish(true))]);
 }
@@ -815,7 +818,7 @@ function libraryView(path = '', anchor = '', version = renderVersion) {
     }, sectionHeading('Podklady a zdroje', 'Metodické podklady, zdrojové referencie a mapa položiek EDPB. Zdrojový stav: 2.12.2026.'),
     note(
       'V zdrojových dokumentoch znamená SYN vlastnú adaptáciu alebo príklad autorov, REF je odkaz na zdroj a EVID označuje podklady organizácie. Každú DPIA prispôsobte nasadeniu a odborne skontrolujte.'
-      ));
+    ));
   if (path) {
     const m = schema.materials.find(m => m.path === path);
     if (!m || !m.path.endsWith('.md')) {
@@ -902,19 +905,19 @@ function settingsView() {
   const view = h('div', {
     class: 'editor'
   }, sectionHeading('Ochrana dát a inštalácia', 'Konkrétne vlastnosti lokálnej aplikácie a postupy na zachovanie vašich DPIA.'), h(
-  'h2', {}, 'Kde sú vaše odpovede'), h('ul', {
+    'h2', {}, 'Kde sú vaše odpovede'), h('ul', {
     class: 'privacy-list'
   }, h('li', {},
     'Odpovede ostávajú v tomto prehliadači a používateľskom profile. Aplikácia ich nešifruje. Neposiela ich autorovi, serveru ani vzdialenému modelu a nepoužíva analytiku.'
-    ), h('li', {},
+  ), h('li', {},
     'Úložisko prehliadača nie je automatická záloha. Prehliadač alebo používateľ ho môže odstrániť. Súkromný režim a obmedzená kapacita môžu ukladanie obmedziť.'
-    ), h('li', {},
+  ), h('li', {},
     'Pri chybe uloženia zostáva aktuálny návrh v pamäti otvorenej karty. Pred jej zavretím použite export návrhu. Pri súbehu kariet sa staršia revízia neprepíše potichu.'
-    ), h('li', {}, 'Register podkladov uchováva iba popisy a odkazy. Súbory dôkazov zálohujte samostatne.'), h('li', {},
+  ), h('li', {}, 'Register podkladov uchováva iba popisy a odkazy. Súbory dôkazov zálohujte samostatne.'), h('li', {},
     'GitHub Pages môže zaznamenať IP návštevy a požiadavky na verejné súbory. Aplikácia neodosiela text DPIA v požiadavkách, URL ani cookies.'
-    ), h('li', {},
+  ), h('li', {},
     'Rôzne projektové cesty GitHub Pages na rovnakom origin majú spoločnú bezpečnostnú hranicu. Názov databázy podľa cesty obmedzí nechcené miešanie; nie je bezpečnostná izolácia pred inou aplikáciou toho istého originu. Chráňte prístup k profilu a dôverujte celému hostiteľskému originu.'
-    )), h('h2', {}, 'Záloha a obnova'), h('ol', {
+  )), h('h2', {}, 'Záloha a obnova'), h('ol', {
     class: 'privacy-list'
   }, h('li', {},
     'V otvorenej DPIA vyberte Dokument a potom Záloha JSON. Na stránke Moje DPIA môžete zálohovať všetky posúdenia naraz.'), h(
@@ -922,9 +925,9 @@ function settingsView() {
     'Na obrazovke Moje DPIA zvoľte Obnoviť zo zálohy a vyberte súbor JSON. Po úplnom overení potvrďte vytvorenie nových kópií.'), h(
     'li', {},
     'Jednu DPIA vymažete potvrdením na obrazovke Moje DPIA. Vymazanie dát lokality v nastavení prehliadača odstráni aj úložisko aplikácie. Najprv vytvorte a overte zálohu.'
-    )), h('h2', {}, 'Používanie bez siete'), h('p', {},
+  )), h('h2', {}, 'Používanie bez siete'), h('p', {},
     '„Pripravené offline“ sa zobrazí po uložení aplikácie, pomôcok, metodických dokumentov a licencií. Odkazy na originálne publikácie vydavateľov potrebujú sieť.'
-    ), h('p', {}, offlineStatus?.ready ? 'Povinná offline sada je pripravená v tejto inštalácii.' :
+  ), h('p', {}, offlineStatus?.ready ? 'Povinná offline sada je pripravená v tejto inštalácii.' :
     'Príprava offline sady zatiaľ nie je potvrdená. Neodpájajte sa, kým sa nezobrazí pripravené.'), button(
     'Overiť offline pripravenosť', guarded(async () => {
       await refreshOfflineStatus();
@@ -935,9 +938,9 @@ function settingsView() {
     location.reload();
   }), 'primary') : null, h('h2', {}, 'Nainštalovať aplikáciu'), h('p', {},
     'Inštalácia závisí od prehliadača. V podporovanom prehliadači použite jeho ponuku Nainštalovať aplikáciu alebo Pridať na plochu. Na iPhone/iPade sa zvyčajne používa Zdieľať → Pridať na plochu. Ak prehliadač ponúka vlastnú inštalačnú výzvu, zobrazí sa aj tlačidlo v päte stránky.'
-    ), h('p', {},
+  ), h('p', {},
     'Na verejnom hostingu je potrebné HTTPS. Na lokálny test použite server na localhost; samotné otvorenie index.html zo súboru neaktivuje PWA.'
-    ), h('h2', {}, 'Kapacita a uchovanie'));
+  ), h('h2', {}, 'Kapacita a uchovanie'));
   const estimate = h('p', {
     class: 'hint'
   }, 'Kapacitu určuje prehliadač.');
@@ -1013,7 +1016,7 @@ function render() {
     view.append(div('actions', jump('Vrátiť sa k otázkam', Object.hasOwn(questions, sub) ? 'guide/' + sub : 'topics',
       'link-button primary')));
   } else if (['risks', 'controls', 'evidence', 'gates'].includes(name)) view = recordsView(ctx, name, id, sub);
-  else if (name === 'review' || name === 'todo') view = tasksView(ctx);
+  else if (name === 'review' || name === 'todo') view = tasksView(ctx, sub);
   else if (name === 'document' || name === 'export') view = documentView(ctx, id, sub);
   else view = topicIndex(ctx);
   content.replaceChildren(view);

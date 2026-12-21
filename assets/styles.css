@@ -2538,3 +2538,155 @@ legend {
 .option-list h3 {
   grid-column: 1/-1
 }
+
+/* Guided entry, handoffs and inline review */
+.guide-tip,
+.guided-box {
+  border-inline-start: 3px solid var(--green);
+  background: var(--mint);
+  padding: .85rem 1rem;
+  margin-block: 1rem;
+  border-radius: 0 10px 10px 0;
+  color: var(--deep);
+  overflow-wrap: anywhere;
+}
+
+.guided-box .field {
+  margin-top: .8rem
+}
+
+.flow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 0 1rem
+}
+
+.flow-grid .field:last-child {
+  grid-column: 1/-1
+}
+
+.flow-list,
+.flow-grid>* {
+  min-width: 0
+}
+
+.priorities {
+  margin-block: 1.6rem;
+  padding: 1.3rem;
+  background: var(--white);
+  border: 1px solid var(--strong);
+  border-radius: 16px
+}
+
+.priorities h2 {
+  margin: 0
+}
+
+.priority {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%
+}
+
+.priority strong,
+.priority small {
+  display: block;
+  overflow-wrap: anywhere
+}
+
+.priority small {
+  color: var(--green)
+}
+
+.priorities .index-link+.index-link,
+.prompt-row+.prompt-row {
+  border-top: 1px solid var(--line)
+}
+
+.prompt-row {
+  padding-block: .9rem
+}
+
+.prompt-row button {
+  margin-right: .5rem
+}
+
+.record-link {
+  flex-wrap: wrap;
+  align-items: center;
+  overflow-wrap: anywhere
+}
+
+.record-link small {
+  flex: 1 1 270px;
+  white-space: normal;
+  line-height: 1.5
+}
+
+.topic-label small {
+  white-space: normal;
+  text-align: end
+}
+
+.record-link strong {
+  flex: 1 1 220px
+}
+
+button.reuse-value {
+  margin: -.5rem 0 .4rem;
+  font-size: .875rem;
+  line-height: 1.4;
+  padding: .45rem .7rem;
+  background: var(--mint);
+  color: var(--green);
+  border: 1px solid var(--line);
+  text-align: left;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere
+}
+
+button.reuse-value:hover {
+  border-color: var(--green)
+}
+
+dialog p {
+  white-space: pre-line;
+  overflow-wrap: anywhere
+}
+
+.estimate:empty,
+.record-state:empty {
+  display: none
+}
+
+.record-steps+.record-state:not(:empty),
+.joins+.fold {
+  margin-top: 1rem
+}
+
+@media (max-width:520px) {
+  .priority {
+    gap: .6rem
+  }
+
+  .priorities {
+    padding: .85rem
+  }
+
+  .record-link small {
+    order: 3;
+    flex-basis: 100%
+  }
+
+  .topic-label small {
+    font-size: .76rem;
+    max-width: 9ch
+  }
+}
+
+.stepbar>.textlink {
+  margin-top: .8rem
+}

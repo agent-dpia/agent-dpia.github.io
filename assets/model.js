@@ -1,4 +1,8 @@
 import {
+  flowKeys,
+  openFacts
+} from './assessment.js';
+import {
   order,
   sendLabels,
   checkLabels,
@@ -91,7 +95,7 @@ export class SchemaMismatchError extends Error {
   constructor() {
     super(
       'Táto DPIA patrí k inej verzii schémy, možností alebo zdrojových podkladov. Dáta sa nepreberú ani nepreinterpretujú. Použite pôvodnú verziu aplikácie alebo export pôvodných dát na riadenú obnovu.'
-      );
+    );
     this.name = 'SchemaMismatchError';
   }
 }
@@ -150,7 +154,7 @@ export function createEvidence() {
 function backupEnvelope(projects) {
   return JSON.stringify({
     format: 'agentdpia-app',
-    version: 3,
+    version: projects.some(p => p.guide?.facts || p.guide?.firstPass) ? 4 : 3,
     methodology: '0.4',
     exportedAt: new Date().toISOString(),
     projects
@@ -166,7 +170,7 @@ export class ProjectBudgetError extends Error {
   constructor() {
     super(
       'DPIA prekračuje rozpočet 20 MiB vrátane rezervy metadát. Obsah sa neodrezáva. Zmenšite rozsiahle texty alebo použite výslovný raw recovery export; taký súbor nie je štandardná obnoviteľná záloha.'
-      );
+    );
     this.name = 'ProjectBudgetError';
   }
 }
@@ -262,7 +266,25 @@ function timestamp(v, path) {
 
 function validateGuide(p, schema, path) {
   const g = p.guide;
-  keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes'], path);
+  keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
+    'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : [])], path);
+  if (Object.hasOwn(g, 'firstPass') && g.firstPass !== true) invalid(path);
+  if (Object.hasOwn(g, 'facts')) {
+    const d = g.facts;
+    keys(d, Object.keys(openFacts()), path);
+    str(d.law, path);
+    str(d.link, path);
+    for (const k of ['need', 'sensitive']) enumeration(d[k], {
+      '': '',
+      open: '',
+      reviewed: ''
+    }, path);
+    list(d.flows, path, LIMITS.rows);
+    for (const row of d.flows) {
+      keys(row, Object.keys(flowKeys), path);
+      for (const value of Object.values(row)) str(value, path, 1000);
+    }
+  }
   if (g.version !== 1 || !order.includes(g.last)) invalid(path, 'verzia alebo krok sprievodcu');
   keys(g.purpose, ['result', 'people', 'data', 'why'], path);
   for (const val of Object.values(g.purpose)) str(val, path);
@@ -296,7 +318,7 @@ function validateGuide(p, schema, path) {
     timestamp(change.date, path);
     if (!ids.has(change.field)) invalid(path);
     str(change.message, path);
-    str(change.previous, path, 240000);
+    str(change.previous, path, 1800000);
     str(change.resolution, path);
   }
   list(g.links, path, 5000);
@@ -414,11 +436,13 @@ export function validateBackup(text, schema) {
     invalid('JSON', 'súbor nie je platný JSON');
   }
   keys(b, ['format', 'version', 'methodology', 'exportedAt', 'projects'], 'záloha');
-  if (!((b.format === 'agentdpia-app' && b.version === 3) || (b.format === 'dpia-pracovna' && b.version === 2)) || b.methodology !== '0.4')
+  if (!((b.format === 'agentdpia-app' && [3, 4].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
+    .methodology !== '0.4')
     invalid('verzia', 'nepodporovaný formát/verzia');
   timestamp(b.exportedAt, 'exportedAt');
   list(b.projects, 'projects', LIMITS.projects);
   if (!b.projects.length) invalid('projects', 'prázdny import');
+  if (b.version !== 4 && b.projects.some(p => p?.guide?.facts || p?.guide?.firstPass)) invalid('verzia');
   if (b.version === 2 && b.projects.some(p => p && Object.hasOwn(p, 'guide'))) invalid('verzia');
   unique(b.projects.map(p => p.id), 'projects');
   b.projects.forEach((p, i) => validateProject(p, schema, 'projects.' + i));
@@ -520,6 +544,14 @@ export function checkProject(p, schema) {
     for (const row of rows)
       for (const code of row.evidence?.match(/\bEVID-[\p{L}\p{N}_-]+/gu) || [])
         if (!evidCodes.has(code)) add(`${type}.reference.${code}`, `Odkaz ${code} nemá záznam v EVID registri.`, type);
+  for (const issue of issues) {
+    const [type, id, key] = issue.path.split('.');
+    if (['risks', 'controls', 'evidence'].includes(type)) {
+      const index = p[type].findIndex(x => x.id === id);
+      if (index >= 0) issue.route = type + '/' + index + '/' + key;
+    }
+    if (type === 'dispositions') issue.route = 'risks/catalog/' + id;
+  }
   const flags = checks(p);
   if (p.decision.state === 'phase' && issues.length && !flags.some(x => x.path === 'decision.conflict')) {
     add('decision.conflict', 'Pri zaznamenanom povolení fázy zostávajú v posúdení otvorené body. Preverte ich význam pre rozhodnutie.',

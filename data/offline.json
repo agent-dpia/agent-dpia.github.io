@@ -1,5 +1,5 @@
 {
-  "version": "v2-e7d1581af53c423b",
+  "version": "v2-796df8b718764213",
   "core": [
     "./",
     "./index.html",
@@ -15,6 +15,7 @@
     "./licencia.html",
     "./licenses/CC-BY-4.0.txt",
     "./assets/app.js",
+    "./assets/assessment.js",
     "./assets/compatibility.js",
     "./assets/components.js",
     "./assets/db.js",
@@ -26,6 +27,7 @@
     "./assets/guide.js",
     "./assets/markdown.js",
     "./assets/model.js",
+    "./assets/prompts.js",
     "./assets/pwa.js",
     "./assets/records.js",
     "./assets/report.js",
