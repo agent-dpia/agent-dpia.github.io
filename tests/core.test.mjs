@@ -185,7 +185,7 @@ test('export má v hlavnej DPIA presne pôvodných 45 nadpisov; F nerozbije h4 h
   const p = make();
   const markdown = core.exportMarkdown(p, schema);
   const start = markdown.indexOf('## 0 Prehľad spracúvania');
-  const end = markdown.indexOf('## Karty a prílohy 09');
+  const end = markdown.indexOf('## Auditná príloha');
   const body = markdown.slice(start, end);
   const headings = [...body.matchAll(/^(#{2,6}) (.+)$/gm)].map(m => ({
     level: m[1].length,
@@ -195,7 +195,8 @@ test('export má v hlavnej DPIA presne pôvodných 45 nadpisov; F nerozbije h4 h
     level: n.level,
     title: n.title
   })));
-  assert.match(body, /\*\*F13 — Inventár údajov a osôb \(SYN\)\*\*/);
+  assert.doesNotMatch(body, /\(SYN\)/);
+  assert.match(markdown.slice(end), /\*\*F13 — Inventár údajov a osôb \(SYN\)\*\*/);
 });
 test('identita projektu zablokuje inú verziu, zmenu významu aj poradia možností bez reinterpretácie', () => {
   const p = make();

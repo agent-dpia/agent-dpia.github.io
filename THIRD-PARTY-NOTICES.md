@@ -17,3 +17,7 @@ Metodika odkazuje na GDPR a jeho opravy, WP29/WP248, AEPD, CNIL, EDPS, ICO, exte
 ## Text CC BY 4.0
 
 Úplný nezmenený text [licenses/CC-BY-4.0.txt](licenses/CC-BY-4.0.txt) pochádza z oficiálneho [SPDX license-list-data](https://raw.githubusercontent.com/spdx/license-list-data/main/text/CC-BY-4.0.txt). SHA-256: `d557539df68e771cc1eedcc91d13f70fca930e508d11eedcafa4b15db49e3744`. Autoritatívny odkaz: [Creative Commons, právny text CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en). Licenčný text nie je vlastným dielom projektu.
+
+## Písma
+
+Pribalené písma Adwaita Sans (Copyright 2016 The Inter Project Authors) a STIX Two Text (Copyright 2001-2021 The STIX Fonts Project Authors) sa načítavajú lokálne vo formáte WOFF2. Platia pre ne podmienky [SIL Open Font License 1.1](assets/fonts/OFL.txt).

@@ -1,0 +1,13 @@
+# Súkromné projekty a zálohy nepatria do verejného repozitára.
+dpia-*.json
+dpia-*.md
+*-zaloha.json
+*-backup.json
+*-navrh.json
+*.local.json
+private/
+backups/
+test-results/
+playwright-report/
+__pycache__/
+.DS_Store

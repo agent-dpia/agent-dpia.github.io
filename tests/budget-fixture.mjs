@@ -5,8 +5,8 @@ export const mutableMetadata = ['id', 'name', 'createdAt', 'updatedAt', 'revisio
 export const utf8Bytes = value => new TextEncoder().encode(value).byteLength;
 export function rawBackup(projects) {
   return JSON.stringify({
-    format: 'dpia-pracovna',
-    version: 2,
+    format: 'agentdpia-app',
+    version: 3,
     methodology: '0.4',
     exportedAt: '2000-01-01T00:00:00.000Z',
     projects

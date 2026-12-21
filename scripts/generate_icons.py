@@ -1,12 +1,25 @@
-#!/usr/bin/env python3
-"""Optional icon regeneration (Pillow + local Liberation Serif). PNGs are bundled."""
+"""Regenerate the two packaged PWA icons with Pillow."""
 from pathlib import Path
-from PIL import Image,ImageDraw,ImageFont
-R=Path(__file__).resolve().parents[1]
-fontpath='/usr/share/fonts/liberation-serif-fonts/LiberationSerif-Regular.ttf'
+from PIL import Image, ImageDraw
+
+root = Path(__file__).resolve().parents[1]
+# Draw at large scale to antialias the maskable shield and check mark.
+icon = Image.new("RGB", (2048, 2048), "#07554e")
+draw = ImageDraw.Draw(icon)
+def points(vertices):
+    return [(round(x*38 + 340), round(y*38 + 240)) for x,y in vertices]
+
+curve = [(34, 19)]
+for i in range(1, 41):
+    t = i / 40
+    u = 1 - t
+    curve.append((34*u**3 + 102*u*u*t + 72*u*t*t + 18*t**3,
+                  19*u**3 + 87*u*u*t + 108*u*t*t + 39*t**3))
+draw.polygon(points([(18,1),(34,6)] + curve), fill="#ffffff")
+draw.polygon(points([(18,1),(2,6)] + [(36-x,y) for x,y in curve]), fill="#caf0e4")
+mark = points([(10.5,19),(15.7,24.2),(26.1,12.8)])
+draw.line(mark, fill="#07695d", width=132)
+for x,y in mark:
+    draw.ellipse((x-66,y-66,x+66,y+66), fill="#07695d")
 for size in (192,512):
- im=Image.new('RGB',(size,size),'#14324A');d=ImageDraw.Draw(im);s=size/512
- d.rounded_rectangle((int(133*s),int(95*s),int(379*s),int(417*s)),radius=int(15*s),fill='#FCFDFE')
- d.rectangle((int(154*s),int(120*s),int(168*s),int(390*s)),fill='#246BB4')
- font=ImageFont.truetype(fontpath,int(203*s));bbox=d.textbbox((0,0),'D',font=font);x=(size-(bbox[2]-bbox[0]))/2+12*s;y=(size-(bbox[3]-bbox[1]))/2-bbox[1]-7*s
- d.text((int(x),int(y)),'D',font=font,fill='#14324A');im.save(R/f'icons/icon-{size}.png')
+    icon.resize((size,size), Image.Resampling.LANCZOS).save(root/f"icons/icon-{size}.png")

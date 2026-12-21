@@ -1,66 +1,67 @@
 # AgentDPIA
 
-**Sprievodca prípravou DPIA pre AI agentov podľa GDPR.**
+Slovenský sprievodca prípravou posúdenia vplyvu na ochranu osobných údajov (DPIA) pri používaní AI agentov podľa GDPR. Funguje v prehliadači aj bez internetového pripojenia po prvom úplnom načítaní. Nevyžaduje účet, server na ukladanie údajov ani kľúč k službe umelej inteligencie.
 
-Lokálna webová aplikácia na prípravu DPIA podľa GDPR. Pomáha opísať spracúvanie, posúdiť právne podmienky a riziká pre ľudí a zdokumentovať opatrenia, dôkazy a rozhodnutie prevádzkovateľa. Každá DPIA začína prázdna; vysvetlenia a možnosti odpovedí sú voliteľné.
+## Prvé posúdenie
 
-## Vaše údaje zostávajú u vás
+1. Vyskúšajte **Pozrieť ukážku**. Na príklade reklamácie v e-shope si môžete porovnať, čo sa mení, keď správu odošle človek alebo agent. Príklad sa neukladá.
+2. Vyberte **Začať novú DPIA** a zadajte názov. Každé posúdenie začína bez odpovedí. Uveďte konkrétnu úlohu, komu pomáha a prečo sú na ňu potrebné dané údaje.
+3. V časti **Sprievodca** sa môžete držať poradia siedmich tém alebo použiť **Všetky témy**. Možnosti sa dajú kombinovať a doplniť vlastným textom. Nápoveda **Prečo sa pýtame?** vedie k odbornému zneniu otázky aj zdroju. Odborný prehľad a sprievodca pracujú s tým istým posúdením.
+4. Ak chýba informácia, vyberte **Zatiaľ neviem**. Otázku, zodpovednú osobu a termín nájdete v časti **Na overenie**. Otázku možno skopírovať pre kolegu. Aplikácia ju sama neodosiela. Po overení zaznamenajte výsledok a upravte aj príslušnú odpoveď. Voľba **Netýka sa nás** vyžaduje dôvod. Preskočená otázka ostáva otvorená.
+5. Pri rizikách zvážte, čo sa môže stať človeku aj pri správnom fungovaní agenta. Ku konkrétnej ujme priraďte opatrenie, zodpovednosť, spôsob skúšky a podklad. Oddeľte plán, skutočné zavedenie a overený výsledok. Prejdite aj ostatné scenáre a pridajte vlastné.
+6. V časti **Dokument** zvoľte zhrnutie, úplné posúdenie, auditnú prílohu alebo všetky časti. Pri odseku úplného posúdenia sa dá prejsť priamo k odpovedi a po úprave späť. Zvolený rozsah môžete stiahnuť ako Markdown alebo vytlačiť. Pre PDF vyberte uloženie do súboru v okne tlače a podľa potreby vypnite hlavičky a päty prehliadača.
+7. Pred odovzdaním preverte otvorené miesta, zdroje, prílohy a záznam rozhodnutia. Na pokračovanie v aplikácii uložte samostatnú **zálohu JSON**.
 
-Vaše DPIA a vložené údaje sa ukladajú iba v prehliadači používateľa. Aplikácia ich neodosiela autorovi ani na server; nemá backend, účty, analytiku ani vzdialenú AI. Autor k nim cez aplikáciu nemá prístup a nezískava k nim žiadne práva. Svoju DPIA môžete používať, upravovať, archivovať a odovzdávať klientom bez uvádzania autora aplikácie.
+## Údaje a zálohy
 
-Úložisko prehliadača nie je šifrovaný trezor a prehliadač ho môže odstrániť. Pravidelne vytvárajte JSON zálohy. Register EVID ukladá iba metadata a textové odkazy, nie obsah dôkazových príloh. Prílohy uchovávajte a zálohujte samostatne. Hosting môže zaznamenať IP návštevy a požiadavky na verejné súbory; vyplnený obsah DPIA sa do nich nevkladá.
+Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adresy aplikácie. Aplikácia ich neposiela autorovi, serveru ani vzdialenému modelu a neobsahuje analytiku. Autor prostredníctvom aplikácie nezískava prístup k odpovediam ani práva k vypracovaným DPIA. Správca webu môže zaznamenať bežné požiadavky na verejné súbory pri načítaní alebo aktualizácii. Otvorenie externého zdroja vedie na stránku jeho vydavateľa.
 
-## Spustenie na GitHub Pages
+**Aplikácia úložisko ani exporty nešifruje.** Chráňte zariadenie, profil, schránku a stiahnuté súbory. Vkladajte len potrebné informácie. Pri podkladoch sa zaznamenáva opis a miesto uloženia. Prílohy uchovajte osobitne. Prehliadač môže lokálne údaje vymazať, najmä v súkromnom režime alebo pri čistení úložiska.
 
-1. Do koreňa svojho repozitára nahrajte **obsah tohto priečinka**, vrátane `.nojekyll` a `.gitignore`. Nenahrávajte iba ZIP ani súkromné exporty DPIA.
-2. V **Settings → Pages → Build and deployment** vyberte **Deploy from a branch → main / (root)**.
-3. Otvorte oznámenú HTTPS adresu. Relatívne cesty podporujú koreňový web aj projektový web `/repo/`; nie je potrebný build.
-4. Počkajte na **Pripravené offline**. Potom možno aplikáciu, metodické dokumenty a licencie používať bez siete. Odkazy na originálne publikácie vydavateľov potrebujú sieť.
+- Jednu DPIA zálohujete cez **Dokument → Záloha JSON**. Všetky cez **Moje DPIA → Zálohovať všetky DPIA**.
+- Na obnovenie zvoľte **Obnoviť zo zálohy**. Aplikácia súbor najskôr skontroluje a po potvrdení vytvorí nové kópie. Platí limit 100 posúdení a 20 MiB na súbor. Väčšiu spoločnú zálohu stiahnite a obnovte po všetkých ponúknutých častiach.
+- Podporovaný je aj import kompatibilných záloh vo formáte 2 s rovnakou metodikou a identitou otázok. Nové zálohy vo formáte 3 obsahujú aj údaje sprievodcu a vyžadujú aplikáciu, ktorá tento formát pozná.
+- Pri chybe ukladania **neotvárajte ďalšiu kópiu a nezatvárajte kartu**, kým návrh neuložíte alebo nevyexportujete. Pri konflikte dvoch kariet sa zmeny automaticky nezlúčia. Núdzový export pôvodných nekompatibilných alebo nadlimitných údajov slúži na samostatnú obnovu s technickou pomocou.
+- Viaceré stránky na rovnakej doméne môžu mať prístup k rovnakému úložisku. Samotné oddelenie ciest nestačí na bezpečnostnú izoláciu. Pri citlivých údajoch skontrolujte celý pôvod webu, jeho správcov a rozšírenia prehliadača.
 
-Pri aktualizácii používajte rovnakú adresu a cestu repozitára. Úložisko je viazané na adresu; pri presune najprv exportujte JSON a na novej adrese ho importujte. Projekty na rovnakom `MENO.github.io` zdieľajú origin; názvy databáz nie sú bezpečnostnou izoláciou od iných aplikácií rovnakého originu. Pre citlivé použitie dôverujte celému originu.
+## GitHub Pages
 
-Lokálne spustenie:
+1. **Pred aktualizáciou** si na pôvodnej stránke uložte zálohu všetkých DPIA vo formáte JSON. Uchovajte ju mimo verejného repozitára. Ponechajte rovnakú adresu, cestu a profil prehliadača. Pred prechodom dokončite úpravy v ostatných kartách.
+2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
+3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
+4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
+5. Skontrolujte verziu **AgentDPIA 2.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
+
+Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.
 
 ```sh
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Otvorte `http://127.0.0.1:8080/`. Otvorenie `index.html` cez `file://` neposkytuje spoľahlivý modulový/offline režim. Inštalácia na plochu závisí od prehliadača; aplikácia funguje aj v bežnej karte.
+## Metodika a hranice použitia
 
-## Používanie
+[Metodické podklady](podklady/dpia-agenticka-ai/00-sprievodca.md) zahŕňajú 45 častí šablóny EDPB, 57 otázok, deväť firemných kariet, 24 rizikových scenárov, 26 návrhov opatrení so skúškami a šesť podmienok rozhodnutia. Pôvod a hranice jednotlivých položiek opisujú [register zdrojov](podklady/dpia-agenticka-ai/04-register-zdrojov.md), [mapa položiek](podklady/dpia-agenticka-ai/05-crosswalk-a-zdrojova-stopa.md) a [inventár EDPB](podklady/dpia-agenticka-ai/07-inventar-originalu-edpb.md).
 
-- Vytvárajte a spravujte viac DPIA. Vyberajte pomôcky, kombinujte ich a dopĺňajte vlastný text.
-- Prejdite otázky F01–F57, relevantné firemné karty, riziká, opatrenia, skúšky a dôkazy. Žiadne právne výsledky ani úspešné testy nie sú vopred vybrané.
-- Oddeľte plánované opatrenie, jeho zavedenie a overenú účinnosť. Kontrola podkladov upozorní na prázdne alebo neúplné záznamy; neposudzuje pravdivosť odpovedí ani zákonnosť nasadenia.
-- **JSON** slúži na zálohu a obnovu. Import najprv overí celý súbor a vytvorí nové kópie; existujúce DPIA neprepíše. **Markdown a tlač/PDF** sú dokumenty na čítanie a odbornú kontrolu.
-- Pri chybe uloženia zostáva návrh v pamäti otvorenej karty a možno ho exportovať. Kartu pred exportom nezatvárajte. Súbežné karty nesmú potichu prepísať tú istú revíziu.
-- Limit štandardného JSON je 20 MiB; väčšia spoločná záloha sa ponúkne v samostatne obnoviteľných častiach. Zotavovací raw export zachová nekompatibilné alebo nadlimitné údaje, ale nie je štandardným importovateľným JSON.
+Zdrojový stav metodiky je **2. 12. 2026**. Šablóna EDPB a vysvetľujúci dokument v1.0 sú v podkladoch vedené ako konzultačné materiály. Pred konkrétnym použitím overte aktuálne právo, národné zoznamy a podmienky vlastného nasadenia. Zjednodušené otázky, ukážky a pravidlá radenia scenárov sú autorskými pomôckami. V odborných podkladoch označuje SYN autorskú adaptáciu, REF odkaz na zdroj a EVID evidenciu vlastných podkladov.
 
-## Metodika a zdroje
+Sprievodca upozorňuje na chýbajúce údaje, vybrané rozpory a zmeny dôležitých odpovedí. Kontroly sú založené na pravidlách. Nedokážu posúdiť pravdivosť voľného textu, úplnosť všetkých súvislostí, účinnosť opatrení ani zákonnosť spracúvania. Záznam zmien zachytáva vybrané zmeny odpovedí, neslúži ako úplná história verzií alebo elektronický podpis. Pri významnej zmene si vopred vytvorte kópiu a zálohu.
 
-[Podklady](podklady/dpia-agenticka-ai/00-sprievodca.md) obsahujú šablónu v 45 sekciách EDPB, 57 otázok, 9 firemných kariet, 24 rizikových hypotéz, 26 návrhov opatrení a testov, rozhodovacie podmienky, register zdrojov, crosswalk a inventár EDPB. `SYN` označuje vlastnú adaptáciu. Zdrojový stav je **2.12.2026**; EDPB template a explainer v1.0 sú podľa tohto stavu konzultačné podklady. Pred konkrétnym použitím overte aktuálne právo a miestne podmienky.
+Konkrétnu DPIA prispôsobte nasadeniu a odborne skontrolujte. Rozhodnutie prijíma prevádzkovateľ. Pri splnení podmienok článku 36 ods. 1 GDPR musí pred spracúvaním konzultovať s dozorným orgánom. Vyplnenie formulára nepovoľuje začať spracúvanie. Rozsah aplikácie je zameraný na DPIA podľa GDPR.
 
-Aplikácia pomáha vypracovať DPIA pre konkrétne nasadenie. Výsledné posúdenie treba odborne skontrolovať. Použiteľné právne predpisy a skutočnosti majú prednosť; vyplnenie formulára nepovoľuje začať spracúvanie. Pri splnení čl. 36 GDPR sa postupuje pred spracúvaním podľa tohto článku.
+## Licencie a pôvod
 
-## Licencie
+**Tomáš Mičo**. Vlastný kód je pod [MIT](LICENSE), vlastné texty pod [CC BY 4.0 s povolením pre vypracované DPIA](LICENSE-CONTENT.md). Na pôvodné zdroje, lokálne písma a knižnicu Marked sa vzťahujú [príslušné podmienky](THIRD-PARTY-NOTICES.md). Pozrite aj [stručný prehľad licencií](licencia.html).
 
-**Tomáš Mičo**. Vlastný kód je pod [MIT](LICENSE), vlastné texty šablóny a metodiky pod [CC BY 4.0 s povolením pre vypracované DPIA](LICENSE-CONTENT.md). Prevzaté zdroje a knižnica Marked majú [vlastné podmienky](THIRD-PARTY-NOTICES.md). Stručný prehľad je na [stránke licencií](licencia.html).
+## Úpravy a kontrola
 
-## Úpravy a overenie kódu
-
-Aplikácia nevyžaduje inštaláciu balíkov ani zostavovanie. `assets/` obsahuje čitateľné moduly a štýly, `data/` schému a pomôcky, `podklady/` metodické dokumenty, `scripts/` ich deterministické spracovanie a `tests/` testy. Marked je pribalený lokálne vrátane jeho licencie.
+Moduly a štýly sú v `assets/`, schéma a voľby v `data/`, zdrojové dokumenty v `podklady/`. Pri zmene otázok alebo volieb overte aj dátovú kompatibilitu. Po úpravách publikovaných súborov vždy obnovte offline manifest. Na spustenie testov potrebujete Node.js, Python s Playwrightom a Chromium. Voliteľná premenná `DPIA_CHROMIUM` určuje cestu k prehliadaču. Testy spustia vlastný lokálny server a používajú dočasné údaje.
 
 ```sh
-python3 scripts/generate_schema.py
 python3 scripts/verify_sources.py
 python3 scripts/update_cache.py
 node tests/all.test.mjs
+python3 tests/run_browser_tests.py
 ```
 
-Po každej zmene súborov aktualizujte offline manifest. Zmeny otázok, volieb a ich významu vyžadujú posúdenie dátovej kompatibility; kontrolu zdrojovej identity neodstraňujte. Browser testy vyžadujú Python Playwright a Chromium:
-
-```sh
-DPIA_BASE_URL=http://127.0.0.1:8080/ python3 tests/run_browser_tests.py
-```
-
-`DPIA_CHROMIUM` môže určiť cestu k prehliadaču; `DPIA_TEST_OUTPUT` musí smerovať mimo verejného projektu. Súkromné JSON/Markdown exporty, profily prehliadača a testovacie dáta do verejného repozitára nepatria.
+Pri vedomej zmene vstupov metodiky najprv použite `python3 scripts/generate_schema.py` a overte mapovanie. Znovuvytvorenie ikon vyžaduje Pillow. Na samotnú prevádzku pri zverejnení cez Pages nie sú potrebné žiadne ďalšie balíky.

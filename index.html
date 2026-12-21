@@ -3,35 +3,40 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
- <meta name="theme-color" content="#14324A">
+ <meta name="theme-color" content="#0A514B">
  <meta name="referrer" content="no-referrer">
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self'; manifest-src 'self'; frame-src 'none'">
  <meta name="description" content="AgentDPIA — sprievodca prípravou DPIA pre AI agentov podľa GDPR. Odpovede ostávajú v tomto prehliadači.">
  <link rel="manifest" href="./manifest.webmanifest">
  <link rel="icon" type="image/png" href="./icons/icon-192.png">
  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+ <link rel="preload" href="./assets/fonts/AdwaitaSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
  <link rel="stylesheet" href="./assets/styles.css">
  <script type="module" src="./assets/app.js"></script>
  <title>AgentDPIA</title>
 </head>
 <body>
  <a class="skip-link" href="#content">Preskočiť na obsah</a>
- <header id="mobile-header"><button id="menu-toggle" aria-label="Otvoriť menu" aria-controls="sidebar" aria-expanded="false">☰</button><span>AgentDPIA</span></header>
- <div class="app-layout">
-  <aside id="sidebar" aria-label="Navigácia aplikáciou">
-   <a class="brand" href="#projects"><span class="brand-symbol" aria-hidden="true">D</span><span><strong>AgentDPIA</strong></span></a>
-   <p class="sidebar-note">Pre AI agentov<br>Údaje iba vo vašom prehliadači</p>
-   <nav id="navigation" aria-label="Hlavná navigácia"></nav>
-   <div class="sidebar-footer"><div id="offline-state" role="status">Kontrolujem offline režim…</div><button id="install-button" hidden>Nainštalovať aplikáciu</button><a href="#settings">Ochrana dát a inštalácia</a><a href="./licencia.html" target="_blank" rel="noopener noreferrer">Licencie a pôvod · Tomáš Mičo</a></div>
-  </aside>
-  <div class="workspace">
-   <header class="topbar"><span id="current-project">AgentDPIA</span><span id="save-state" role="status" aria-live="polite">Vyberte DPIA</span></header>
+ <header class="mast">
+   <div class="frame bar">
+    <a class="brand" href="#projects" aria-label="AgentDPIA – moje posúdenia">
+      <svg width="35" height="39" viewBox="0 0 36 40" fill="none" aria-hidden="true"><path d="M2 6 18 1l16 5v13c0 10-10 17-16 20C12 36 2 29 2 19Z" fill="#087366"/><path d="M18 1v38C12 36 2 29 2 19V6Z" fill="#07554e"/><path d="m10.5 19 5.2 5.2 10.4-11.4" stroke="white" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>AgentDPIA
+    </a>
+    <div id="current-project"></div>
+    <div id="utility"></div>
+   </div>
+   <div class="bar-row" id="case-bar" hidden><div class="frame bar"><nav id="navigation" aria-label="Otvorená DPIA"></nav><span id="save-state" role="status" aria-live="polite"></span></div></div>
+ </header>
+ <div class="frame">
    <div id="save-error" class="save-error" role="alert" hidden></div>
    <div id="notice" class="notice" role="status" hidden></div>
    <main id="content" tabindex="-1"><p>Načítavam sprievodcu…</p></main>
-  </div>
  </div>
+ <footer class="frame foot">
+  <div class="footline"><span>AgentDPIA 2.0</span><a id="offline-state" href="#settings" role="status">Pripravujem offline režim…</a><button id="install-button" hidden>Nainštalovať aplikáciu</button></div>
+  <div class="footline"><a href="#settings">Ochrana dát a inštalácia</a><a href="./licencia.html" target="_blank" rel="noopener noreferrer">Licencie a pôvod · Tomáš Mičo</a></div>
+ </footer>
  <div id="dialog-root"></div>
- <noscript>Na lokálne formuláre a uloženie je potrebný JavaScript. Nemenné podklady nájdete v priečinku podklady.</noscript>
+ <noscript>Na lokálne formuláre a uloženie je potrebný JavaScript. Metodické dokumenty nájdete v priečinku podklady.</noscript>
 </body>
 </html>

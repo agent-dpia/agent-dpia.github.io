@@ -1,9 +1,16 @@
-import { renderMarkdown } from './markdown.js';
+import {
+  renderMarkdown
+} from './markdown.js';
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);else if (k === 'class') el.className = v;else if (k === 'value') el.value = v;else if (k === 'checked') el.checked = v;else if (k === 'open') el.open = v;else el.setAttribute(k, v === true ? '' : String(v));
+    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = v;
+    else if (k === 'open') el.open = v;
+    else el.setAttribute(k, v === true ? '' : String(v));
   }
   for (const child of children.flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue;
@@ -42,7 +49,7 @@ export function field(label, obj, key, change, {
   id = null,
   attrs = {}
 } = {}) {
-  const inputId = id || `control-${++controlId}`;
+  const inputId = attrs.id || id || `control-${++controlId}`;
   let control;
   if (options) {
     control = h('select', {
@@ -115,17 +122,28 @@ export function askName(title, current = '', action = 'Potvrdiť') {
       autocomplete: 'off'
     }
   });
+  const nameInput = control.querySelector('input');
+  nameInput.autofocus = true;
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      nameInput.closest('dialog').querySelector('button.primary').click();
+    }
+  });
   return modal(title, h('div', {}, control, h('p', {
     class: 'hint'
-  }, 'Názov slúži iba na rozlíšenie DPIA uložených v tomto prehliadači.')), (finish, el) => [button('Zrušiť', () => finish(null)), button(action, () => {
-    const input = el.querySelector('input');
-    if (!input.value.trim()) {
-      input.setCustomValidity('Zadajte názov DPIA.');
-      input.reportValidity();
-      return;
-    }
-    finish(input.value.trim());
-  }, 'primary')]);
+  }, 'Názov slúži iba na rozlíšenie DPIA uložených v tomto prehliadači.')), (finish, el) => [button('Zrušiť', () => finish(null)),
+    button(action, () => {
+      const input = el.querySelector('input');
+      input.setCustomValidity('');
+      if (!input.value.trim()) {
+        input.setCustomValidity('Zadajte názov DPIA.');
+        input.reportValidity();
+        return;
+      }
+      finish(input.value.trim());
+    }, 'primary')
+  ]);
 }
 export function confirmAction(title, text, label = 'Potvrdiť') {
   return modal(title, h('p', {}, text), finish => [button('Zrušiť', () => finish(false)), button(label, () => finish(true), 'danger')]);

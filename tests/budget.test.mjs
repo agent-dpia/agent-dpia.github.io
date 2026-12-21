@@ -99,7 +99,7 @@ test('raw recovery zachová nadlimitný obsah a nedeklaruje importovateľný št
   });
   const text = core.serializeRecovery([p], 'Nadlimitný obsah');
   const raw = JSON.parse(text);
-  assert.equal(raw.format, 'dpia-pracovna-recovery');
+  assert.equal(raw.format, 'agentdpia-recovery');
   assert.deepEqual(raw.rawProjects, [p]);
   assert.throws(() => core.validateBackup(text, schema));
 });

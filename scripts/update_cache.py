@@ -17,7 +17,7 @@ marker=r"const RELEASE = '[^']+';"
 if len(re.findall(marker,sw))!=1:raise SystemExit('Missing or duplicated worker release marker')
 canonical_sw=re.sub(marker,"const RELEASE = '__DPIA_RELEASE__';",sw)
 h.update(canonical_sw.encode())
-release='v1-'+h.hexdigest()[:16]
+release='v2-'+h.hexdigest()[:16]
 (R/'sw.js').write_text(re.sub(marker,"const RELEASE = '"+release+"';",canonical_sw))
 data={'version':release,'core':core,'materials':['./podklady/'+m['path'] for m in manifest['source_files']]}
 (R/'data/offline.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
