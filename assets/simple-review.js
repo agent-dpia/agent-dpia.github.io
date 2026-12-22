@@ -1,3 +1,4 @@
+import {stepOrder,divideWork} from './topics.js';
 import {worklist} from './worklist.js';
 import {progressCode,stateLabel} from './answer-progress.js';
 import {t,calendarDate} from './i18n.js';
@@ -166,13 +167,21 @@ function actionPanel(queues) {
         return;
       }
       panel.setAttribute('aria-labelledby',button.id);
-      panel.replaceChildren(para(help[q.kind],'hint'), ...q.items.map(describe(q)));
+      panel.replaceChildren(para(help[q.kind],'hint'));
+      if(q.kind==='info'||q.kind==='review'){
+        const {now,later,readyCount,waitingCount}=divideWork(q.items);
+        panel.append(h('h3',{class:'topic-queue-title'},say('Môžem riešiť teraz','Ready to work on')+' · '+readyCount),...now.map(topicLinks));
+        if(waitingCount) panel.append(h('details',{class:'topic-waiting'},
+          h('summary',{},icon('clock'),say('Čaká na informáciu','Waiting for information')+' · '+waitingCount,icon('down')),
+          para(say('Otvorte otázku a doplňte podklad alebo vytvorte úlohu pre kolegu.',
+            'Open an item to add information or assign it to a colleague.'),'hint'),later.map(topicLinks)));
+      }else panel.append(...q.items.map(describe(q)));
     });
   }
   return div('review-panel work-panel',
     h('h2',{},say('Vyberte, čomu sa chcete venovať','Choose what to work on')),
-    para(say('V jednej oblasti môžu chýbať údaje aj odborné posúdenie. Každú úlohu a každé opatrenie počítame iba raz.',
-      'An area may need both more information and a review. Each task and safeguard is counted once.'),'hint'),
+    para(say('Najprv uvidíte, čo môžete riešiť teraz. V jednej téme môžu chýbať údaje aj posúdenie.',
+      'Items you can work on now come first. A topic can need both more information and a review.'),'hint'),
     views,panel);
 }
 
@@ -184,7 +193,7 @@ export function simpleReview({p, s}) {
   const open = new Set(facts.open);
   const waiting = new Set([...open].filter(id=>progressCode(p,id)==='waiting'));
   const main = groups.map(([id]) => id);
-  const left = main.filter(id => open.has(id));
+  const left = stepOrder.map(n=>main[n-1]).filter(id => open.has(id));
   const next = left.find(id => progressCode(p,id)==='empty') || left.find(id => !waiting.has(id)) || left[0];
   const n = main.indexOf(next) + 1;
   const details = adaptiveItems(p,t.locale);
@@ -274,7 +283,7 @@ export function simpleReview({p, s}) {
       div('review-score', para(addressed, 'kicker'), h('strong', {}, done + ' / ' + main.length),
         h('progress', {value:done, max:main.length, 'aria-label':addressed}),
         para(say('Posúdené alebo odôvodnene vylúčené', 'Assessed or excluded with reasons'),'hint'),
-        jump(say('Všetky kroky', 'All steps'), 'simple/list', 'textlink', 'list')),
+        jump(say('Všetky témy', 'All topics'), 'simple/list', 'textlink', 'list')),
       div('review-next', para(urgent ? say('Prednostne overte', 'Check this first') : say('Ďalší krok', 'Next step'), 'kicker'),
         h('strong', {}, action.message),
         jump([say('Pokračovať', 'Continue'), icon('arrow')], action.route, 'link-button primary'))),

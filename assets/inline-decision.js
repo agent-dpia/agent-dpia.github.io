@@ -1,3 +1,4 @@
+import {launchConditions} from './admin-conditions.js';
 import {language} from './i18n.js';
 import {h, field} from './ui.js';
 import {div, action, jump, para, callout, fold} from './components.js';
@@ -156,7 +157,7 @@ export function inlineDecision(ctx,onUpdate=ctx.changed) {
   panel.append(heading,para(say(
     'Zapíšte iba skutočné rozhodnutie. Tento záznam sa použije v DPIA, podklade pre vedenie aj akčnom pláne.',
     'Record only an actual decision. This entry is shared by the DPIA, decision brief and action plan.'),'hint'),
-    links,notes,select,ask,detail,feedback);
+    links,notes,launchConditions(ctx,()=>{onUpdate();paint();}),select,ask,detail,feedback);
   paint();
   updateOffers();
   queueMicrotask(()=>{

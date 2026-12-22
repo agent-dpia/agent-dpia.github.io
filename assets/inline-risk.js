@@ -1,11 +1,12 @@
 import {verificationFields} from './reuse-editor.js';
 import {t} from './i18n.js';
+import {riskStory} from './risk-story.js';
 import {h, field, confirmAction} from './ui.js';
 import {action, choice, div, icon, jump, para, fold} from './components.js';
 import {createControl, createRisk, LIMITS} from './model.js';
 import {attachGuide, suggested, matchedControls} from './guide.js';
 import {catalogName, recordTitle, severity, probability} from './catalog-names.js';
-import {controlEnums, riskEnums} from './definitions.js';
+import {controlEnums, riskEnums, evidenceEnums} from './definitions.js';
 import {estimate} from './assessment.js';
 import {trial} from './prompts.js';
 import {recordGap} from './record-gap.js';
@@ -35,7 +36,7 @@ function copyButton(row,key,source,caption,notify) {
   const button=action(caption,()=>{
     const value=source().trim();
     if (row[key].trim() || !value) return;
-    const input=button.closest('.inline-record').querySelector('[data-key="'+key+'"]');
+    const input=button.closest('.inline-record').querySelector('[data-key="'+(key==='reason'?'applicabilityReason':key)+'"]');
     input.value=row[key]=value;
     notify();
     input.focus();
@@ -157,14 +158,15 @@ function controlBody(ctx,c,update) {
     input('evidence',say('Odkaz na záznam o skúške','Test record reference')));
   const repair=div('inline-outcome',
     input('remediation',say('Kto a dokedy chybu odstráni?','Who will fix this and by when?')),
-    input('retest',say('Kedy a ako skúšku zopakujete?','When and how will you retest?')));
+    input('retest',say('Kedy a ako skúšku zopakujete?','When and how will you retest?')),
+    jump(say('Prejsť na úlohy pre kolegov','Review team tasks'),'todo','textlink','person'));
   function paint() {
     showLinks();
     copy.paint();
     method?.paint();
     const done=!!c.validation && c.validation!=='notdone';
     results.hidden=!done && !c.date && !c.results && !c.evidence;
-    repair.hidden=c.validation!=='fail' && !c.remediation && !c.retest;
+    repair.hidden=!['fail','unclear','outdated','unobservable'].includes(c.validation) && !c.remediation && !c.retest;
     alert.textContent=c.validation==='fail' ?
       say('Skúška zlyhala. Určte nápravu a prehodnoťte riziko.','Test failed. Plan the remedy and reassess the risk.') :
       c.validation==='pass' ?
@@ -188,6 +190,24 @@ function controlBody(ctx,c,update) {
     band(input('state',say('Zavedenie','Implementation'),controlEnums.state),
       input('validation',say('Výsledok skúšky','Test result'),controlEnums.validation)),
     alert,results,repair);
+  if(p.evidence.length){
+    box.append(fold(say('Pripojiť existujúce podklady','Link existing evidence'),p.evidence.map((e,i)=>{
+      const attached=()=>links.findIndex(l=>l.from===c.id && l.to===e.id);
+      const line=choice([e.code.trim() || say('Podklad ','Evidence ')+(i+1),e.content,
+        evidenceEnums.status[e.status]].filter(Boolean).join(' · '),attached()>=0,on=>{
+        const index=attached();
+        if(on && index<0){
+          if(links.length>=limit){
+            line.querySelector('input').checked=false;
+            return ctx.notice(say('Dosiahli ste limit prepojení.','Link limit reached.'));
+          }
+          links.push({from:c.id,to:e.id});
+        }else if(!on && index>=0) links.splice(index,1);
+        change();
+      },'checkbox','proof-'+c.id,e.id);
+      return line;
+    })));
+  }
   paint();
   return {box,sync:copy.paint};
 }
@@ -199,8 +219,18 @@ function residualPanel(ctx,update) {
   panel.id='inline-residual';
   const content=panel.querySelector('.fold-body');
   function addFields(r,i) {
-    const input=editFields(r,update);
-    return div('inline-fields',rating(r,'residual',update),
+    const scope=h('div');
+    function refresh(){
+      scope.hidden=r.residualBasis!=='validated' && !r.residualScope && !r.evidence;
+    }
+    const change=()=>{refresh();update(r);};
+    const input=editFields(r,change);
+    scope.append(input('residualScope',say('Čo pokrylo zavedenie a overenie a kde sú medzery?',
+      'What did implementation and testing cover, and what are the gaps?')),
+      field(say('Podklady k odhadu','Evidence for the estimate'),r,'evidence',change,
+        {rows:2,attrs:{'data-key':'residualEvidence'}}));
+    refresh();
+    return div('inline-fields',rating(r,'residual',change),scope,
       input('legalHigh',say('Zostáva vysoké riziko pre práva a slobody ľudí?',
         'Does a high risk to people’s rights and freedoms remain?'),riskEnums.legalHigh),
       input('legalHighReason',say('Prečo a čo z toho vyplýva pre konzultáciu s úradom?',
@@ -222,9 +252,10 @@ function residualPanel(ctx,update) {
   return panel;
 }
 
-export function inlineRisk(ctx,n,onUpdate) {
+function recordEditor(ctx,n,onUpdate,view) {
   const {p,s}=ctx, risks=n===11, type=risks?'risks':'controls', id=risks?'F43':'F47';
-  const root=div('inline-risk');
+  const root=div('story-editor');
+  root.dataset.section=id;
   const g=attachGuide(p);
   const items=p[type];
   const cards=div('inline-records');
@@ -242,8 +273,8 @@ export function inlineRisk(ctx,n,onUpdate) {
     h('label',{class:'field'},h('span',{},risks?say('Vyberte situáciu alebo pridajte vlastnú','Choose a scenario or add your own'):
       say('Vyberte ochranu alebo pridajte vlastnú','Choose a safeguard or add your own')),source),tip,add);
 
-  function update() {
-    (onUpdate || ctx.changed)();
+  function update(record,sectionId=id) {
+    onUpdate(sectionId,record);
     showProgress();
   }
   function showProgress(){
@@ -284,7 +315,7 @@ export function inlineRisk(ctx,n,onUpdate) {
       h('summary',{},h('span',{class:'inline-order'},i+1),title,icon('down')));
     const drawTitle=()=>title.textContent=recordTitle(r).trim() || (risks?say('Nové riziko','New risk'):say('Nové opatrenie','New safeguard'));
     drawTitle();
-    function changed(){drawTitle();update();}
+    function changed(){drawTitle();update(r);}
     const show=()=>{
       if (!card.open) return;
       card.removeEventListener('toggle',show);
@@ -294,6 +325,7 @@ export function inlineRisk(ctx,n,onUpdate) {
       card.append(box,div('inline-actions',
         jump(say('Podrobný záznam','Detailed record'),route,'textlink','edit'),
         item && jump(say('Zdroj návrhu','Suggestion source'),ctx.sourceRoute(item.source),'textlink','guide'),
+        action(say('Späť na súhrn','Back to summary'),view.back,'textlink','list'),
         action(say('Odstrániť','Remove'),()=>remove(r),'textlink')));
       card.addEventListener('sync-answer',sync);
     };
@@ -320,6 +352,7 @@ export function inlineRisk(ctx,n,onUpdate) {
       say('Odstránia sa aj jeho prepojenia. Samostatné podklady ostanú.','Its links will also be removed. Separate evidence records will remain.'),
       say('Odstrániť','Remove'));
     if(!ok || !items.includes(r)) return;
+    if (risks && g.links.some(l=>l.from===r.id && p.controls.some(c=>c.id===l.to))) view.unlink();
     items.splice(items.indexOf(r),1);
     g.links=g.links.filter(l=>l.from!==r.id && l.to!==r.id);
     update();
@@ -336,7 +369,7 @@ export function inlineRisk(ctx,n,onUpdate) {
     items.push(row);
     source.value='';
     preview();
-    update();
+    update(row);
     render(row);
     const added=cards.lastElementChild;
     added.querySelector('[data-key="title"]').focus({preventScroll:true});
@@ -349,19 +382,213 @@ export function inlineRisk(ctx,n,onUpdate) {
     if (!risks) {
       if(p.risks.length>1) target.append(pick(say('Vyberte riziko','Choose a risk'),''));
       p.risks.forEach((r,i)=>target.append(pick(riskName(r,i),r.id)));
-      target.addEventListener('change',loadSources);
+      if(view.risk) target.value=view.risk.id;
+      target.addEventListener('change',()=>{loadSources();view.select(target.value);});
     }
     source.addEventListener('change',preview);
     loadSources();
     root.append(builder);
   }
   root.append(cards,gap);
-  if(!risks && p.risks.length) root.append(residualPanel(ctx,update));
-  render(items[0]);
-  queueMicrotask(()=>{
-    root.closest('.simple-step')?.querySelector('#simple-text')?.addEventListener('input',()=>{
-      for(const card of cards.children) card.dispatchEvent(new Event('sync-answer'));
+  if(!risks && p.risks.length) root.append(residualPanel(ctx,r=>update(r,'F47')));
+  render(view.active);
+  return root;
+}
+
+// The compact section is a read-only projection of the case. Its actions
+// switch one editor in place, so there is never a second copy of any input.
+function storyView(p,data,open,selectRisk) {
+  const {risk,controls,unlinked,uncovered,scenarios}=data;
+  const btn=(name,label,control,glyph='edit')=>{
+    const button=action(label,()=>open(name,control),'textlink',glyph);
+    button.dataset.story=name;
+    return button;
+  };
+  const title=c=>recordTitle(c).trim() || say('Opatrenie ','Safeguard ')+(p.controls.indexOf(c)+1);
+  const proof=files=>files.map(e=>jump((e.code || say('Podklad ','Evidence ')+(p.evidence.indexOf(e)+1))+
+    ' · '+evidenceEnums.status[e.status],'evidence/'+p.evidence.indexOf(e),'textlink','doc'));
+  const detail=(name,...parts)=>{
+    const text=parts.filter(s=>s?.trim()).join(' · ');
+    return text?div('story-line',h('strong',{},name),h('span',{},text)):null;
+  };
+  const work=div('story-coverage');
+  if(unlinked.length) work.append(jump(say('Opatrenia bez väzby na riziko','Unlinked safeguards')+' · '+unlinked.length,
+    'controls','textlink','alert'));
+  if(data.otherFailures?.length) work.append(jump(say('Ďalšie neúspešné skúšky','Other failed tests')+' · '+data.otherFailures.length,
+    'simple/review','textlink','alert'));
+  work.append(jump(say('Na posúdenie v katalógu rizík','Catalogue scenarios to review')+' · '+scenarios.length,'risks','textlink','list'));
+  if(!risk) return [work];
+  const headed=(heading,...actions)=>div('story-head',h('strong',{},heading),...actions);
+  const switcher=h('select',{'aria-label':say('Zobraziť riziko','Show risk'),'data-story':'select'},
+    p.risks.map((r,i)=>pick(riskName(r,i)+(uncovered.includes(r)?say(' · chýba opatrenie',' · no safeguard') : ''),r.id)));
+  switcher.value=risk.id;
+  switcher.addEventListener('change',()=>selectRisk(switcher.value));
+  const source=div('story-source',
+    headed(say('Ujma a ochrana ľudí','Harm and safeguards'),btn('add-risk',say('Ďalšie riziko','Another risk'),null,'add')),
+    p.risks.length>1 ? switcher : h('h3',{},recordTitle(risk).trim()||say('Nové riziko','New risk')),
+    para(risk.harm.trim() || say('Opíšte, komu a ako môže vzniknúť ujma.','Describe who could be harmed and how.')),
+    detail(say('Zodpovedá','Risk owner'),risk.owner),
+    headed(say('Pred opatreniami','Before safeguards')+' · '+data.inherent.value,btn('risk',say('Upraviť riziko','Edit risk'))),
+    data.inherent.pending && para(data.inherent.message,'story-alert'),
+    proof(data.evidence));
+  const tests=controls.map(({control:c,evidence,warnings,plan,shared})=>{
+    const failed=c.validation==='fail', pending=!c.validation || c.validation==='notdone';
+    const result=failed?say('Skúška zlyhala','Test failed'):pending?say('Bez výsledku skúšky','No test result yet'):
+      controlEnums.validation[c.validation];
+    const problem=c.validation!=='pass' || warnings.length;
+    return div('story-test'+(failed?' is-failed':problem?' is-pending':''),
+      headed(title(c),btn('control',say('Opatrenie a skúška','Safeguard and test'),c)),
+      shared && para(say('Zmeny sa prejavia pri všetkých prepojených rizikách.',
+        'Changes apply to all linked risks.'),'hint'),
+      para([c.critical==='yes' && say('Kritické opatrenie','Critical safeguard'),controlEnums.state[c.state],result]
+        .filter(Boolean).join(' · '),'story-state'),
+      detail(say('Zavedenie','Implementation'),c.owner,c.deadline),
+      detail(say('Plán skúšky','Test plan'),c.verifier,plan.due),
+      detail(say('Výsledok','Result'),c.date,c.results),detail(say('Podklad','Evidence'),c.evidence),proof(evidence),
+      detail(say('Náprava','Remedy'),c.remediation),detail(say('Ďalšia skúška','Retest'),c.retest),
+      failed && (!c.remediation.trim() || !c.retest.trim()) ?
+        para(say('Doplňte nápravu a opakovanú skúšku.','Record the remedy and retest.'),'story-alert'):null,
+      warnings.filter(f=>f.source!=='action' && !['pending','failed'].includes(f.kind)).slice(0,1)
+        .map(f=>para(f.message,'story-alert')));
+  });
+  const protection=div('story-protection',
+    ...tests,!controls.length && para(say('Zatiaľ chýba prepojené opatrenie.','No safeguard linked yet.'),'story-alert'),
+    div('story-actions',btn('add-control',say('Nové opatrenie','New safeguard'),null,'add'),
+      p.controls.length>controls.length && btn('link',say('Priradiť existujúce','Link an existing safeguard'),null,'list')));
+  const result=div('story-result',headed(say('Po opatreniach','After safeguards'),btn('residual',say('Posúdiť riziko','Assess remaining risk'))),
+    para(data.residual),
+    data.concerns.filter(f=>f.source==='action' || f.route==='todo' || f.path.endsWith('.excluded'))
+      .map(f=>jump(f.message,f.route,'textlink','alert')));
+  return [source,protection,result,work];
+}
+
+export function inlineRisk(ctx,n,onUpdate) {
+  const {p}=ctx;
+  let activeRisk=p.risks[0], mode=n;
+  const summary=h('section',{class:'risk-story',tabindex:'-1','aria-label':say('Riziko, ochrana a výsledky','Risk, safeguards and results')});
+  const editor=div('story-slot');
+  const label=h('span');
+  const records=fold(label,editor);
+  records.classList.add('story-forms');
+  const root=div('inline-risk',summary,records);
+  const story=()=>riskStory(p,activeRisk?.id);
+  function paint() {
+    if(!p.risks.includes(activeRisk)) activeRisk=p.risks[0];
+    summary.replaceChildren(...storyView(p,story(),open,select));
+    summary.classList.toggle('has-risk',!!activeRisk);
+    label.textContent=mode===11?say('Záznamy rizík','Risk records')+' · '+p.risks.length:
+      say('Záznamy opatrení a skúšok','Safeguard and test records')+' · '+p.controls.length;
+  }
+  function focus(target) {
+    if(!target) return;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  }
+  function back(){
+    if(activeRisk) records.open=false;
+    focus(summary);
+  }
+  function select(id){
+    activeRisk=p.risks.find(r=>r.id===id) || p.risks[0];
+    mount(mode,mode===11?activeRisk:story().controls[0]?.control,true);
+    paint();
+    records.open=false;
+    summary.querySelector('select')?.focus({preventScroll:true});
+  }
+  function changed(id,record){
+    if(p.risks.includes(record)) activeRisk=record;
+    else if(record && p.controls.includes(record)){
+      const users=p.guide.links.filter(l=>l.to===record.id).map(l=>l.from);
+      if(!users.includes(activeRisk?.id)) activeRisk=p.risks.find(r=>users.includes(r.id)) || activeRisk;
+    }
+    if(onUpdate) onUpdate(id);
+    else ctx.changed();
+    paint();
+  }
+  function mount(step,active,explicit=false){
+    mode=step;
+    records.open=true;
+    const id=step===11?'F43':'F47';
+    if(p.fields[id].status==='na'){
+      editor.replaceChildren(jump(say('Najprv preverte dôvod vylúčenia','Review the exclusion first'),
+        'guide/'+id+'/exclude','textlink','edit'));
+      return;
+    }
+    const panel=recordEditor(ctx,step,changed,{
+      active,back, risk:explicit?activeRisk:null,
+      unlink:()=>{if(p.fields.F47.status==='answered') p.fields.F47.status='working';},
+      select:id=>{if(id){activeRisk=p.risks.find(r=>r.id===id);paint();}}
     });
+    editor.replaceChildren(panel);
+    if(step!==n) editor.prepend(para(step===11?
+      say('Tu môžete doplniť riziko. Pri pokračovaní posudzujete opatrenia.',
+        'Edit the risk here. Continuing will review the safeguards.'):
+      say('Tu môžete doplniť opatrenia a výsledky. Pri pokračovaní posudzujete pôvodné riziko.',
+        'Edit safeguards and results here. Continuing will review the original risk.'),'hint'));
+    if(step!==n) editor.append(action(n===11?say('Späť na hodnotenie rizika','Back to risk assessment'):
+      say('Späť na opatrenia a skúšky','Back to safeguards and tests'),()=>{
+        mount(n,n===11?activeRisk:story().controls[0]?.control,true);
+        paint();back();
+      },'textlink','back'));
+    label.textContent=step===11?say('Záznamy rizík','Risk records')+' · '+p.risks.length:
+      say('Záznamy opatrení a skúšok','Safeguard and test records')+' · '+p.controls.length;
+  }
+  function open(part,c){
+    if(part==='risk' || part==='add-risk'){
+      mount(11,part==='risk'?activeRisk:null);
+      focus(editor.querySelector(part==='risk'?'.inline-record[open] > summary':'#inline-source'));
+      return;
+    }
+    mount(12,c,true);
+    if(p.fields.F47.status==='na'){
+      focus(editor.querySelector('a'));return;
+    }
+    if(part==='residual'){
+      const panel=editor.querySelector('#inline-residual');
+      if(!panel) return;
+      const item=panel.querySelector('[data-index="'+p.risks.indexOf(activeRisk)+'"]');
+      panel.open=item.open=true;
+      focus(item.querySelector('summary'));
+    }else if(part==='link'){
+      const owner=activeRisk;
+      const available=p.controls.filter(row=>!p.guide.links.some(l=>l.from===owner.id && l.to===row.id));
+      const select=h('select',{},pick(say('Vyberte opatrenie','Select a safeguard'),''),
+        available.map(row=>pick((p.controls.indexOf(row)+1)+' · '+recordTitle(row),row.id)));
+      const add=action(say('Prepojiť s rizikom','Link to risk'),()=>{
+        const record=available.find(row=>row.id===select.value);
+        if(!record || !p.controls.includes(record) || !p.risks.includes(owner) || owner!==activeRisk) return;
+        const links=p.guide.links;
+        if(links.length>=limit) return ctx.notice(say('Dosiahli ste limit prepojení.','Link limit reached.'));
+        if(!links.some(l=>l.from===owner.id && l.to===record.id)){
+          links.push({from:owner.id,to:record.id});
+          changed('F47',record);
+        }
+        open('control',record);
+      },'primary');
+      add.disabled=true;
+      select.addEventListener('change',()=>{add.disabled=!select.value;});
+      editor.replaceChildren(div('inline-builder story-link',h('label',{class:'field'},h('span',{},riskName(owner,p.risks.indexOf(owner))),select),
+        add,action(say('Zrušiť','Cancel'),()=>{mount(n,n===11?owner:null,true);back();},'soft')));
+      focus(select);
+    }else focus(editor.querySelector(part==='control'?'.inline-record[open] > summary':'#inline-source'));
+  }
+  paint();
+  const initial=n===12 && !activeRisk && p.fields.F43.status!=='na'?11:n;
+  mount(initial,initial===11?activeRisk:story().controls[0]?.control || p.controls[0]);
+  records.open=initial===11?!p.risks.length:!p.controls.length;
+  queueMicrotask(()=>{
+    const step=root.closest('.simple-step');
+    step?.querySelector('#simple-text')?.addEventListener('input',()=>{
+      for(const card of editor.querySelectorAll('.inline-record')) card.dispatchEvent(new Event('sync-answer'));
+    });
+    // The F49 shortcut expects the native control editor. Restore it before
+    // the shortcut runs, even if a risk is being edited on the same screen.
+    if(n===12) step?.addEventListener('click',event=>{
+      if(event.target.closest('.reuse-plan-edit')){
+        if(mode!==12 || editor.querySelector('.story-link')) mount(12,null);
+        records.open=true;
+      }
+    },true);
   });
   return root;
 }

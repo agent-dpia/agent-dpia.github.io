@@ -4,6 +4,7 @@ import {hasDecisionResponse} from './decision-gap.js';
 import {recordGap} from './record-gap.js';
 import {suggestions} from './simple-reuse.js';
 import {signalText} from './follow-ups.js';
+import {hasSupplier} from './supplier.js';
 
 const prompts = {
   secondary:['F15','Môže niekto použiť údaje aj na iný účel, napríklad na tréning, prepájanie zdrojov alebo inú úlohu?',
@@ -78,7 +79,8 @@ export function ruleFor(p,id,lang='sk') {
     conflict:true
   });
   const purposeNames=rows=>lines(rows.map(row=>joined(say('Účel ','Purpose ')+(purposes.indexOf(row)+1),row.name,row.phase)));
-  const suppliers = picked('F02',1,2,3,4,5) || picked('F14',5) || picked('F21',5) ||
+  const cards=(g.suppliers||[]).filter(hasSupplier);
+  const suppliers = cards.length>0 || picked('F02',1,2,3,4,5) || picked('F14',5) || picked('F21',5) ||
     picked('F34',1,2,3,4,5,6) || catalog('R08');
   const possibleSupplier = picked('F20',2,4) || catalog('C17');
   const noSupplier = signal('F01')==='no' && a.hosting==='no' && !suppliers && !possibleSupplier &&
@@ -98,7 +100,7 @@ export function ruleFor(p,id,lang='sk') {
           purposeNames(purposes),d.scope && joined(say('Rozsah rozhodnutia','Decision scope'),d.scope)));
 
     case 'F15': {
-      const flags=picked('F14',3,4,5) || picked('F02',4) || picked('F15',1,2,3,4) ||
+      const flags=cards.some(s=>s.facts.training.answer==='yes') || picked('F14',3,4,5) || picked('F02',4) || picked('F15',1,2,3,4) ||
         ['yes','open'].includes(criterion('matching')) || catalog('R03','R08');
       const why=say('Použitie údajov na ďalšiu úlohu môže zmeniť pôvodný účel.',
         'Reusing data for another task may change the original purpose.');
@@ -200,7 +202,8 @@ export function ruleFor(p,id,lang='sk') {
         'The model provider, host and support service may have different roles when processing data.');
       const detail=say('Kto vstupuje do spracúvania pri každom účele? Rozlíšte konanie na pokyn, vlastné účely a ďalších dodávateľov.',
         'Who takes part in processing for each purpose? Identify who acts on instructions, any independent purposes and further suppliers.');
-      if (signal('F01')==='no' && (suppliers || a.hosting==='yes' || a.processor==='yes'))
+      if (signal('F01')==='no' && (suppliers || a.hosting==='yes' || a.processor==='yes') ||
+          a.hosting==='no' && cards.some(s=>s.facts.support.answer==='yes' || s.facts.onward.answer==='yes'))
         return conflict(say('Pri zápornej odpovedi sa inde uvádza ďalšia služba alebo možný prístup.',
           'Another service or possible access was indicated despite a negative answer.'),detail,source,['hosting']);
       if (possibleSupplier && signal('F01')==='no' && a.hosting==='no')
@@ -249,7 +252,8 @@ export function ruleFor(p,id,lang='sk') {
     }
 
     case 'F23': {
-      const flags=picked('F13',4) || picked('F20',3) || picked('F21',4) || picked('F23',2,3,4) ||
+      const flags=cards.some(s=>s.facts.retention.answer==='yes' || s.facts.backups.answer==='yes') ||
+        picked('F13',4) || picked('F20',3) || picked('F21',4) || picked('F23',2,3,4) ||
         picked('F43',4) || catalog('R02','R14','R18','C18');
       const why=say('Údaje z jednej úlohy môžu byť dostupné aj počas ďalšej alebo inému človeku.',
         'Data from one task may be available in another task or to someone else.');
@@ -275,8 +279,10 @@ export function ruleFor(p,id,lang='sk') {
 
     case 'F35': {
       const outside=signal('F20'), external=signal('F01');
-      const unknownRoute=flows.some(row=>!present(row.country) || !present(row.recipient)) || picked('F35',6);
-      const concern=picked('F35',2,3,4,5) || catalog('R16');
+      const abroad=cards.some(s=>['outside','both'].includes(s.facts.region.answer));
+      const unknownRoute=flows.some(row=>!present(row.country) || !present(row.recipient)) || picked('F35',6) ||
+        cards.some(s=>['','unsure','other'].includes(s.facts.region.answer));
+      const concern=abroad || picked('F35',2,3,4,5) || catalog('R16');
       const evidence=lines(signalInfo('F01'),signalInfo('F20'),evidenceFor());
       const why=external==='yes' || suppliers || a.hosting==='yes' ?
         say('Sídlo dodávateľa a umiestnenie servera ešte nehovoria, odkiaľ má prístup podpora.',
@@ -289,7 +295,7 @@ export function ruleFor(p,id,lang='sk') {
         'Check all recipients, countries and support access, including onward providers.');
       // The short signal covers the EEA boundary only. An international
       // organisation may still be a recipient even if access is in the EEA.
-      if (outside==='yes' && a.outside==='no')
+      if (outside==='yes' && a.outside==='no' || abroad && (outside==='no' || a.outside==='no'))
         return conflict(why,detail,evidence,['outside']);
       if (outside==='yes' || a.outside==='yes' || concern) return show('ask',why,detail,evidence);
       if (outside==='no' && a.outside==='no' && !unknownRoute && external!=='unsure' && a.hosting!=='unsure')

@@ -1,10 +1,11 @@
 // The original question IDs and answers remain authoritative. No draft is
 // approved, no answer inferred and no exclusion created by a routing rule.
 import {initReuse,reuseInput,reuseGap} from './reuse.js';
+import {supplierInput,supplierIssue,supplierFields} from './supplier.js';
 import {groups} from './simple-plan.js';
 import {ruleFor,cueFields} from './adaptive-rules.js';
 
-export const RULE_VERSION='2.9';
+export const RULE_VERSION='2.10';
 export const steps=new Map(groups.flatMap(([main,...ids],i)=>ids.map(id=>[id,{step:i+1,main}])));
 const inputs={
   F10:'F09 F14 F19 F13 F01 F20 F04 F05 F57', F15:'F14 F02 F20 F23 F25 F09 F43',
@@ -35,6 +36,8 @@ export const pendingFor=(p,id)=>tasksFor(p,id).find(task=>!task.done);
 export const uncertainCue=(p,id)=>Object.entries(p.guide?.cues||{}).some(([k,v])=>v==='unsure' && cueFields[k]===id);
 
 export function routingGap(p,id,lang='sk'){
+  const supplier=supplierIssue(p,id,lang);
+  if(supplier) return supplier;
   if(!steps.has(id)) return '';
   const invalid=reuseGap(p,id,lang);
   if(invalid) return invalid;
@@ -109,6 +112,7 @@ function snapshot(p) {
     (tasks[id]??=[]).push([task.id,task.done,task.done?task.reply:'']);
   return Object.fromEntries(Object.entries(p.fields).map(([id,a])=>[id,{
     status:a.status,reason:a.reason,choices:JSON.stringify(a.status==='na'?[]:a.choices),
+    supplier:supplierInput(p,id),
     verification:id==='F47'?JSON.stringify(p.controls.map(c=>[c.id,c.verifier])):undefined,
     reuse:JSON.stringify(reuseInput(p,id)),
     fact:JSON.stringify([a.text,a.choices,a.refs,a.reason,a.status==='na',g.signals?.[id],native[id]]),
@@ -117,13 +121,28 @@ function snapshot(p) {
 }
 export function watchAdaptive(p) {
   let previous=snapshot(p);
+  const replies=()=>new Map((p.guide?.tasks||[]).map(t=>[t.id,[t.question,t.reply,t.owner]]));
+  let priorReplies=replies();
   return ()=>{
     if (!p.guide) return;
+    for (const t of p.guide.tasks)
+      if (t.origin && t.origin.record!=='decision' && !p.controls.some(c=>c.id===t.origin.record)) delete t.origin;
+    const updatedReplies=replies();
+    for(const s of p.guide.suppliers||[]) for(const f of Object.values(s.facts)) {
+      if (f.task && priorReplies.get(f.task)?.some((value,i)=>value!==updatedReplies.get(f.task)?.[i])) f.changed=true;
+    }
+    priorReplies=updatedReplies;
     const storage=p.guide.reuse;
     if(storage){
       for(const key of Object.keys(storage.plans)) if(!p.controls.some(c=>c.id===key)) delete storage.plans[key];
     }
     const now=snapshot(p);
+    // Supplier evidence is scoped by subject. The legal basis is affected by
+    // a change in training use, for example, but not a new backup schedule.
+    for (const id of supplierFields) {
+      if (steps.has(id) || previous[id].supplier===now[id].supplier) continue;
+      if (['answered','na'].includes(p.fields[id].status)) now[id].status=p.fields[id].status='working';
+    }
     for(const [id,row] of Object.entries(p.guide.routing||{})){
       for(const key of row.taskIds) if(!p.guide.tasks.some(task=>task.id===key)) remember(p,id,'unlink','',[id]);
       row.taskIds=row.taskIds.filter(key=>p.guide.tasks.some(task=>task.id===key));
@@ -146,7 +165,7 @@ export function watchAdaptive(p) {
       if(refs.length) now[id].reuse=JSON.stringify(reuseInput(p,id));
       if((id==='F55' && different(id) && before.status===a.status) || now[id].reuse!==before.reuse) related.push(id);
       const cueChange=now[id].cues!==before.cues, taskChange=now[id].tasks!==before.tasks;
-      if(cueChange || taskChange) related.push(id);
+      if(cueChange || taskChange || now[id].supplier!==before.supplier) related.push(id);
       const wasAssessed=before.status==='answered' || before.status==='na' && !!before.reason.trim();
       const answered=a.status==='answered', excluded=a.status==='na';
       if(related.length && (wasAssessed || taskChange && before.tasks) && !stale(p,id)) {

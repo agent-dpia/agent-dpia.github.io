@@ -1,4 +1,6 @@
 import {steps,taskFields,pendingFor,stale} from './adaptive-state.js';
+import {supplierReply, supplierHint, commitmentPanel} from './supplier-editor.js';
+import {isLinked} from './supplier.js';
 import {progressLabel} from './answer-progress.js';
 import {displayPrevious} from './consistency.js';
 import {overview, firstPass} from './overview.js';
@@ -119,7 +121,7 @@ export function topicIndex({
       phrase('Odborný prehľad'), expert ? 'topics' : 'expert', 'textlink', 'guide')), shown, search, box);
 
   if (!expert) shown.prepend(jump(phrase('Potreba DPIA'), 'screening/1', 'link-button', 'list'));
-  if (!expert) shown.prepend(jump(say('Prehľad 16 krokov','View the 16 steps'), 'simple/list', 'link-button', 'list'));
+  if (!expert) shown.prepend(jump(say('Prehľad šiestich tém','View all six topics'), 'simple/list', 'link-button', 'list'));
 
   function fill() {
     const q = lower(search.value.trim());
@@ -631,7 +633,7 @@ export function guideView(ctx, id, ret, sub) {
   if (!na) {
     if (id === 'F14') {
       if (!short && !ret && (!a.status || a.status === 'working')) fieldMain.append(div('switch-path',
-        jump(say('Začať v 16 krokoch','Start in 16 steps'), 'simple/1', 'textlink', 'arrow')));
+        jump(say('Začať so šiestimi témami','Start with six topics'), 'simple/1', 'textlink', 'arrow')));
       if (p.screening) {
         const previous=p.screening.operation.trim();
         fieldMain.append(div('guided-box', h('strong',{},phrase('Máte uložený screening.')),
@@ -764,6 +766,8 @@ export function guideView(ctx, id, ret, sub) {
     sourceDetails(phrase('Odborné znenie a citácie'), f.markdown, f.source.split('#')[0]), jump(phrase('Otvoriť zdroj'), '' + sourceRoute(f.source),
       'textlink', 'guide')));
 
+  const supplier=supplierHint(ctx,id);
+  if(supplier) fieldMain.append(supplier);
   for (const task of g.tasks.filter(t => t.field === id && t.reply.trim())) {
     const reply = task.reply.trim();
     const box = div('guided-box', h('strong', {}, phrase('Výsledok overenia')),
@@ -980,6 +984,8 @@ export function tasksView(ctx, taskId) {
   const missing = assessmentGaps(flags);
   const prioritiesBox = priorities(p, s, issues, missing);
   if (prioritiesBox) view.append(prioritiesBox);
+  const commitments=commitmentPanel(ctx);
+  if(commitments) view.append(commitments);
   const bundle = div('request-slot');
   function rebuildGroups() {
     const panel = requestPanel(ctx);
@@ -1026,19 +1032,28 @@ export function tasksView(ctx, taskId) {
 
   function taskBlock(t) {
     const body = div('sheet task');
+    const suppliers=supplierReply(ctx,t);
+    const updateTask=()=>{
+      updateRecipient();
+      suppliers.dispatchEvent(new Event('supplierchange'));
+    };
     const linked=taskFields(p,t).filter(id=>id!==t.field);
     if(linked.length) body.append(div('actions',h('strong',{},say('Súvisiace doplnenia','Linked details')),
       linked.map(id=>jump(nameOf(id),'simple/'+steps.get(id).step+'/'+id,'textlink','list'))));
-    if (t.id === taskId) requestAnimationFrame(() => body.querySelector('textarea')?.focus());
+    if (t.id === taskId) requestAnimationFrame(() => {
+      const completed=body.closest('details');
+      if(completed) completed.open=true;
+      body.querySelector('textarea')?.focus();
+    });
     if (t.field) {
       const current = fieldText(p, s.fields.find(x => x.id === t.field));
       body.append(fold(phrase('Doterajšia odpoveď'), para(current || phrase('Odpoveď zatiaľ chýba.'), 'prose')));
     }
     body.append(div('kicker', t.done ? phrase('Vybavené') : t.field ? phrase('Zo sprievodcu') : phrase('Vlastná úloha')),
-      field(phrase('Čo treba zistiť?'), t, 'question', updateRecipient, {
+      field(phrase('Čo treba zistiť?'), t, 'question', updateTask, {
         rows: 2
       }),
-      div('compact-row', field(phrase('Kto to overí?'), t, 'owner', updateRecipient, {
+      div('compact-row', field(phrase('Kto to overí?'), t, 'owner', updateTask, {
         small: true
       }), field(phrase('Dokedy?'), t, 'due', changed, {
         small: true,
@@ -1048,8 +1063,10 @@ export function tasksView(ctx, taskId) {
       })),
       field(phrase('Výsledok overenia'), t, 'reply', () => {
         if (!t.reply.trim()) t.done = false;
-        changed()
+        changed();
+        suppliers.dispatchEvent(new Event('supplierchange'));
       }),
+      suppliers,
       t.field && p.fields[t.field].status !== 'na' && !t.done ? h('label', {
         class: 'pick'
       }, h('input', {
@@ -1095,6 +1112,8 @@ export function tasksView(ctx, taskId) {
           if (t.done && t.field) notice(phrase('Výsledok je uložený pri úlohe. Skontrolujte aj príslušnú odpoveď v dokumente.'));
         }, 'primary'),
         button(phrase('Odstrániť'), guarded(async () => {
+          if(isLinked(p,t)) return notice(say('Najprv odpojte podklady z tejto úlohy na kartách dodávateľov.',
+            'Unlink this reply on the supplier cards before deleting the task.'));
           if (await confirmAction(phrase('Odstrániť úlohu?'), phrase('Odstráni sa aj výsledok overenia. Odpoveď v posúdení zostane.'),
               phrase('Odstrániť'))) {
             g.tasks = g.tasks.filter(x => x !== t);

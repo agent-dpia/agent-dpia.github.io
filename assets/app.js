@@ -497,7 +497,7 @@ function projectsView() {
         para(t('home.lead',phrase('Opíšte, ako váš agent alebo iný systém AI používa osobné údaje. Posúďte riziká pre ľudí a pripravte dokument na odbornú kontrolu.')),
           'lead'),
         div('actions', start, screen),
-        div('screen-intro',para(language.ui === 'en' ? 'Start with 16 questions or check whether you need a DPIA first.' : 'Začnite 16 otázkami alebo si najprv overte, či DPIA potrebujete.','hint'),example)),
+        div('screen-intro',para(language.ui === 'en' ? 'Work through six topics or first check whether you need a DPIA.' : 'Prejdite šesť tém alebo si najprv overte, či DPIA potrebujete.','hint'),example)),
       h('img', {
         src: './assets/folio.svg',
         alt: '',

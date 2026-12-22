@@ -3,6 +3,7 @@ import {decisionBrief, actionPlan, reportDate} from './report-actions.js';
 import {progressLabel} from './answer-progress.js';
 import {kindLabel} from './adaptive.js';
 import {signalText} from './follow-ups.js';
+import {supplierText} from './supplier.js';
 import {followUps, auditIntro, auditRoute, recordedCues, reusedDetails} from './adaptive-report.js';
 import {decisionLabel, hasNote, openQuestions, provisional, sameText, taskText, decisionAdvice} from './report-progress.js';
 import {changeMessage} from './defaults.js';
@@ -145,6 +146,7 @@ export function generateReport(p, s, mode, issues, esc) {
       original=fieldText(view,item,tr),
       answer = [original, signalText(p,id,tr.locale),
         !summary && recordedCues(row),
+        !summary && supplierText(p,id,tr.locale),
         (!summary || mode==='summary') && reusedDetails(row,{p,sections,answer:original})].filter(Boolean).join('\n\n'),
       picks = selection(item, a, tr);
     if (!picks.length || a.status === 'na') {
@@ -476,6 +478,8 @@ export function generateReport(p, s, mode, issues, esc) {
       add(questions[item.id][0]);
       add(esc(signalText(p,item.id,tr.locale)));
       add(auditRoute(follow.byId.get(item.id),{p,esc,pin,f}));
+      const supplier = supplierText(p,item.id,tr.locale);
+      if (supplier) add(esc(supplier));
       add(line(phrase('Vybrané pomôcky'), a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
       add(line(phrase('Údaje zo sprievodcu'), esc(extraText(mode === 'all' && item.id === 'F09' ? referenced : p, item.id, tr))));
       if (item.id === 'F19' && g?.send === 'unknown') add(phrase('Oprávnenie na odoslanie · zatiaľ neznáme.'));

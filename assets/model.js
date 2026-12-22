@@ -1,4 +1,5 @@
 import {cueFields} from './adaptive-rules.js';
+import {supplierKeys, answers as supplierAnswers, supplierLimit, detailLimit} from './supplier.js';
 import {prompts as sharedPrompts} from './reuse.js';
 import {steps, dependencies, stale, pendingFor} from './adaptive-state.js';
 import {signals,signalAnswers} from './follow-ups.js';
@@ -294,7 +295,7 @@ function validateGuide(p, schema, path) {
   const g = p.guide;
   keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
     'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : []),
-    ...['signals','cues','routing','reuse'].filter(k=>Object.hasOwn(g,k))], path);
+    ...['signals','cues','routing','reuse','suppliers'].filter(k=>Object.hasOwn(g,k))], path);
   if (Object.hasOwn(g,'reuse')) {
     const {reuse}=g;
     keys(reuse,['values','plans','refs'],path);
@@ -378,12 +379,44 @@ function validateGuide(p, schema, path) {
   const ids = new Set(schema.fields.map(f => f.id));
   list(g.tasks, path);
   list(g.changes, path);
+  const taskOrigins=[];
   for (const t of g.tasks) {
-    keys(t, ['id', 'field', 'question', 'owner', 'due', 'reply', 'done'], path);
+    keys(t, ['id', 'field', 'question', 'owner', 'due', 'reply', 'done', ...(Object.hasOwn(t,'origin')?['origin']:[])], path);
+    if(Object.hasOwn(t,'origin')) {
+      keys(t.origin,['key','record'],path);
+      const {record:from,key}=t.origin;
+      if(from==='decision' ? key!=='conditions' :
+        !p.controls.some(c=>c.id===from) || !['remediation','retest'].includes(key)) invalid(path);
+      taskOrigins.push(from+'|'+key);
+    }
     identity(t.id, path);
     if ((t.field !== '' && !ids.has(t.field)) || typeof t.done !== 'boolean' || (t.done && !t.reply?.trim?.())) invalid(path);
     for (const k of ['question', 'owner', 'due', 'reply']) str(t[k], path);
     if (t.due && !/^\d{4}-\d{2}-\d{2}$/.test(t.due)) invalid(path);
+  }
+  unique(taskOrigins,path);
+  if(Object.hasOwn(g,'suppliers')) {
+    const pin=path+'.suppliers';
+    list(g.suppliers,pin,supplierLimit);
+    const tasks=new Map(g.tasks.map(t=>[t.id,t]));
+    for (const card of g.suppliers) {
+      keys(card,['id','name','scope','source','facts'],pin);
+      identity(card.id,pin);
+      for (const k of ['name','scope','source']) str(card[k],pin,detailLimit);
+      keys(card.facts,supplierKeys,pin);
+      for (const k of supplierKeys) {
+        const fact=card.facts[k];
+        keys(fact,['answer','detail','task','at','changed'],pin);
+        enumeration(fact.answer,supplierAnswers(k),pin);
+        str(fact.detail,pin,detailLimit);
+        str(fact.task,pin,100);
+        if(typeof fact.changed!=='boolean') invalid(pin);
+        if(fact.task) {
+          timestamp(fact.at,pin);
+          if(!tasks.has(fact.task) || (!fact.changed && !tasks.get(fact.task).reply.trim())) invalid(pin);
+        } else if(fact.changed || fact.at!=='') invalid(pin);
+      }
+    }
   }
   if (Object.hasOwn(g,'routing')) {
     record(g.routing,path);
@@ -428,7 +461,8 @@ function validateGuide(p, schema, path) {
   const risks = new Set(p.risks.map(x => x.id)),
     controls = new Set(p.controls.map(x => x.id)),
     evidence = new Set(p.evidence.map(x => x.id));
-  unique([...risks, ...controls, ...evidence, ...g.tasks.map(t => t.id), ...g.changes.map(t => t.id)], path);
+  unique([...risks, ...controls, ...evidence, ...g.tasks.map(t => t.id), ...g.changes.map(t => t.id),
+    ...(g.suppliers||[]).map(s=>s.id)], path);
   const fromSections = new Set([...ids, ...schema.worksheets.map(w => w.id), ...schema.gates.map(x => x.id), 'decision']);
   const pairs = [];
   for (const l of g.links) {
@@ -580,7 +614,9 @@ export function prepareImport(projects, schema) {
     const copy = structuredClone(p);
     copy.id = uid();
     copy.revision = 0;
-    copy.name = (p.name + phrase(' (importovaná kópia)')).slice(0, 200);
+    // A restore always creates a fresh ID. Keep the title legible on repeat restores.
+    const suffix=phrase(' (importovaná kópia)');
+    copy.name = (p.name.endsWith(suffix) ? p.name : p.name + suffix).slice(0,200);
     copy.createdAt = new Date().toISOString();
     copy.updatedAt = copy.createdAt;
     validateProject(copy, schema);

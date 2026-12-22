@@ -9,17 +9,9 @@ import {planFor} from './reuse.js';
 // Presentation only. Each field belongs to one topic, regardless of which
 // step it appears in. Identical topics never merge purposes, controls,
 // owners or conclusions. A single link takes the reader to the source.
-const topics = [
-  ['Rozsah a fungovanie služby', 'Scope and operation', 'F10 F16 F17 F18 F19 F21 F13 F20 F23 F28'],
-  ['Dodávatelia a zodpovednosti', 'Suppliers and responsibilities', 'F01 F02 F07 F34 F35'],
-  ['Účel, právny základ a primeranosť', 'Purpose, legal basis and proportionality', 'F14 F15 F24 F25 F26 F27 F36 F40 F41 F42'],
-  ['Ľudia a ich práva', 'People and their rights', 'F29 F31 F32 F33 F51 F52 F53 F54'],
-  ['Prístupy, riziká a opatrenia', 'Access, risks and safeguards', 'F22 F30 F37 F38 F39 F43 F45 F46 F47 F48 F49'],
-  ['Verzia a metodika', 'Version and methodology', 'F03 F06 F08 F09 F12 F44'],
-  ['Spustenie a ďalšia kontrola', 'Launch and further review', 'F04 F05 F11 F50 F55 F56 F57']
-];
-const order = groups.flat();
-const byTopic = new Map(topics.flatMap(topic=>topic[2].split(' ').map(id=>[id,topic])));
+import {topics,stepOrder} from './topics.js';
+const order=stepOrder.flatMap(n=>groups[n-1]);
+const byTopic=new Map(topics.flatMap(topic=>topic.steps.flatMap(n=>groups[n-1].map(id=>[id,topic.title]))));
 const assessment = new Set('F09 F15 F18 F24 F25 F26 F27 F30 F33 F34 F35 F36 F37 F40 F41 F42 F43 F44 F45 F46 F48 F50 F52 F53 F54 F55 F56 F57'.split(' '));
 const words = {
   info:['Oblasti na doplnenie','Areas needing information'],
@@ -95,8 +87,8 @@ export function worklist(p,lang='sk',details=adaptiveItems(p,lang)) {
     const route='simple/'+step+(main?'':'/'+id);
     bucket.get(topic).push({id,step,title,state,route,main});
   }
-  groups.forEach(([main,...ids],i)=>{
-    const step=i+1;
+  stepOrder.forEach(step=>{
+    const [main,...ids]=groups[step-1];
     const state=progressCode(p,main);
     if (!assigned.has(main) && !['assessed','na'].includes(state)) {
       const review=state==='ready' || assessment.has(main) && state!=='waiting';

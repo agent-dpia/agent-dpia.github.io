@@ -246,8 +246,11 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
     if (!['info','review'].includes(group.kind)) continue;
     const operation=group.kind==='info'?label('Doplniť','Provide information'):label('Posúdiť','Review');
     for (const item of group.items) {
-      const steps=[...new Set(item.links.map(link=>link.step))].sort((a,b)=>a-b);
-      areas.set(item.title,join(areas.get(item.title),operation+' '+steps.join(', ')));
+      const stepList=rows=>[...new Set(rows.map(link=>link.step))].sort((a,b)=>a-b).join(', ');
+      const now=stepList(item.links.filter(link=>link.state!=='waiting'));
+      const pending=stepList(item.links.filter(link=>link.state==='waiting'));
+      areas.set(item.title,join(areas.get(item.title),now && operation+' '+now,
+        pending && label('Čakáme na informáciu ','Waiting for information ')+pending));
     }
   }
   if (areas.size) add([...areas].map(([title,steps])=>'- '+esc(join(title,steps))).join('\n'));

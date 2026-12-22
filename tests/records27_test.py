@@ -58,10 +58,12 @@ def journey(browser, lang):
         button('Start assessment', 'Začať posúdenie').click()
         loc('#simple-pick').click()
         expect(loc('.simple-map .simple-row')).to_have_count(16)
-        loc('.simple-map a[href="#simple/11"]').click()
+        loc('.simple-map .simple-row[href="#simple/11"]').click()
 
         # A note is not a rated risk. Copy it deliberately, assess, then revise.
         note.fill(cause)
+        if not loc('.simple-statusarea').evaluate('el=>el.open'):
+            loc('.simple-statusarea > summary').click()
         status.select_option('answered')
         expect(status).to_have_value('working')
         expect(loc('.inline-record')).to_have_count(0)
@@ -77,12 +79,14 @@ def journey(browser, lang):
         expect(key('inherentLevel')).to_have_value('')
         key('inherentLevel').select_option('high')
         key('inherentReason').fill(tr('Repeated order numbers.', 'Opakujúce sa čísla objednávok.'))
+        if not loc('.simple-statusarea').evaluate('el=>el.open'):
+            loc('.simple-statusarea > summary').click()
         status.select_option('answered')
         expect(status).to_have_value('answered')
         key('owner').fill('IT lead')
         expect(status).to_have_value('working')
         layout()
-        loc('#simple-next').click()
+        loc('#simple-skip').click()
 
         expect(loc('#inline-target option:checked')).to_contain_text(title)
         loc('#inline-add').click()
@@ -98,6 +102,8 @@ def journey(browser, lang):
         expect(key('validation')).to_have_value('')
         key('validation').select_option('fail')
         expect(loc('.inline-warning')).to_contain_text(tr('Test failed', 'Skúška zlyhala'))
+        if not loc('.simple-statusarea').evaluate('el=>el.open'):
+            loc('.simple-statusarea > summary').click()
         status.select_option('answered')
         expect(status).to_have_value('working')
         key('date').fill('2026-10-11')
@@ -114,11 +120,11 @@ def journey(browser, lang):
         key('residualReason').fill(tr('Pending retest.', 'Čakáme na novú skúšku.'))
         key('legalHigh').select_option('uncertain')
         layout()
-        loc('#simple-next').click()
+        loc('#simple-skip').click()
 
         loc('input[name="signal-F51"][value="yes"]').check()
         note.fill(advice)
-        loc('#simple-next').click()
+        loc('#simple-skip').click()
         loc('#simple-skip').click()
         loc('input[name="signal-F56"][value="unsure"]').check()
         loc('#simple-next').click()
@@ -140,11 +146,13 @@ def journey(browser, lang):
         loc('.decision-use[data-from=F51]').click()
         dpo = loc('#decision-dpo')
         assert advice in dpo.input_value()
+        if not loc('.simple-statusarea').evaluate('el=>el.open'):
+            loc('.simple-statusarea > summary').click()
         status.select_option('answered')
         expect(status).to_have_value('working')
         dpo.fill(dpo.input_value() + '\n' + reply)
         layout()
-        loc('#simple-next').click()
+        loc('#simple-skip').click()
 
         loc('.simple-review a[href="#document"]').click()
         paper = loc('#print-document.mode-dpia')

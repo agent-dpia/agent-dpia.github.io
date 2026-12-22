@@ -98,7 +98,8 @@ def journey(browser, lang):
         page.get_by_label(tr('DPIA name', 'Názov DPIA'), exact=True).fill(name)
         button('Start assessment', 'Začať posúdenie').click()
 
-        for n, (key, answer) in enumerate(answers, 1):
+        for n in [1, 2, 3, 4, 6, 5, *range(7, 17)]:
+            key, answer = answers[n - 1]
             step(n)
             if key == 'F09':
                 expect(text).to_have_count(0)
@@ -129,19 +130,18 @@ def journey(browser, lang):
                 layout()
             if key == 'F20':
                 loc('#simple-pick').click()
+                expect(loc('.topic-section')).to_have_count(6)
                 expect(loc('.simple-map .simple-row')).to_have_count(16)
                 expect(loc('.simple-map .simple-row.addressed')).to_have_count(4)
-                expect(loc('.simple-map a[href="#simple/5"]')).not_to_have_class(re.compile('addressed'))
+                expect(loc('.simple-map .simple-row[href="#simple/5"]')).not_to_have_class(re.compile('addressed'))
                 layout()
-                loc('.simple-map a[href="#simple/6"]').click()
+                loc('.simple-map .simple-row[href="#simple/6"]').click()
                 step(6)
                 expect(text).to_have_value('')
             text.fill(answer)
             expect(loc('#simple-status')).to_have_value('working')
-            if n<=4:
-                loc('#simple-status').select_option('answered')
-                expect(loc('#simple-status')).to_have_value('answered')
-            elif n in (7,13,15):
+            if n in (7,13,15):
+                open_fold(loc('details.simple-statusarea'))
                 loc('#simple-status').select_option('waiting')
             if key == 'F20':
                 reuse = loc('button[data-reuse="F19"]')
@@ -149,7 +149,7 @@ def journey(browser, lang):
                 expect(text).to_have_value(answer)
                 reuse.click()
                 expect(text).to_have_value(re.compile(re.escape(answer) + r'\s+' + re.escape(answers[1][1])))
-            loc('#simple-next').click()
+            loc('#simple-skip' if n in (6,8,9,10,14) else '#simple-next').click()
             if n in (11,12,16):
                 button('Leave open and continue','Ponechať otvorené a pokračovať').click()
 
@@ -207,13 +207,16 @@ def journey(browser, lang):
         saved_card.click()
         expect(review).to_be_visible()
         review.locator('a[href="#simple/list"]').first.click()
-        loc('.simple-map a[href="#simple/1"]').click()
+        loc('.simple-map .simple-row[href="#simple/1"]').click()
         step(1)
         expect(text).to_have_value(answers[0][1])
         updated = tr('The delivery desk checks order number 97 and the customer account.',
                      'Pracovník doručenia overuje objednávku 97 a zákaznícky účet.')
         text.fill(updated)
         loc('#simple-next').click()
+        step(6)
+        loc('#simple-pick').click()
+        loc('.simple-map .simple-row[href="#simple/2"]').click()
         step(2)
         expect(text).to_have_value(answers[1][1])
         saved()
@@ -226,7 +229,7 @@ def journey(browser, lang):
         loc('.simple-return a').click()
         step(2)
         loc('#navigation a[href="#simple/list"]').click()
-        loc('.simple-map a[href="#simple/5"]').click()
+        loc('.simple-map .simple-row[href="#simple/5"]').click()
         loc('.screen-panel a[href="#screening/1"]').click()
         scope = loc('input[name="scope-copy"]')
         expect(scope).to_have_count(4)

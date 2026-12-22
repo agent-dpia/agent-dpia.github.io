@@ -30,3 +30,7 @@ import './known.test.mjs';
 import './reuse.test.mjs';
 import './worklist.test.mjs';
 import './work-report.test.mjs';
+import './topics.test.mjs';
+import './supplier.test.mjs';
+import './admin.test.mjs';
+import './risk-story.test.mjs';

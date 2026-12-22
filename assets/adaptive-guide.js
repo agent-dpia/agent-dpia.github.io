@@ -155,7 +155,7 @@ function taskLinks(ctx,item) {
   return body;
 }
 
-function makeRow(ctx,id,update,editor) {
+export function makeRow(ctx,id,update,editor) {
   const {p}=ctx, a=p.fields[id];
   const title=h('strong'),meta=h('small',{class:'adaptive-tag'});
   const summary=h('summary',{},div('',title),meta,icon('down'));

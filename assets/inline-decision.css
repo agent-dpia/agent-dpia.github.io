@@ -26,3 +26,23 @@
   .inline-decision .decision-people .field+.field {margin-top:14px}
   .inline-decision select {font-size:1rem}
 }
+.inline-decision .condition-overview {background:#f6faf9;border-color:#c3dcd4}
+.inline-decision .condition-overview>summary {color:var(--deep)}
+.inline-decision .condition-list {display:grid;min-width:0;margin:12px 0 6px}
+.inline-decision .condition-list>.fold {margin:0;min-width:0;border-radius:0;border-width:1px 0 0;background:transparent;box-shadow:none}
+.inline-decision .condition-list>.fold>summary {padding:10px 0}
+.inline-decision .condition-list>.fold>.fold-body {padding:0 0 16px}
+.condition-status {display:grid;gap:3px;min-width:0}
+.condition-status small {font-size:.84rem;font-weight:500;line-height:1.35;color:var(--dim)}
+.condition-status[data-state=attention] small,.condition-alert {color:var(--warn)}
+.condition-alert {margin:5px 0 10px;font-size:.9rem;font-weight:600}
+.condition-status[data-state=recorded] small {color:var(--deep)}
+.condition-editor .field>span {font-size:.93rem}
+.condition-editor .condition-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.inline-decision .condition-editor .field {margin:6px 0}
+.condition-copy {background:var(--mint);padding:4px 12px 8px;border-radius:10px;overflow-wrap:anywhere}
+.condition-copy button {white-space:normal;max-width:100%}
+.condition-preview .prose {margin:5px 0;font-size:.94rem;white-space:pre-wrap}
+@media(max-width:680px),(min-width:851px) and (max-width:1050px) {
+  .condition-editor .condition-pair {grid-template-columns:minmax(0,1fr)}
+}
