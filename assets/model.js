@@ -289,7 +289,8 @@ function timestamp(v, path) {
 function validateGuide(p, schema, path) {
   const g = p.guide;
   keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
-    'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : [])], path);
+    'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : [])], path);
+  if (Object.hasOwn(g, 'simpleStep') && (!Number.isInteger(g.simpleStep) || g.simpleStep < 1 || g.simpleStep > 17)) invalid(path);
   if (Object.hasOwn(g, 'firstPass') && g.firstPass !== true) invalid(path);
   if (Object.hasOwn(g, 'facts')) {
     const d = g.facts;

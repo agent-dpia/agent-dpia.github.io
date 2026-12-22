@@ -16,3 +16,5 @@ import './action241.test.mjs';
 import './brief241.test.mjs';
 import './guide241.test.mjs';
 import './interview.test.mjs';
+import './simple-plan.test.mjs';
+import './simple-reuse.test.mjs';

@@ -66,6 +66,7 @@ function created(p,schema){
     head(p.name,tr('Prevzaté odpovede sú rozpracované. Najprv si overte, či DPIA potrebujete.','Imported answers are drafts. First review whether you need a DPIA.')),
     div('ai-summary',
       jump(tr('Otvoriť screening','Review screening'),'screening/1','link-button primary','list'),
+      jump(tr('Prejsť 16 krokov','Walk through 16 steps'),'simple/1','link-button','arrow'),
       jump(tr('Prejsť odpovede','Review answers')+' · '+count,'topics','link-button','guide'),
       jump(tr('Úlohy pre kolegov','Team tasks')+' · '+p.guide.tasks.length,'todo','link-button','clock')),
     count?h('details',{class:'ai-links',open:count<10},

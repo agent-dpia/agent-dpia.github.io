@@ -1,5 +1,5 @@
 {
-  "version": "v2-8737f403a91745e8",
+  "version": "v2-80e23bb192dceb15",
   "core": [
     "./",
     "./index.html",
@@ -59,6 +59,12 @@
     "./assets/screen-editor.js",
     "./assets/screen.css",
     "./assets/screening.js",
+    "./assets/simple-plan.js",
+    "./assets/simple-reuse.js",
+    "./assets/simple-review.css",
+    "./assets/simple-review.js",
+    "./assets/simple.css",
+    "./assets/simple.js",
     "./assets/styles.css",
     "./assets/system-editor.js",
     "./assets/system.css",

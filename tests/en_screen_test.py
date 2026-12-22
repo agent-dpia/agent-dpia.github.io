@@ -89,6 +89,7 @@ with sync_playwright() as pw:
     expect(paper).to_contain_text(title)
     click('Continue to full DPIA')
     click('Continue to DPIA')
+    page.locator('#simple-full').click()
     expect(find('#purpose-result')).to_have_value('')
     page.get_by_role('link', name='Document', exact=True).click()
     converted = json.loads(save('JSON backup'))['projects'][0]

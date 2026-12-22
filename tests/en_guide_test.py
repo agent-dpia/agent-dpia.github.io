@@ -59,6 +59,7 @@ with sync_playwright() as pw:
     click('Start a new DPIA')
     page.get_by_label('DPIA name',exact=True).fill('Northwind trial')
     click('Start assessment')
+    page.locator('#simple-full').click()
     loc('#purpose-result').fill('to classify complaints')
     loc('#purpose-people').fill('for customer service agents')
     loc('#purpose-data').fill('the complaint and order number')

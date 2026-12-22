@@ -29,6 +29,7 @@ with sync_playwright() as pw:
     button('Začať novú DPIA').click()
     page.get_by_label('Názov DPIA', exact=True).fill('Skúšobný splátkový kalendár')
     button('Začať posúdenie').click()
+    page.locator('#simple-full').click()
     page.locator('#purpose-result').wait_for()
     visit('risks', '.catalog-count')
     counts = page.locator('.catalog-count')

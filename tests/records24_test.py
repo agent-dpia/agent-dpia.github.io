@@ -37,6 +37,7 @@ with sync_playwright() as runtime:
     button('Start a new DPIA').click()
     page.get_by_label('DPIA name', exact=True).fill('Returns assistant')
     button('Start assessment').click()
+    page.locator('#simple-full').click()
     find('#purpose-result').wait_for()
     visit('guide/F19', '.system-editor')
     button('Add an action').click()

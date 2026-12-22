@@ -1,6 +1,6 @@
 /* Only bundled static URLs are cached. User data is never read by this worker. */
 // update_cache.py replaces this marker from a canonical digest of the core.
-const RELEASE = 'v2-8737f403a91745e8';
+const RELEASE = 'v2-80e23bb192dceb15';
 const PREFIX = 'dpia-pracovna:' + encodeURIComponent(self.registration.scope) + ':';
 let manifestPromise;
 const getManifest = () => manifestPromise || (manifestPromise = fetch(new URL('./data/offline.json', self.registration.scope), {

@@ -33,6 +33,7 @@ with sync_playwright() as pw:
     click('Začať novú DPIA')
     page.get_by_label('Názov DPIA').fill('EnerGo')
     click('Začať posúdenie')
+    page.locator('#simple-full').click()
     loc('#purpose-result').wait_for()
     visit('risks', '[data-catalog=R12]')
     risk = loc('[data-catalog=R12]')

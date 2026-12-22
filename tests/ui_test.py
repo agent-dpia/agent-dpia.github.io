@@ -64,6 +64,7 @@ def start():
     name = page.get_by_label('Názov DPIA')
     name.fill(SENTINEL)
     name.press('Enter')
+    page.locator('#simple-full').click()
     expect(page.locator('#purpose-result')).to_be_visible()
     saved()
     assert page.locator('#content input:checked').count() == 0

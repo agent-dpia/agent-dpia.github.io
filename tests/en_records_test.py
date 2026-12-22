@@ -59,6 +59,7 @@ with sync_playwright() as pw:
     click('Start a new DPIA')
     page.get_by_label('DPIA name', exact=True).fill('Customer service test')
     click('Start assessment')
+    page.locator('#simple-full').click()
     page.locator('#purpose-result').wait_for()
     catalogue('Risks', 24)
     expect(page.locator('.catalog-count')).to_contain_text('No selection · 24')

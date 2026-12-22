@@ -133,6 +133,7 @@ with sync_playwright() as pw:
     expect(paper).to_be_visible()
     click('Pokračovať do úplnej DPIA')
     click('Pokračovať do DPIA')
+    page.locator('#simple-full').click()
     expect(element('#purpose-result')).to_be_visible()
     expect(element('#purpose-result')).to_have_value('')
     element('summary').filter(has_text='Opis operácie zo screeningu').click()

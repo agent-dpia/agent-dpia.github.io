@@ -28,6 +28,7 @@ with sync_playwright() as pw:
     click('Začať novú DPIA')
     page.get_by_label('Názov DPIA').fill('Overenie toku údajov')
     click('Začať posúdenie')
+    page.locator('#simple-full').click()
     page.locator('#purpose-result').wait_for()
     goto('F20')
     click('Pridať krok toku údajov')

@@ -1,3 +1,6 @@
+import {simpleView, resumePath, returnLink} from './simple.js';
+import {simpleReview} from './simple-review.js';
+import {attachGuide} from './guide.js';
 import {createInterviewUI} from './ai-view.js';
 import {sharingNotice} from './components.js';
 import {archiveLink, sourceRevision, installPrintLinks} from './portable.js';
@@ -147,10 +150,13 @@ async function chooseLanguage(ui, report) {
   }
 }
 
+let compactSession = false;
 function navigation() {
   const part = route().split('/')[0];
   const inProject = active && !['projects','example','ai'].includes(part);
-  const page = part === 'topics' || part === 'expert' ? 'topics' : part === 'review' || part === 'todo' ? 'todo' : ['document', 'export'].includes(part) ? 'document' : 'guide';
+  if (part === 'simple') compactSession = true;
+  if (['projects','example','ai','ai-ready','guide','overview','topics','expert','fields'].includes(part)) compactSession = false;
+  const page = route() === 'simple/list' || part === 'topics' || part === 'expert' ? 'topics' : part === 'review' || part === 'todo' ? 'todo' : ['document', 'export'].includes(part) ? 'document' : 'guide';
   const utility = document.querySelector('#utility');
   const current = document.querySelector('#current-project');
   current.hidden = !inProject;
@@ -176,7 +182,9 @@ function navigation() {
       ['todo', t('nav.review', phrase('Na overenie')), 'clock'],
       ['document', t('nav.report', phrase('Dokument')), 'doc']
     ]) {
-    const a = jump(title, id, 'case-tab', glyph);
+    const target = compactSession && id === 'topics' ? 'simple/list' :
+      compactSession && id === 'guide' ? resumePath(active) : id;
+    const a = jump(title, target, 'case-tab', glyph);
     if (page === id && !['settings', 'library'].includes(part)) a.setAttribute('aria-current', 'page');
     nav.append(a);
   }
@@ -359,7 +367,7 @@ async function setActive(p) {
   saveProblem = null;
 
   savedState();
-  const destination = active.screenOnly ? 'screening/'+(active.screenStep || 1) : 'guide';
+  const destination = active.screenOnly ? 'screening/'+(active.screenStep || 1) : active.guide?.simpleStep ? resumePath(active) : 'guide';
   if (route() === destination) render();
   else location.hash = destination;
   return true;
@@ -382,7 +390,8 @@ async function newProject(standalone = false) {
   dirty = 1;
   saved = 0;
   saveProblem = null;
-  const destination = standalone ? 'screening/1' : 'guide';
+  if (!standalone) attachGuide(active).simpleStep = 1;
+  const destination = standalone ? 'screening/1' : 'simple/1';
   if (route() === destination) render();
   else location.hash = destination;
   flush().catch(() => {});
@@ -485,7 +494,7 @@ function projectsView() {
         para(t('home.lead',phrase('Opíšte, ako váš agent alebo iný systém AI používa osobné údaje. Posúďte riziká pre ľudí a pripravte dokument na odbornú kontrolu.')),
           'lead'),
         div('actions', start, screen),
-        div('screen-intro',para(phrase('Najprv si môžete samostatne overiť potrebu DPIA a uložiť odôvodnenie.'),'hint'),example)),
+        div('screen-intro',para(language.ui === 'en' ? 'Start with 16 questions or check whether you need a DPIA first.' : 'Začnite 16 otázkami alebo si najprv overte, či DPIA potrebujete.','hint'),example)),
       h('img', {
         src: './assets/folio.svg',
         alt: '',
@@ -1142,8 +1151,8 @@ function render() {
   if (!active && location.hash && !['projects','example','settings','library','ai'].includes(route().split('/')[0]))
     history.replaceState(null, '', '#projects');
   savedState();
-  navigation();
   const [name, id, sub, extra, revision] = route().split('/');
+  if (name!=='simple' || !active || active.screenOnly) navigation();
   const ctx = context();
   let view;
   if (name === 'projects') view = projectsView();
@@ -1161,6 +1170,13 @@ function render() {
   } else if (name === 'settings') view = settingsView();
   else if (!active) view = projectsView();
   else if (active.screenOnly || name==='screening') view = screenView(ctx, name==='screening' ? id : active.screenStep);
+  else if (name === 'simple') {
+    if (id === 'review') {
+      const guide = attachGuide(active);
+      if (guide.simpleStep !== 17) { guide.simpleStep = 17; changed(); }
+      view = simpleReview(ctx);
+    } else view = simpleView(ctx, id);
+  }
   else if (name === 'guide' && order.includes(id || active.guide?.last) && !questions[id || active.guide?.last]) view = recordsView(ctx,
     id || active.guide.last);
   else if (name === 'guide' || name === 'overview') view = guideView(ctx, id, sub, extra);
@@ -1183,7 +1199,11 @@ function render() {
   else if (name === 'review' || name === 'todo') view = tasksView(ctx, sub);
   else if (name === 'document' || name === 'export') view = documentView(ctx, id, sub);
   else view = topicIndex(ctx);
-  content.replaceChildren(view);
+  const back = active && !active.screenOnly &&
+    ['guide','overview','fields','worksheets','risks','controls','evidence','gates','expert','topics','todo','review','screening','library','settings','document','export'].includes(name);
+  if (name==='simple' && active && !active.screenOnly) navigation();
+  if (back) content.replaceChildren(returnLink(active), view);
+  else content.replaceChildren(view);
   document.title = name === 'ai' ? 'AgentDPIA · Bring Your Own AI' : active ? phrase('AgentDPIA — posúdenie') : 'AgentDPIA';
 }
 window.addEventListener('hashchange', () => {

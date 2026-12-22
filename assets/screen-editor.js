@@ -1,4 +1,5 @@
 import {phrase, bindLabels, t, exportName, language} from './i18n.js';
+import {attachGuide} from './guide.js';
 import {portableMarkdown} from './portable.js';
 import {languageSettings} from './language-controls.js';
 import {h,button,field,md,download,confirmAction,modal} from './ui.js';
@@ -80,15 +81,16 @@ function output(ctx) {
     for(const [id,,value] of items) {
       if(selected.has(id)) Object.assign(p.fields[id], {text:value.trim(), status:'working'});
     }
+    attachGuide(p).simpleStep=1;
     ctx.changed();
-    location.hash='guide/F14';
+    location.hash='simple/1';
   }),'primary','arrow');
   const view=div('doc-view screen-result',
     div('no-print',head(msg('result',phrase('Výsledok screeningu')),msg('resultHelp',phrase('Tento záznam vysvetľuje rozhodnutie o potrebe DPIA. Úplná DPIA má vlastný výstup.'))),
       languageSettings(ctx.chooseLanguage),
       div('screen-verdict',div('',para(msg('recorded',phrase('Zaznamenaný záver')),'kicker'),
         h('h2',{},p.screening.outcome ? outcomeLabels[p.screening.outcome] : msg('noConclusion',phrase('Záver zatiaľ chýba')))),
-        p.screenOnly?convert:jump(msg('return',phrase('Späť k DPIA')),'guide/F09','link-button primary','back')),
+        p.screenOnly?convert:jump(msg('return',phrase('Späť k DPIA')),p.guide?.simpleStep ? 'simple/5' : 'guide/F09','link-button primary','back')),
       errors.length ? div('screen-review',callout(msg('incomplete',phrase('Záznam je rozpracovaný. Môžete si ho stiahnuť aj s otvorenými bodmi.')),true),items) :
         callout(msg('ready',phrase('Polia sú vyplnené. Vecnú správnosť a podklady ešte skontrolujte.'))),
       callout(t.locale === 'en' ?
@@ -165,6 +167,59 @@ function countryForm(s,changed) {
     rows,add);
 }
 
+// Offer only descriptors for a new scope. The user chooses each one and
+// reviews the result. No criteria, justifications or conclusions are copied.
+function scopeDrafts(p,s,form) {
+  if (p.screenOnly) return;
+  const say = (sk,en) => language.ui==='en' ? en : sk;
+  const options = [
+    ['F01','controller',say('Prevádzkovateľ','Controller')],
+    ['F14','operation',say('Účel','Purpose')],
+    ['F19','operation',say('Priebeh úlohy','How the task works')],
+    ['F13','operation',say('Ľudia a údaje','People and data')],
+    ['F18','sector',say('Okolnosti spracúvania','Processing context')]
+  ].flatMap(([id,key,title])=>{
+    const a=p.fields[id];
+    const answer=a.text.trim();
+    const value=key==='controller' ? answer.split(/[\r\n]/)[0].trim() : answer;
+    if (s[key].trim() || a.status!=='answered' || !value || value.length>1200 ||
+        p.guide?.tasks.some(t=>t.field===id && !t.done)) return [];
+    if (value!==answer) title+=say(' · prvý riadok',' · first line');
+    return [{id,key,title,value}];
+  });
+  if (!options.length) return;
+  const apply = action(say('Vložiť vybrané údaje','Insert selected details'),()=>{
+    const chosen=options.filter(item=>item.check.checked && !s[item.key].trim());
+    if (!chosen.length) return;
+    for (const key of new Set(chosen.map(x=>x.key))) {
+      const area=form.querySelector('#screen-'+key);
+      area.value=[...new Set(chosen.filter(x=>x.key===key).map(x=>x.value))].join('\n\n');
+      area.dispatchEvent(new Event('input'));
+    }
+    panel.open=false;
+    form.querySelector('#screen-'+chosen[0].key).focus();
+  },'soft','add');
+  function sync() {
+    for (const item of options) {
+      item.check.disabled=!!s[item.key].trim();
+      if (item.check.disabled) item.check.checked=false;
+    }
+    apply.disabled=!options.some(x=>x.check.checked);
+    panel.hidden=options.every(x=>x.check.disabled);
+  }
+  const rows=options.map(item=>{
+    item.check=h('input',{type:'checkbox',value:item.id,name:'scope-copy',onchange:sync});
+    return h('label',{class:'transfer-choice'},item.check,
+      div('',h('strong',{},item.title),para(item.value,'prose')));
+  });
+  const panel=fold(say('Využiť údaje z DPIA','Reuse details from the DPIA'),
+    para(say('Vyberte iba údaje, ktoré sem patria. Doplnia sa prázdne polia. Skontrolujte názov prevádzkovateľa a opíšte aj následky pre ľudí.',
+      'Select only relevant details. Only blank fields will be filled. Check the controller’s name and add the effects on people.'),'hint'),rows,apply);
+  for (const key of new Set(options.map(x=>x.key))) form.querySelector('#screen-'+key).addEventListener('input',sync);
+  form.querySelector('label.field').before(panel);
+  sync();
+}
+
 export function screenView(ctx,id) {
   const {p,changed}=ctx;
   const step = /^[1-6]$/.test(id) ? Number(id) : p.screenStep || 1;
@@ -215,6 +270,7 @@ export function screenView(ctx,id) {
       fold(phrase('Ako môže vyzerať opis?'),para(phrase('Dodávateľ energie triedi e-maily zákazníkov a navrhuje odpovede. Pracovník odosiela správy. Pri dlhu do 300 € však systém sám zapisuje splátkový kalendár.')),
         para(phrase('Fiktívny príklad. Spresnite vlastný postup, kategórie údajov a rozsah.'),'hint')));
   }
+  if(step===1) scopeDrafts(p,s,form);
   if(step===2 || step===3) {
     const group=step===2?'criteria':'legal';
     const cards={};

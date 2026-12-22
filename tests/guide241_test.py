@@ -43,6 +43,7 @@ def journey(browser, lang):
     click('Continue to full DPIA', 'Pokračovať do úplnej DPIA')
     loc('input[name=transfer][value=F01]').check()
     click('Continue to DPIA', 'Pokračovať do DPIA')
+    page.locator('#simple-full').click()
     loc('#purpose-result').wait_for()
     visit('F01')
     field = loc('[data-answer=text]')

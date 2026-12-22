@@ -1,0 +1,122 @@
+.simple-review {
+  --review-space: clamp(16px, 2.4vw, 24px);
+}
+.simple-review .review-start,
+.simple-review .review-panel {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.simple-review .review-start {
+  display: grid;
+  grid-template-columns: minmax(200px, 29%) minmax(0, 1fr);
+  margin: 20px 0 16px;
+}
+.simple-review .review-score,
+.simple-review .review-next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: var(--review-space);
+  min-width: 0;
+}
+.simple-review .kicker {margin: 0}
+.simple-review .review-score strong {
+  font: 700 2rem/1.1 var(--serif);
+  color: var(--deep);
+}
+.simple-review progress {
+  display: block;
+  width: 100%;
+  appearance: none;
+  background: var(--line);
+  border: none;
+  border-radius: 8px;
+  height: 7px;
+  accent-color: var(--green);
+}
+.simple-review progress::-webkit-progress-bar {background: var(--line); border-radius: 8px}
+.simple-review progress::-webkit-progress-value {background: var(--green); border-radius: 8px}
+.simple-review progress::-moz-progress-bar {background: var(--green); border-radius: 8px}
+.simple-review .review-next {
+  background: var(--mint);
+  color: var(--deep);
+  border-radius: 0 18px 18px 0;
+}
+.simple-review .review-next strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+  font-size: 1.07rem;
+}
+.simple-review .review-next a {margin-top: 4px}
+.simple-review .needs-attention .review-next {
+  color: var(--warn);
+  background: var(--amber);
+}
+.simple-review .needs-attention .review-next .kicker {color: inherit}
+.simple-review .review-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+}
+.simple-review .review-panel {padding: var(--review-space)}
+.simple-review h2 {margin: 0 0 12px; font-size: 1.42rem}
+.simple-review .review-panel > .hint {margin-top: 10px}
+.simple-review .review-row,
+.simple-review .review-field {
+  display: grid;
+  grid-template-columns: minmax(36%, 1fr) minmax(0, auto) auto;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 10px;
+  gap: 6px;
+  color: var(--text);
+  font-size: .92rem;
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+}
+.simple-review .review-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.simple-review .review-row > strong,
+.simple-review .review-panel .ico,
+.simple-review summary {color: var(--green)}
+.simple-review .review-row.needs-attention strong {color: var(--bad)}
+.simple-review .review-decision {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+.simple-review .review-decision .ico {grid-area: 1 / 2 / 3 / 3}
+.simple-review .review-decision strong {text-align: left}
+.simple-review .review-field {grid-template-columns: minmax(0, 1fr) auto}
+.simple-review .review-field p {margin-top: 4px}
+.simple-review summary {
+  border-top: 1px solid var(--line);
+  padding-block: 11px;
+  font-size: .92rem;
+}
+.simple-review .review-row:hover,
+.simple-review .review-field:hover,
+.simple-review summary:hover {background: var(--soft)}
+.simple-review .actions {justify-content: flex-end}
+@media (max-width: 640px) {
+  .simple-review .review-start {grid-template-columns: minmax(0, 1fr)}
+  .simple-review .review-next {border-radius: 0 0 18px 18px}
+  .simple-review .review-score {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 16px;
+  }
+  .simple-review .review-score strong {font-size: 1.6rem; text-align: right}
+  .simple-review .actions > a {flex: 1 1 180px}
+}

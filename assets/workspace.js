@@ -117,10 +117,7 @@ export function topicIndex({
       phrase('Odborný prehľad'), expert ? 'topics' : 'expert', 'textlink', 'guide')), shown, search, box);
 
   if (!expert) shown.prepend(jump(phrase('Potreba DPIA'), 'screening/1', 'link-button', 'list'));
-  if (!expert) view.insertBefore(fold(phrase('Prvý prechod'),
-      para(phrase('Osem otázok na zorientovanie sa v prípade. Zvyšok doplníte v siedmich témach.')),
-      jump(phrase('Prejsť základné otázky'), 'guide/' + (firstPass.find(id => !complete(p, id)) || 'F14') + '/start', 'textlink', 'arrow')),
-    shown);
+  if (!expert) shown.prepend(jump(say('Prehľad 16 krokov','View the 16 steps'), 'simple/list', 'link-button', 'list'));
 
   function fill() {
     const q = lower(search.value.trim());
@@ -612,7 +609,7 @@ export function guideView(ctx, id, ret, sub) {
   if (!na) {
     if (id === 'F14') {
       if (!short && !ret && (!a.status || a.status === 'working')) fieldMain.append(div('switch-path',
-        jump(phrase('Začať kratšie · 8 otázok a potom riziká'), 'guide/F14/start', 'textlink', 'arrow')));
+        jump(say('Začať v 16 krokoch','Start in 16 steps'), 'simple/1', 'textlink', 'arrow')));
       if (p.screening) {
         const previous=p.screening.operation.trim();
         fieldMain.append(div('guided-box', h('strong',{},phrase('Máte uložený screening.')),

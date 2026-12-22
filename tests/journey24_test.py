@@ -85,6 +85,7 @@ def journey(browser, lang):
     for code in ('F01', 'F14', 'F18'):
         loc(f'input[name=transfer][value={code}]').check()
     click('Continue to DPIA', 'Pokračovať do DPIA')
+    page.locator('#simple-full').click()
     expect(loc('[data-answer=text]')).to_have_value(op)
     expect(loc('#purpose-result')).to_have_value('')
     for name, value in [
