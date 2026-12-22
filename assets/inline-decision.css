@@ -1,0 +1,28 @@
+.inline-decision {
+  margin: 20px 0 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.inline-decision h2 {margin:0 0 6px;font:700 1.4rem/1.2 var(--serif)}
+.inline-decision .hint {margin:4px 0 8px}
+.inline-decision .decision-links {display:flex;flex-wrap:wrap;gap:2px 18px;margin:6px 0 10px}
+.inline-decision .decision-links .textlink,
+.inline-decision .decision-alerts .textlink {padding:4px 0;justify-content:flex-start;text-align:left;white-space:normal;min-width:0}
+.inline-decision .decision-alerts .textlink {align-items:start;min-height:0;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.inline-decision :is(.field,.field input,.field select,.field textarea) {min-width:0;width:100%;max-width:100%}
+.inline-decision .decision-people {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 12px}
+.inline-decision .decision-people .field {margin:6px 0 0}
+.inline-decision .decision-pending,
+.inline-decision .decision-old {background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.inline-decision .decision-old {background:var(--amber);color:var(--warn)}
+.inline-decision .decision-pending button {white-space:normal}
+.inline-decision .decision-offers .fold {background:#f1faf6;border-color:#cbe3db}
+.inline-decision .decision-offers .fold .prose {margin:0 0 10px;white-space:pre-line}
+.inline-decision .decision-entry:not([hidden]) {display:block}
+.inline-decision [hidden] {display:none!important}
+@media (max-width:650px) {
+  .inline-decision .decision-people {grid-template-columns:minmax(0,1fr)}
+  .inline-decision .decision-people .field+.field {margin-top:14px}
+  .inline-decision select {font-size:1rem}
+}

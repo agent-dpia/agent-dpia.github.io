@@ -84,7 +84,10 @@ with sync_playwright() as pw:
         old.wait_for_element_state('hidden')
         loc('.question-block').wait_for()
         english('#content')
-        if key != 'F23':
+        if key == 'F57':
+            expect(loc('.guided-box a[href="#simple/16"]')).to_be_visible()
+            expect(loc('input[name=F57]')).to_have_count(0)
+        elif key != 'F23':
             expect(loc('input[name='+key+']')).to_have_count(len(field['options']))
         if key in ['F13','F19','F25','F45','F47','F51','F56']:
             screen(key)

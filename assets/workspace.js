@@ -1,3 +1,4 @@
+import {progressLabel} from './answer-progress.js';
 import {displayPrevious} from './consistency.js';
 import {overview, firstPass} from './overview.js';
 import {requestFor, requestPanel} from './requests.js';
@@ -137,8 +138,7 @@ export function topicIndex({
         const label = expert ? id + ' · ' + f.title : nameOf(id);
         const a = jump(label, f ? (expert ? 'fields/' + topic.node + '/' + id : 'guide/' + id) : id, 'index-link', f && complete(p,
           id) ? 'checked' : f ? 'doc' : 'list');
-        if (f) a.append(h('small', {}, complete(p, id) ? p.fields[id].status === 'na' ? phrase('Vylúčené') : phrase('Zodpovedané') : p.guide?.tasks
-          .some(t => t.field === id && !t.done) ? phrase('Na overenie') : p.fields[id].status ? phrase('Rozpracované') : ''));
+        if (f) a.append(h('small', {}, progressLabel(p,id,language.ui)));
         return a;
       });
       const details = fold(div('topic-label', !expert ? h('span', {
@@ -492,7 +492,23 @@ export function guideView(ctx, id, ret, sub) {
     phrase('Späť na overenie') : phrase('Pokračovať');
   const needsFlowTask = () => id === 'F20' && !na && !!factsGap(p, id);
 
+  const assessment=choice(say('Potvrdzujem posúdenie tejto odpovede.','I confirm that I have assessed this answer.'),complete(p,id),on=>{
+    const gap=fieldGap(p,id);
+    if (on && gap) {
+      error.replaceChildren(callout(gap,true));
+      assessInput.checked=false;
+      return;
+    }
+    error.replaceChildren();
+    a.status=on?'answered':'working';
+    watcher();
+    paint();
+  });
+  const assessInput=assessment.querySelector('input');
+  assessInput.id='guide-assessed';
   function paint() {
+    assessInput.checked=complete(p,id);
+    assessInput.disabled=g.tasks.some(item=>!item.done && item.field===id);
     lawPanel.hidden = !a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
     purposeCheck?.update();
     const gap = fieldGap(p, id);
@@ -516,8 +532,7 @@ export function guideView(ctx, id, ret, sub) {
       ...(related.length ? [callout(related[0].message, true)] : task ? [callout(phrase('Čaká na overenie') + (task.owner ? ' · ' + task.owner :
         ''), true)] : gap && copy ? [callout(gap, true)] : []),
       jump(phrase('Pozrieť dokument'), 'document/dpia/' + id, 'textlink', 'eye'));
-    status.textContent = na ? phrase('Netýka sa nás') : task ? phrase('Na overenie') : complete(p, id) ? phrase('Odpoveď zaznamenaná') : copy || chosen.length ?
-      phrase('Rozpracované') : '';
+    status.textContent = progressLabel(p,id,language.ui);
   }
 
   function rememberMode() {
@@ -531,7 +546,7 @@ export function guideView(ctx, id, ret, sub) {
       hadPurposes=!!p.purposes?.length;
       if (!a.text && !a.choices.length && !g.facts?.law && !g.facts?.link) supplemental.open=!hadPurposes;
     }
-    if (!na) a.status = 'working';
+    if (!na && a.status!=='waiting') a.status = 'working';
     g.last = id;
     error.replaceChildren();
     watcher();
@@ -551,6 +566,12 @@ export function guideView(ctx, id, ret, sub) {
       a.choices = on ? [...a.choices, o.id] : a.choices.filter(x => x !== o.id);
       refresh();
     }, 'checkbox', id, o.id));
+  }
+  if (['F43','F47','F57'].includes(id)) {
+    const n={F43:11,F47:12,F57:16}[id];
+    fieldMain.append(div('guided-box',jump(say('Prejsť na záznam v kroku ','Edit the record in step ')+n,'simple/'+n,'link-button soft','edit'),
+      para(say('Text na tejto stránke slúži ako poznámka k záznamu.','Text on this page is an accompanying note.'),'hint')));
+    if (id==='F57') options.replaceChildren();
   }
   const reason = field(na ? phrase('Prečo sa vás to netýka?') : phrase('Ďalšie odôvodnenie'), a, 'reason', refresh, {
     rows: 3,
@@ -781,6 +802,11 @@ export function guideView(ctx, id, ret, sub) {
         return;
       }
       const missing = fieldGap(p, id);
+      if (!na && ['F43','F47','F57'].includes(id) && missing && a.text.trim()) {
+        a.status='working';
+        advance();
+        return;
+      }
       if (missing) {
         if (purposeCheck?.reveal()) return;
         error.replaceChildren(callout(missing + (na ? '' : phrase(' Ak údaje ešte nemáte, zvoľte „Zatiaľ neviem“.')), true));
@@ -789,7 +815,8 @@ export function guideView(ctx, id, ret, sub) {
         });
         return
       }
-      if (!na) a.status = 'answered';
+      if (!na && id==='F09') a.status='answered';
+      else if (!na && !a.status) a.status='working';
       advance();
     }, 'primary', 'arrow');
   const naButton = button(na ? phrase('Vrátiť sa k odpovedi') : phrase('Netýka sa nás'), async () => {
@@ -798,7 +825,7 @@ export function guideView(ctx, id, ret, sub) {
         phrase('Otázka súvisí so zaznamenanými účelmi. Skontrolujte ich pred vylúčením.'),true));
       return;
     }
-    if (!na && (a.choices.length || a.text || a.reason || fieldText(p, f) || id === 'F19' && (g.send || p.system))) {
+    if (!na && (g.signals?.[id] || a.choices.length || a.text || a.reason || fieldText(p, f) || id === 'F19' && (g.send || p.system))) {
       if (!await confirmAction(phrase('Nahradiť odpoveď odôvodnením?'), id === 'F19' && p.system ? t('flow.resetSystem',
           phrase('Vymaže sa aj typ systému a zoznam jeho úkonov. Zdrojové odkazy zostanú.')) :
           phrase('Text a výbery k tejto otázke sa vymažú. Zdrojové odkazy zostanú.'),
@@ -818,6 +845,7 @@ export function guideView(ctx, id, ret, sub) {
       if (id === 'F25') details.law = details.link = '';
       if (id === 'F20') details.flows = [];
     }
+    if (!na && g.signals) delete g.signals[id];
     a.status = na ? 'working' : 'na';
     g.last = id;
     watcher();
@@ -833,12 +861,19 @@ export function guideView(ctx, id, ret, sub) {
       advance();
     }
   }, 'subtle');
+  if (ret==='exclude' && !na) requestAnimationFrame(()=>{
+    if (naButton.isConnected) {
+      naButton.focus();
+      naButton.scrollIntoView({block:'center'});
+    }
+  });
   const atNext = advance;
   if (!na && Object.values(colleagues).some(map => map[id])) fieldMain.append(
     button(t('flow.askAndStay', phrase('Pripraviť otázku a zostať tu')), async () => {
       if (await makeTask(ctx, id, '', '', 'stay')) render()
     }, 'textlink'), para(t('flow.taskNext',
       phrase('Ak chcete po uložení úlohy prejsť ďalej, zvoľte „Zatiaľ neviem“.')), 'hint'));
+  if (!na && id!=='F09') fieldMain.append(assessment);
   fieldMain.append(error, div('decision-row', na ? null : later, naButton, button(phrase('Preskočiť'), atNext, 'subtle')), div('actions next-row',
     short && position > 0 ? jump(phrase('Späť'), 'guide/' + firstPass[position - 1] + '/start', 'textlink', 'back') : index ? jump(phrase('Späť'), dest(
       order[index - 1]), 'textlink', 'back') : null, status, next));

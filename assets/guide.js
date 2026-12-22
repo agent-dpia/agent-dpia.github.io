@@ -1,3 +1,6 @@
+import {decisionGap,decisionConflict,hasDecisionResponse} from './decision-gap.js';
+import {recordGap} from './record-gap.js';
+import {signalOpen} from './follow-ups.js';
 import {phrase, bindLabels, t} from './i18n.js';
 import {changeMessage} from './defaults.js';
 import {consistencyIssues} from './consistency.js';
@@ -198,12 +201,31 @@ export function fieldGap(p, id) {
   const a = p.fields[id],
     g = p.guide;
   if (id === 'F09' && p.screening) return screeningGap(p);
+  const en=t.locale==='en';
+  if (id==='F57' && decisionConflict(p)) return decisionGap(p,t.locale);
+  if (a.status==='na' && (id==='F43' && p.risks.length || id==='F47' && p.controls.length))
+    return en?'Review the exclusion against the linked records.':'Preverte vylúčenie vzhľadom na existujúce záznamy.';
   if (a.status === 'na' && purposeApplies(p,id)) return phrase('Pri tejto otázke sú vyplnené konkrétne účely. Preverte dôvod vylúčenia.');
   if (a.status === 'na') return a.reason.trim() ? '' : phrase('Vysvetlite, prečo sa otázka na tento prípad nevzťahuje.');
   if (id === 'F09') {
     const gap = screeningGap(p);
     return gap;
   }
+  if (signalOpen(p,id)) return en?'Resolve the open follow-up or leave this answer waiting for information.':
+    'Overte otvorenú otázku alebo ponechajte stav čakania na informáciu.';
+  if (id==='F43' || id==='F47') return recordGap(p,id,t.locale);
+  if (id==='F57') return decisionGap(p,t.locale);
+  if (id==='F56' && p.risks.some(r=>r.legalHigh==='uncertain' || (!r.legalHigh && r.residualLevel==='unknown')))
+    return en?'The remaining risk is uncertain. Keep consultation open until you assess it.':
+      'Zostávajúce riziko je neisté. Kým ho neposúdite, ponechajte otázku konzultácie otvorenú.';
+  if (id==='F46' && p.risks.length && !recordGap(p,'F43',t.locale) &&
+    p.risks.every(r=>r.inherentLevel!=='unknown' && r.inherentSeverity!=='unknown' && r.inherentLikelihood!=='unknown')) return '';
+  if (id==='F48' && p.risks.length && p.risks.every(r=>r.residualLevel && r.residualLevel!=='unknown' &&
+      r.residualBasis==='validated' && r.residualReason.trim() && r.residualLikelihood && r.residualSeverity)) return '';
+  if (id==='F52' && hasDecisionResponse(p)) return '';
+  if (id==='F52' && a.text.trim() && a.text.trim()===p.fields.F51.text.trim())
+    return en?'Describe the controller’s response to the advice.':'Uveďte, ako prevádzkovateľ reagoval na odporúčanie.';
+  if (id==='F55' && Object.values(p.gates).every(gate=>gate.result && gate.reason.trim())) return '';
   if (purposeApplies(p,id)) {
     const missing = purposeGaps(p,id);
     if (id === 'F25') return [...missing, factsGap(p,id)].filter(Boolean).join('\n');
@@ -261,7 +283,7 @@ function generic(s) {
 }
 export function complete(p, id) {
   const a = p.fields[id];
-  return (a.status === 'answered' || a.status === 'na' || (id === 'F09' && !!p.screening)) && !fieldGap(p, id) && !p.guide?.tasks.some(t => t.field === id && !t.done);
+  return a.status!=='waiting' && (a.status === 'answered' || a.status === 'na' || (id === 'F09' && !!p.screening)) && !fieldGap(p, id) && !p.guide?.tasks.some(t => t.field === id && !t.done);
 }
 export function checks(p) {
   const list = [],

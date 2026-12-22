@@ -18,3 +18,7 @@ import './guide241.test.mjs';
 import './interview.test.mjs';
 import './simple-plan.test.mjs';
 import './simple-reuse.test.mjs';
+import './inline-risk.test.mjs';
+import './inline-decision.test.mjs';
+import './report27.test.mjs';
+import './progress27.test.mjs';

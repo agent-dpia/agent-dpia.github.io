@@ -1,3 +1,4 @@
+import {syncDecisionChoice} from './decision-gap.js';
 import {phrase, bindLabels, t, lower} from './i18n.js';
 import {recordTitle} from './catalog-names.js';
 import {
@@ -690,6 +691,8 @@ function editView(ctx, type, index, focus) {
     type === 'controls' ? 'title description critical owner method criterion' : '';
   const shortKeys = short.split(' ');
   const notify = () => {
+    const field=type==='risks'?'F43':type==='controls'?'F47':null;
+    if (field && p.fields[field].status==='answered') p.fields[field].status='working';
     changed();
     update();
   };
@@ -899,7 +902,16 @@ function decision(ctx, id) {
     ),
     decisionChecks(ctx,issues), sourceDetails(phrase('Ako posúdiť jednotlivé podmienky'), s.sections09.find(x => x.id === 'rozhodnutie').markdown,
       'dpia-agenticka-ai/09-firemny-postup-a-prilohy.md'), jump(phrase('Preveriť otvorené body'), 'todo', 'textlink', 'list'));
+  let previousState=p.decision.state;
+  let snapshot=JSON.stringify(p.decision);
   const onChange = () => {
+    const current=JSON.stringify(p.decision);
+    if(snapshot!==current && p.fields.F57.status==='answered') p.fields.F57.status='working';
+    snapshot=current;
+    if (previousState!==p.decision.state) {
+      syncDecisionChoice(p);
+      previousState=p.decision.state;
+    }
     changed();
     update()
   };

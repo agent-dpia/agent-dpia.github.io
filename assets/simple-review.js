@@ -1,3 +1,4 @@
+import {progressCode,stateLabel} from './answer-progress.js';
 import {t} from './i18n.js';
 import {h} from './ui.js';
 import {div, head, icon, jump, para} from './components.js';
@@ -16,10 +17,10 @@ export function simpleReview({p, s}) {
   const facts = overviewFacts(p);
   const issues = checkProject(p, s);
   const open = new Set(facts.open);
-  const waiting = new Set(facts.pending.map(task => task.field));
+  const waiting = new Set([...open].filter(id=>progressCode(p,id)==='waiting'));
   const main = groups.map(([id]) => id);
   const left = main.filter(id => open.has(id));
-  const next = left.find(id => !waiting.has(id)) || left[0];
+  const next = left.find(id => progressCode(p,id)==='empty') || left.find(id => !waiting.has(id)) || left[0];
   const n = main.indexOf(next) + 1;
   const details = groups.flatMap(group => group.slice(1)).filter(id => open.has(id));
   const focused = details.filter(id => focusFor(p, id, t.locale));
@@ -33,8 +34,10 @@ export function simpleReview({p, s}) {
   const pendingEvidence = p.evidence.filter(e => !['verified', 'na'].includes(e.status));
   const firstTask = facts.pending[0];
   const taskRoute = firstTask ? 'todo/task/' + firstTask.id : 'todo';
+  const noteOnly=say('Iba poznámka', 'Note only');
+  const noted=id=>p.fields[id].text.trim() || p.fields[id].choices.length;
   const recorded = p.decision.state ? decisionEnums.state[p.decision.state] :
-    say('Bez rozhodnutia', 'No decision recorded');
+    noted('F57') ? noteOnly : say('Bez rozhodnutia', 'No decision recorded');
 
   const critical = issues.filter(x => x.severity === 'blocker' || x.path === 'decision.conflict');
   const high = issues.find(x => x.path.endsWith('.high') && x.route === 'guide/F56');
@@ -45,6 +48,12 @@ export function simpleReview({p, s}) {
   const priorityDetail = focused.find(id => !waiting.has(id));
   function suggestion() {
     if (urgent) return urgent;
+    if (!p.risks.length && noted('F43')) return {
+      message:say('Riziko je zatiaľ len v poznámke. V kroku 11 ho pridajte do registra.',
+        'The risk is only in a note. Add a risk record in step 11.'),route:'simple/11'};
+    if (!p.controls.length && noted('F47') && p.risks.length) return {
+      message:say('Opatrenie je zatiaľ len v poznámke. V kroku 12 ho prepojte s rizikom.',
+        'The safeguard is only in a note. Link it to a risk in step 12.'),route:'simple/12'};
     if (next && !waiting.has(next)) return {
       message:say('Krok ', 'Step ') + n + ' · ' + stepInfo(n, t.locale).title, route:'simple/' + n};
     if (priorityDetail) return {message:nameOf(priorityDetail), route:fieldRoute(priorityDetail)};
@@ -66,16 +75,26 @@ export function simpleReview({p, s}) {
     const entries = byType(type);
     const ids = new Set([...entries.map(x => x.path.split('.')[1]), ...flagged.map(x => x.id)]);
     const count = p[type].filter(x => ids.has(x.id)).length;
-    const value = !p[type].length ? say('Bez záznamu', 'None recorded') :
+    const mainId=type==='risks'?'F43':type==='controls'?'F47':null;
+    const value = !p[type].length ? (mainId && noted(mainId) ? noteOnly : say('Bez záznamu', 'None recorded')) :
       count ? say('Na kontrolu · ', 'To review · ') + count :
       entries.length ? say('Overte odkazy', 'Check references') : say('Záznamy · ', 'Records · ') + p[type].length;
-    return row(label, value, entries[0]?.route || type);
+    return row(label, value, mainId && !p[type].length ? 'simple/'+(main.indexOf(mainId)+1) : entries[0]?.route || type);
   }
   const questions = (ids, label, reasons = false) => ids.length ? h('details', {},
     h('summary', {}, label + ' · ' + ids.length),
     ids.map(id => jump([div('', h('strong', {}, nameOf(id)),
       reasons && para(focusFor(p, id, t.locale), 'hint')), icon('chevron')], fieldRoute(id), 'review-field'))) : null;
-  const addressed = say('Uzavreté hlavné otázky', 'Key questions addressed');
+  function showSteps(code) {
+    const ids=left.filter(id=>progressCode(p,id)===code);
+    return ids.length ? h('details',{'data-progress':code},
+      h('summary',{},stateLabel(code,t.locale)+' · '+ids.length),
+      ids.map(id=>{
+        const i=main.indexOf(id)+1;
+        return jump([h('strong',{},i+' · '+stepInfo(i,t.locale).title),icon('chevron')],'simple/'+i,'review-field');
+      })) : null;
+  }
+  const addressed = say('Posúdené alebo odôvodnene vylúčené', 'Assessed or excluded with reasons');
   const done = main.length - left.length;
 
   return div('simple-review',
@@ -93,6 +112,7 @@ export function simpleReview({p, s}) {
       div('review-panel',
         h('h2', {}, say('Odpovede a podklady', 'Answers and records')),
         row(say('Otvorené hlavné otázky', 'Open key questions'), left.length, next ? 'simple/' + n : 'simple/list'),
+        showSteps('empty'),showSteps('waiting'),showSteps('ready'),
         row(say('Úlohy pre kolegov', 'Open team tasks'), facts.pending.length, taskRoute),
         changes.length ? row(say('Zmeny na kontrolu', 'Changes to review'), changes.length, 'todo') : null,
         row(say('Neuzavreté odborné karty', 'Open worksheets'), new Set(sheets.map(x => x.route)).size,
@@ -111,7 +131,7 @@ export function simpleReview({p, s}) {
         records('risks', say('Riziká pre ľudí', 'Risks to people'), facts.risks),
         records('controls', say('Opatrenia a skúšky', 'Safeguards and tests'), facts.tests),
         row(say('Neuzavreté podmienky', 'Open decision checks'), new Set(gates.map(x => x.path.split('.')[1]).filter(id => p.gates[id])).size, 'gates'),
-        row(say('Rozhodnutie', 'Decision'), recorded, 'gates', !!decision.length, ' review-decision'),
+        row(say('Rozhodnutie', 'Decision'), recorded, 'simple/16', !!decision.length, ' review-decision'),
         decision.length ? para(say('Doplňte alebo overte záznam rozhodnutia.', 'Complete or review the decision record.'), 'hint') : null)),
     div('actions',
       jump(say('Podrobná kontrola', 'Full review'), 'todo', 'link-button', 'checked'),

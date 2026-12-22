@@ -142,6 +142,8 @@ with sync_playwright() as pw:
     page.locator('.task').first.get_by_label('Výsledok overenia').fill('Predpis je v podkladoch.')
     click('Označiť ako vybavené')
     page.locator('#navigation a[href="#guide"]').click()
+    page.locator('#guide-assessed').check()
+    expect(page.locator('.answer-state')).to_have_text('Posúdené')
     click('Pokračovať')
     click('Nie, navrhnúť dôvod vylúčenia')
     click('Zrušiť')

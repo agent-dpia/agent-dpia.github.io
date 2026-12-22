@@ -89,6 +89,9 @@ def guide():
     page.locator('[name=worker][value=edit]').check()
     page.locator('[name=worker][value=stop]').check()
     expect(page.locator('.paper')).to_contain_text('zastaviť')
+    expect(page.locator('#guide-assessed')).not_to_be_checked()
+    page.locator('#guide-assessed').check()
+    expect(page.locator('.answer-state')).to_have_text('Posúdené')
     button('Pokračovať').click()
     page.locator('input[name=F10]').first.wait_for()
     link('Späť').click()
@@ -230,9 +233,12 @@ def report():
 def all_questions():
     for field in DATA['fields']:
         key = field['id']
-        goto('guide/'+key, 'input[name='+key+']' if key!='F23' else '.answer-form textarea')
+        goto('guide/'+key, 'input[name='+key+']' if key not in ('F23','F57') else '.answer-form textarea')
         assert 'null' not in page.locator('.answer-form').inner_text().splitlines(), key
-        if key == 'F23':
+        if key == 'F57':
+            expect(page.locator('.guided-box a[href="#simple/16"]')).to_be_visible()
+            expect(page.locator('input[name=F57]')).to_have_count(0)
+        elif key == 'F23':
             expect(page.locator('.question-block h1')).to_contain_text('pamät')
         else:
             assert page.locator('input[name='+key+']').count() == len(field['options']), key

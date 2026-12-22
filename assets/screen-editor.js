@@ -182,8 +182,9 @@ function scopeDrafts(p,s,form) {
     const a=p.fields[id];
     const answer=a.text.trim();
     const value=key==='controller' ? answer.split(/[\r\n]/)[0].trim() : answer;
-    if (s[key].trim() || a.status!=='answered' || !value || value.length>1200 ||
+    if (s[key].trim() || !['answered','working'].includes(a.status) || !value || value.length>1200 ||
         p.guide?.tasks.some(t=>t.field===id && !t.done)) return [];
+    if (a.status==='working') title+=say(' · návrh',' · draft');
     if (value!==answer) title+=say(' · prvý riadok',' · first line');
     return [{id,key,title,value}];
   });

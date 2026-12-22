@@ -1,3 +1,5 @@
+import {signalHint} from './follow-ups.js';
+
 // Display order only. The first field is the short prompt. The source schema
 // still defines each field's scope, references, validation and report order.
 export const groups = [
@@ -183,6 +185,8 @@ export function focusFor(p, id, lang) {
   if (p.guide?.changes?.some(change => change.field === id && !change.resolution?.trim()))
     return say('Po zmene odpovede zostáva otvorená kontrola.', 'A change to this answer still needs review.');
 
+  const signal=signalHint(p,id,lang);
+  if (signal) return signal;
   switch (id) {
     case 'F10':
       if (legal('previous') || p.purposes?.length > 1)

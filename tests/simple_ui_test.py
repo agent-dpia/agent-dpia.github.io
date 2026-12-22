@@ -137,6 +137,12 @@ def journey(browser, lang):
                 step(6)
                 expect(text).to_have_value('')
             text.fill(answer)
+            expect(loc('#simple-status')).to_have_value('working')
+            if n<=4:
+                loc('#simple-status').select_option('answered')
+                expect(loc('#simple-status')).to_have_value('answered')
+            elif n in (7,13,15):
+                loc('#simple-status').select_option('waiting')
             if key == 'F20':
                 reuse = loc('button[data-reuse="F19"]')
                 open_fold(loc('details.simple-reuse').filter(has=reuse))
@@ -144,11 +150,15 @@ def journey(browser, lang):
                 reuse.click()
                 expect(text).to_have_value(re.compile(re.escape(answer) + r'\s+' + re.escape(answers[1][1])))
             loc('#simple-next').click()
+            if n in (11,12,16):
+                button('Leave open and continue','Ponechať otvorené a pokračovať').click()
 
         expect(page).to_have_url(re.compile('#simple/review$'))
         expect(review).to_be_visible()
-        expect(review.locator('.review-score strong')).to_have_text('15 / 16')
-        expect(review).to_contain_text(tr('No decision recorded', 'Bez rozhodnutia'))
+        expect(review.locator('.review-score strong')).to_have_text('4 / 16')
+        expect(review).to_contain_text(tr('Note only', 'Iba poznámka'))
+        expect(review.locator('details[data-progress=waiting] summary')).to_contain_text('3')
+        expect(review.locator('details[data-progress=ready] summary')).to_contain_text('8')
         expect(review.locator('a[href="#simple/5"]').first).to_be_visible()
         expect(review.locator('a[href="#gates"]').first).to_be_visible()
         layout()
@@ -174,7 +184,8 @@ def journey(browser, lang):
         assert not any(gate['result'] for gate in project['gates'].values())
         assert not project['risks'] and not project['controls'] and not project['evidence']
         assert not any(a['status'] == 'na' for a in fields.values())
-        assert sum(a['status'] == 'answered' for a in fields.values()) == 16
+        assert sum(a['status'] == 'answered' for a in fields.values()) == 5
+        assert {k for k,v in fields.items() if v['status']=='waiting'} == {'F25','F51','F56'}
 
         loc('.output-grid a[href="#document/audit"]').click()
         expect(loc('#print-document.mode-audit')).to_be_visible()

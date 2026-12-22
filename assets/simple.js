@@ -1,3 +1,8 @@
+import {hasDecisionResponse} from './decision-gap.js';
+import {inlineRisk} from './inline-risk.js';
+import {inlineDecision} from './inline-decision.js';
+import {signals,signalAnswers,signalOpen} from './follow-ups.js';
+import {progressLabel,progressCode,stateLabel} from './answer-progress.js';
 import {h, field} from './ui.js';
 import {action, choice, div, fold, head, icon, jump, para, callout} from './components.js';
 import {language} from './i18n.js';
@@ -26,17 +31,45 @@ export function returnLink(p) {
   return div('simple-return no-print',jump(title,resumePath(p),'textlink','back'));
 }
 
-function status(p,id) {
-  if (outstanding(p,id)) return say('Na overenie','To check');
-  if (complete(p,id)) return p.fields[id].status === 'na' ? say('Vylúčené','Excluded') : say('Zodpovedané','Answered');
-  if (p.fields[id].status || (id==='F09' && p.screening)) return say('Rozpracované','Draft');
-  return say('Otvorené','Open');
+const status=(p,id)=>progressLabel(p,id,language.ui);
+
+// Routing cues ask the user to state the context. They are never guessed
+// from a narrative or used as a decision about the lawfulness of processing.
+function followUp(p,id,changed) {
+  const cue=signals[id];
+  if (!cue) return null;
+  const en=language.ui==='en', g=p.guide;
+  const box=h('fieldset',{class:'simple-signal','data-signal':id},
+    h('legend',{},cue[en?1:0]));
+  const picks=div('signal-choices');
+  for(const [key,labels] of Object.entries(signalAnswers)) {
+    picks.append(choice(labels[en?1:0],g.signals?.[id]===key,()=>{
+      (g.signals??={})[id]=key;
+      changed();
+    },'radio','signal-'+id,key));
+  }
+  picks.append(action(say('Zrušiť výber','Clear choice'),()=>{
+    if (!g.signals?.[id]) return;
+    delete g.signals[id];
+    for (const radio of picks.querySelectorAll('input')) radio.checked=false;
+    changed();
+  },'textlink'));
+  box.append(picks);
+  return box;
+}
+
+function sourceRecord(p,id) {
+  if(id==='F52' && hasDecisionResponse(p)) return [p.decision.dpo,16];
+  if(id==='F46' && p.risks.length) return [p.risks.map(r=>[r.title,r.inherentReason].filter(Boolean).join(' · ')).join('\n'),11];
+  if(id==='F48' && p.risks.length) return [p.risks.map(r=>[r.title,r.residualReason].filter(Boolean).join(' · ')).join('\n'),12];
+  if(id==='F49' && p.controls.length) return [p.controls.map(c=>[c.title,c.owner,c.deadline,c.criterion].filter(Boolean).join(' · ')).join('\n'),12];
+  if(id==='F55') return [p.decision.conditions,16];
 }
 
 function stepMap(p) {
   const done = groups.filter(([id]) => complete(p,id)).length;
   return div('simple-map',head(say('Prehľad krokov','Step overview'), p.name),
-    div('simple-bar',h('strong',{},say('Uzavreté hlavné otázky','Key questions addressed')+' · '+done+' / 16'),
+    div('simple-bar',h('strong',{},say('Posúdené alebo odôvodnene vylúčené','Assessed or excluded with reasons')+' · '+done+' / 16'),
       jump(say('Skontrolovať DPIA','Review DPIA'),'simple/review','link-button primary','checked')),
     para(say('Vyberte ľubovoľný krok. Počet sa týka hlavných otázok. Pri kontrole uvidíte aj všetky chýbajúce doplnenia a podklady.',
       'Start anywhere. The count covers the key questions. The review also shows outstanding details and evidence.'),'hint'),
@@ -44,6 +77,7 @@ function stepMap(p) {
       const priority = rest.some(k=>!complete(p,k) && focusFor(p,k,language.ui));
       const link = jump([h('span',{class:'simple-number'},i+1),div('', h('strong',{},info(i+1).title),
         h('small',{},status(p,id),priority ? say(' · Doplniť podrobnosti',' · Follow up') : '')),icon('chevron')],route(i+1),'simple-row');
+      link.dataset.progress=progressCode(p,id);
       if (complete(p,id)) link.classList.add('addressed');
       return link;
     })),
@@ -60,7 +94,7 @@ function toolsFor(n,full) {
     11:[['risks','Posúdiť jednotlivé riziká','Assess individual risks']],
     12:[['controls','Priradiť opatrenia a skúšky','Link safeguards and tests'],['evidence','Pridať dôkazy','Add evidence']],
     15:[['risks','Skontrolovať zvyškové riziká','Review residual risks'],['gates','Overiť podmienky','Check conditions']],
-    16:[['gates','Zaznamenať rozhodnutie','Record the decision']]
+    16:[['gates','Podmienky pred spustením','Checks before launch']]
   };
   if (!links[n]) return null;
   // Where a section has its own editor, use one descriptive link for it.
@@ -68,7 +102,7 @@ function toolsFor(n,full) {
     full.lastChild.textContent = links[n][0][language.ui === 'en' ? 2 : 1];
     return null;
   }
-  return div('simple-tools',n>=11 ? para(say('Stručnú odpoveď doplňte samostatným záznamom.','Add the supporting record for this answer.'),'hint') : null,
+  return div('simple-tools',
     links[n].map(([to,sk,en])=>jump(say(sk,en),to,'textlink','edit')));
 }
 
@@ -94,7 +128,7 @@ function reusePanel(ctx,id,insert) {
 }
 
 function choicesFor(f,a,edit) {
-  if (!f.options.length) return null;
+  if (!f.options.length || f.id==='F57') return null;
   const items = f.id==='F13' ? [...f.options.slice(11),...f.options.slice(6,11),...f.options.slice(0,6)] : f.options;
   const list = div('simple-choices');
   const label = h('span');
@@ -133,15 +167,36 @@ function editor(ctx,id,main,onUpdate,advance) {
   error.setAttribute('role','alert');
   const box=div('simple-editor');
   const pending=outstanding(p,id);
+  const native=['F43','F47','F57'].includes(id);
+  const choiceStatus=h('select',{id:main?'simple-status':'status-'+id,'aria-label':say('Stav odpovede','Answer status')},
+    ...[['working','ready'],['waiting','waiting'],['answered','assessed']].map(([value,code])=>
+      h('option',{value},stateLabel(code,language.ui))));
+  const helpState=para('','hint');
+  const stateBar=div('simple-statebar',h('label',{class:'simple-state-label'},say('Stav odpovede','Answer status'),choiceStatus),helpState);
+  const statusArea=div('simple-statusarea',stateBar);
+  if (!main) statusArea.hidden=true;
   const paint = () => {
+    const code=progressCode(p,id);
     state.textContent=status(p,id);
-    state.hidden = main && !a.status && !pending && id!=='F09';
+    state.dataset.progress=code;
+    state.hidden = main && code==='empty';
     state.classList.toggle('addressed',complete(p,id));
+    choiceStatus.value=code==='waiting'?'waiting':code==='assessed'?'answered':'working';
+    choiceStatus.disabled=!!pending || signalOpen(p,id);
+    stateBar.dataset.progress=code;
+    helpState.textContent=code==='waiting' ? (pending ? say('Najprv uzavrite úlohu v časti Na overenie.','Resolve the open task under To verify first.') :
+      signalOpen(p,id) ? say('K tejto odpovedi ešte potrebujete podklady. Môžete pokračovať alebo pridať úlohu.','More information is needed. Continue or add a task.') :
+      say('Odpoveď zostane otvorená. Môžete k nej pridať úlohu.','This answer stays open. You can add a task.')) :
+      code==='assessed' ? say('Posúdenie tejto otázky ste potvrdili.','You have confirmed your review of this question.') :
+      say('Pokračovať uloží návrh. Po kontrole zvoľte „Posúdené“.','Continue saves a draft. Choose “Assessed” after review.');
+    if (main) statusArea.hidden=code==='empty' && !native;
+    if (code==='empty' && native) helpState.textContent=say('Pridajte záznam alebo označte, že čakáte na informáciu.',
+      'Add a record or indicate that you are waiting for information.');
   };
   paint();
   let law;
   function edit() {
-    a.status='working';
+    if (a.status!=='waiting') a.status='working';
     if (law) law.hidden=!a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
     error.replaceChildren();
     watch();
@@ -152,15 +207,36 @@ function editor(ctx,id,main,onUpdate,advance) {
     error.replaceChildren(callout(message,true));
     error.scrollIntoView({block:'nearest'});
   }
+  choiceStatus.addEventListener('change',()=>{
+    const value=choiceStatus.value;
+    error.replaceChildren();
+    if (value==='answered' && fieldGap(p,id)) {warn(fieldGap(p,id));paint();return;}
+    a.status=value;
+    watch();
+    paint();
+    onUpdate();
+  });
   function confirm() {
     const gap = fieldGap(p,id);
+    if (!main && pending) {
+      warn(say('Najprv uzavrite úlohu v časti Na overenie.','Resolve the open task under To verify first.'));
+      return;
+    }
+    if (main && !na && id!=='F09' && (pending || a.status==='waiting' || signalOpen(p,id))) {
+      watch();
+      advance();
+      return;
+    }
     if (gap) {
       const help=say('Ak vám chýbajú údaje, môžete si vytvoriť úlohu alebo otázku preskočiť.',
         'If you need information, you can add a task or skip this question.');
-      warn([para(gap),main ? para(help,'hint') : null, jump(say('Doplniť v podrobnom formulári','Complete in the detailed form'),detail(id))]);
+      warn([para(gap),main ? para(help,'hint') : null, native ?
+        action(say('Ponechať otvorené a pokračovať','Leave open and continue'),advance,'soft') :
+        jump(say('Doplniť v podrobnom formulári','Complete in the detailed form'),detail(id))]);
       return;
     }
-    if (!na) a.status=pending?'working':'answered';
+    if (!na && (!main || id==='F09')) a.status=pending?'working':'answered';
+    else if (!na && !a.status) a.status='working';
     watch();
     paint();
     onUpdate();
@@ -184,11 +260,24 @@ function editor(ctx,id,main,onUpdate,advance) {
     if (a.text || a.choices.length) box.append(fold(say('Ďalšie poznámky','Additional notes'),para(a.text,'prose'),
       f.options.filter(o=>a.choices.includes(o.id)).map(o=>para(plainOption(o)))));
   } else {
+    if (!main) {
+      const ref=div('simple-linked');
+      const refreshRecord=()=>{
+        const relatedSource=sourceRecord(p,id);
+        ref.replaceChildren();
+        if (relatedSource?.[0]) ref.append(div('simple-pending',
+          h('strong',{},say('Už uvedené v zázname','Already on record')),para(relatedSource[0],'prose'),
+          jump(say('Skontrolovať záznam','Review record'),route(relatedSource[1]),'textlink','edit')));
+      };
+      box.addEventListener('refreshsuggestions',refreshRecord);
+      box.append(ref);
+    }
     const structured = extraText(p,id);
     if (structured && id!=='F27') box.append(fold(say('Už zahrnuté v dokumente','Already included in the document'),
       para(structured,'prose'),jump(say('Upraviť záznam','Edit record'),detail(id),'textlink','edit')));
-    const text=field(structured && id!=='F27' ? say('Ďalšie poznámky','Additional notes') : say('Vaša odpoveď','Your answer'),
-      a,'text',edit,{id:main?'simple-text':'simple-'+id,rows:main?4:3,
+    const text=field(native ? say('Poznámka k záznamu (nepovinná)','Record note (optional)') :
+      structured && id!=='F27' ? say('Ďalšie poznámky','Additional notes') : say('Vaša odpoveď','Your answer'),
+      a,'text',edit,{id:main?'simple-text':'simple-'+id,rows:native?2:main?4:3,
       attrs:{placeholder:say('Opíšte svoj prípad vlastnými slovami…','Describe your case in your own words…')}});
     const renderReuse=()=>reusePanel(ctx,id,value=>{
       const area=text.querySelector('textarea');
@@ -202,6 +291,7 @@ function editor(ctx,id,main,onUpdate,advance) {
     });
     const options=choicesFor(f,a,edit);
     if (options) box.append(options);
+    if (main && signals[id]) box.append(followUp(p,id,edit));
     const reuse=div('simple-suggestions');
     function refreshReuse(){
       const panel=renderReuse();
@@ -210,7 +300,17 @@ function editor(ctx,id,main,onUpdate,advance) {
     refreshReuse();
     if (!main) box.addEventListener('refreshsuggestions',refreshReuse);
     box.append(reuse);
-    box.append(text);
+    if (native) {
+      const notify=()=>{
+        if (a.status!=='waiting') a.status='working';
+        error.replaceChildren();
+        paint();
+        onUpdate();
+      };
+      const entry=id==='F57'?inlineDecision(ctx,()=>{notify();ctx.changed();}):inlineRisk(ctx,id==='F43'?11:12,notify);
+      if (a.text || a.choices.length) box.append(text,entry);
+      else box.append(entry,text);
+    } else box.append(text);
     if (id==='F25') {
       const facts=g.facts || openFacts();
       const touch=()=>{g.facts=facts;edit();};
@@ -237,9 +337,15 @@ function editor(ctx,id,main,onUpdate,advance) {
       box.append(evidence);
     }
   }
+  if (main && !na && id!=='F09') {
+    box.append(statusArea);
+  }
   const full=jump(na ? say('Prehodnotiť vylúčenie','Review exclusion') : say('Podrobný formulár','Detailed form'),detail(id),'textlink','edit');
   if (main) full.id='simple-full';
   const links=div('simple-links',full,jump(say('Metodika a zdroj','Method and source'),ctx.sourceRoute(f.source),'textlink','guide'));
+
+  if (!na && !native && id!=='F09') links.append(jump(say('Netýka sa nás · uviesť dôvod','Not applicable · give a reason'),'guide/'+id+'/exclude','textlink'));
+
   if (!main) {
     if (!na) box.append(div('simple-actions',action(say('Potvrdiť doplnenie','Confirm detail'),confirm,'soft simple-confirm','check'),task));
     box.append(links);

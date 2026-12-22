@@ -1,3 +1,4 @@
+import {signals,signalAnswers} from './follow-ups.js';
 import {canonicalSchema, schemaFor} from './editions.js';
 import {phrase, inReport, language} from './i18n.js';
 import {freshScreening, validateScreening, screenIssues, screenReport} from './screening.js';
@@ -289,7 +290,15 @@ function timestamp(v, path) {
 function validateGuide(p, schema, path) {
   const g = p.guide;
   keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
-    'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : [])], path);
+    'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : []),
+    ...(Object.hasOwn(g, 'signals') ? ['signals'] : [])], path);
+  if (Object.hasOwn(g, 'signals')) {
+    if (!g.signals || typeof g.signals !== 'object' || Array.isArray(g.signals)) invalid(path);
+    for (const [id,value] of Object.entries(g.signals)) {
+      if (!Object.hasOwn(signals,id)) invalid(path);
+      enumeration(value,signalAnswers,path+'.signals.'+id);
+    }
+  }
   if (Object.hasOwn(g, 'simpleStep') && (!Number.isInteger(g.simpleStep) || g.simpleStep < 1 || g.simpleStep > 17)) invalid(path);
   if (Object.hasOwn(g, 'firstPass') && g.firstPass !== true) invalid(path);
   if (Object.hasOwn(g, 'facts')) {
@@ -400,7 +409,7 @@ export function validateProject(p, schema, path = phrase('projekt')) {
     const a = p.fields[f.id],
       pin = `${path}.${f.id}`;
     keys(a, ['status', 'choices', 'text', 'reason', 'refs'], pin);
-    enumeration(a.status, answerStates, pin + '.status');
+    enumeration(a.status, {...answerStates, waiting:''}, pin + '.status');
     list(a.choices, pin + '.choices', f.options.length);
     unique(a.choices, pin + '.choices');
     for (const c of a.choices)
@@ -523,6 +532,7 @@ export function checkProject(p, schema) {
       gap = fieldGap(p, f.id),
       route = 'guide/' + f.id;
     if (gap) add('fields.' + f.id + (a.status === 'na' ? '.reason' : ''), gap, route);
+    else if (a.status==='waiting') add('fields.'+f.id+'.status', language.ui==='en'?'Waiting for information.':'Čakáme na informáciu.',route);
     else if (!(f.id==='F09' && p.screening) && !['answered', 'na'].includes(a.status)) add('fields.' + f.id + '.status', phrase('Potvrďte odpoveď alebo ju nechajte otvorenú.'),
       route);
   }

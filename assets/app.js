@@ -1,3 +1,4 @@
+import {fieldStates} from './answer-progress.js';
 import {simpleView, resumePath, returnLink} from './simple.js';
 import {simpleReview} from './simple-review.js';
 import {attachGuide} from './guide.js';
@@ -670,8 +671,15 @@ function editorTools(selected) {
 }
 
 function fieldCard(f) {
-  const watch = changeWatcher(context(), f);
+  const baseWatch = changeWatcher(context(), f);
   const a = active.fields[f.id];
+  const watch=()=>{
+    if(a.status==='answered' || !a.status){
+      a.status='working';
+      card.querySelector('[data-answer=status]').value=a.status;
+    }
+    baseWatch();
+  };
   const choices = h('fieldset', {
     class: 'options-box'
   }, h('legend', {}, phrase('Voliteľné pomôcky SYN')), h('p', {
@@ -704,6 +712,9 @@ function fieldCard(f) {
   }, f.id), h('h2', {}, f.title)), h('div', {
     class: 'question'
   }, md(f.question, f.source.split('#')[0])), choices);
+  if (f.id==='F57') {
+    choices.replaceChildren(jump(language.ui==='en'?'Record the controller’s decision':'Zaznamenať rozhodnutie prevádzkovateľa','simple/16','link-button soft','edit'));
+  }
   if (f.id === 'F12') card.append(note(sharingNotice(), 'amber'));
   if (['F09', 'F24', 'F25', 'F26', 'F27', 'F33', 'F34', 'F35', 'F36', 'F55', 'F56', 'F57'].includes(f.id)) card.append(note(
     phrase('Zvolená možnosť sama nepotvrdzuje právny základ, výnimku alebo povolenie. Pre každý účel a relevantnú operáciu doložte všetky podmienky, skutkové dôvody a zdroje.'),
@@ -715,8 +726,8 @@ function fieldCard(f) {
     }
   }), h('div', {
     class: 'compact-row'
-  }, field(phrase('Stav záznamu'), a, 'status', watch, {
-    options: answerStates,
+  }, field(phrase('Stav záznamu'), a, 'status', baseWatch, {
+    options: fieldStates(language.ui),
     attrs: {
       'data-answer': 'status'
     }
