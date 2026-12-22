@@ -15,6 +15,12 @@ V **Prehľade** si vyberte tému alebo priamo jednu zo 16 hlavných otázok. Spr
 - V téme **Riziká a ochrana** si vyberte konkrétne riziko. Pri ňom môžete upraviť východiskové hodnotenie, prepojené opatrenia, skúšky, dôkazy, nápravu aj zostávajúce riziko. V časti **Na overenie** môžete zo záväzku pripraviť alebo prepojiť úlohu.
 - V poslednej téme nájdete **Údaje o posúdení**. Návrhy verzie, dátumu a vydania metodiky vložíte jednotlivo. Skontrolujte aj prípadné výnimky. Pri každej zo šiestich podmienok spustenia uveďte samostatný výsledok a dôvod. Ak platí totožný rozsah, môžete ho použiť aj pri inej podmienke. Výsledky sa neprenášajú.
 
+## Pomoc s účelom a priebehom úlohy
+
+1. Vyberte, na čo AI používate, alebo účel opíšte vlastnými slovami. Ďalšie použitia údajov označte osobitne. Ak máte viac účelov, vyberte si jeden pre príklady. Tým sa mení iba pomôcka.
+2. Pred použitím skontrolujte vymyslený príklad. V ďalšom kroku môžete zostaviť opis úlohy z piatich častí alebo ho napísať priamo. Navrhované vety, otázky a príklady vytvorili autori ako pomôcku. Neurčujú oprávnenia, riziko, právny základ ani výsledok posúdenia.
+3. Každú odpoveď vložte, upravte a potvrďte samostatne. Zmena výberu alebo jazyka neprepíše už vložený text. Po zmene ho skontrolujte. Návrhy sa ukladajú podľa účelu v prehliadači aj v nešifrovanej zálohe JSON. Pred zdieľaním zálohy nechcené návrhy vyčistite. Na obnovu záloh s návrhmi použite verziu 2.12 alebo novšiu.
+
 ## Ako fungujú doplňujúce otázky
 
 V sprievodcovi uvidíte pod hlavnou otázkou najbližšie doplnenie pre váš prípad. Ďalšie otvoríte cez **Ďalšie súvisiace otázky**. Pri každej sa dá zistiť, prečo sa zobrazuje a na ktoré podklady nadväzuje. Pravidlá pracujú lokálne s výbermi a záznamami. Text si vždy skontrolujte sami.
@@ -105,7 +111,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 2.11.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 2.12.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

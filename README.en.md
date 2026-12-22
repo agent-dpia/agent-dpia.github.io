@@ -15,6 +15,12 @@ Select a topic or any of the 16 main questions in **Overview**. The guide covers
 - In **Risks and safeguards**, select a risk to review or edit the original assessment, linked safeguards, tests, evidence, remedy and remaining risk. In **To verify** you can create or link a task from a commitment.
 - In the last topic, open **Assessment details**. Insert suggestions for the revision, date and methodology individually. Check exceptions and departures. Record a separate finding and reason for each of the six launch checks. If another check has exactly the same scope, you can copy those details. Findings stay separate.
 
+## Help with the purpose and the task
+
+1. Choose what you use AI for or describe the purpose in your own words. Record additional uses separately. When several purposes apply, choose which one to illustrate. This only changes the writing aid.
+2. Check the fictional example before using it. In the next step you can build a task description from five parts or write it directly. The suggested wording, questions and examples are editorial aids. They do not determine permissions, risk, the legal basis or the outcome of the assessment.
+3. Insert, edit and confirm each answer separately. Changing choices or language does not rewrite an inserted answer. Review it after any change. Drafts are saved per purpose in the browser and in unencrypted JSON backups. Clear unwanted drafts before sharing a backup. Use version 2.12 or later to restore backups containing these drafts.
+
 ## How follow-up questions work
 
 Each of the 16 steps can highlight one relevant follow-up below the main question. Expand **More related questions** to see the rest. Each item explains why it appears and links to the underlying material. The rules use your choices and records locally. Review the wording yourself.
@@ -105,7 +111,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 2.11.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 2.12.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

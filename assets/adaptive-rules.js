@@ -100,7 +100,7 @@ export function ruleFor(p,id,lang='sk') {
           purposeNames(purposes),d.scope && joined(say('Rozsah rozhodnutia','Decision scope'),d.scope)));
 
     case 'F15': {
-      const flags=cards.some(s=>s.facts.training.answer==='yes') || picked('F14',3,4,5) || picked('F02',4) || picked('F15',1,2,3,4) ||
+      const flags=cards.some(s=>s.facts.training.answer==='yes') || picked('F14',2,3,4,5) || picked('F02',4) || picked('F15',1,2,3,4) ||
         ['yes','open'].includes(criterion('matching')) || catalog('R03','R08');
       const why=say('Použitie údajov na ďalšiu úlohu môže zmeniť pôvodný účel.',
         'Reusing data for another task may change the original purpose.');

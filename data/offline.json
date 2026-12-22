@@ -1,5 +1,5 @@
 {
-  "version": "v2-41fa9d8d637456e1",
+  "version": "v2-ee60c40848365a63",
   "core": [
     "./",
     "./index.html",
@@ -33,6 +33,11 @@
     "./assets/compatibility.js",
     "./assets/components.js",
     "./assets/consistency.js",
+    "./assets/context-copy.js",
+    "./assets/context-editor.js",
+    "./assets/context-flow.js",
+    "./assets/context-state.js",
+    "./assets/context.css",
     "./assets/db.js",
     "./assets/decision-gap.js",
     "./assets/defaults.js",

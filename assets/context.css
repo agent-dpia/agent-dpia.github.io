@@ -1,0 +1,42 @@
+/* Guided entry for a purpose and a typical task. */
+.context-heading {display:block;line-height:1.35;color:var(--ink);font-size:1rem}
+.context-picker .hint,.context-body .hint {margin:5px 0 11px;font-size:.91rem;line-height:1.45}
+.context-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:7px}
+.context-grid .pick {margin:0;gap:9px;padding:10px 12px;line-height:1.35;min-height:44px;background:white;font-size:.94rem}
+.context-grid .pick:has(:checked) {background:var(--mint);border-color:var(--green);color:var(--deep)}
+.context-grid input {flex-shrink:0}
+.context-note,.context-tip {border-radius:13px;padding:16px 18px;margin:14px 0 18px;background:#eef8f4;border:1px solid #cce5db;color:var(--deep)}
+.context-note .context-heading {font-size:.92rem;color:var(--deep)}
+.context-note .prose {margin:8px 0 12px;white-space:pre-line;font-size:.98rem;line-height:1.5}
+.context-note .hint:last-child {margin:9px 0 0}
+.context-note button {max-width:100%;white-space:normal}
+.context-note .soft:disabled {opacity:.68}
+.context-tip {padding:12px 16px;font-size:.94rem;margin-top:-7px}
+.context-secondary {margin:20px 0 0}
+.context-secondary legend {font-size:1rem}
+.context-top,.context-row>summary {display:flex;align-items:center;gap:10px;justify-content:space-between}
+.context-count {padding:3px 11px;font-size:.84rem;font-weight:650;white-space:nowrap;color:var(--deep);background:var(--mint);border-radius:1rem}
+.context-rows {border:1px solid var(--line);border-radius:14px}
+.context-row {border:0;background:none;margin:0;padding:0}
+.context-row+.context-row {border-top:1px solid var(--line)}
+.context-row>summary {list-style:none;padding:13px;cursor:pointer;line-height:1.35;font-size:.95rem;color:var(--ink)}
+.context-row>summary::-webkit-details-marker {display:none}
+.context-row>summary>div {flex:1}
+.context-row>summary small {display:block;color:var(--dim);font-size:.84rem;font-weight:normal;margin-top:3px}
+.context-row>summary>.ico {flex-shrink:0}
+.context-row[open]>summary>.ico {transform:rotate(180deg)}
+.context-number {display:grid;place-items:center;width:26px;height:26px;flex-shrink:0;font-size:.85rem;font-weight:650;border-radius:50%;background:#eef2f5;color:var(--dim)}
+.context-row[open] .context-number {background:var(--deep);color:#fff}
+.context-row.has-response .context-number {background:var(--mint);color:var(--deep)}
+.context-row-inner {padding:0 14px 8px}
+.context-row-inner .field>span,.context-row-inner .textlink {font-size:.86rem}
+.context-row-inner .field {margin-top:11px}
+.context-row-inner textarea {font-size:.95rem;min-height:60px}
+@media (max-width:520px) {
+  .context-note,.context-tip {padding:12px}
+  .context-row>summary {padding:12px 9px;gap:7px}
+  .context-row-inner {padding:0 9px 6px}
+  .context-grid .pick {padding:9px}
+  .context-row-inner textarea {font-size:1rem}
+}
+.context-row[open]>summary small {display:none}

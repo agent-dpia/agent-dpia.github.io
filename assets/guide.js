@@ -1,3 +1,4 @@
+import {conflictingAnswer} from './context-state.js';
 import {readyRecord} from './reuse.js';
 import {pendingFor,stale,uncertainCue,routingGap} from './adaptive-state.js';
 import {decisionGap,decisionConflict,hasDecisionResponse} from './decision-gap.js';
@@ -163,8 +164,11 @@ export function extraText(p, id, translate = t) {
 }
 // Explanations in the guide are keyed to the immutable option IDs.
 // The audit annex always uses the source wording.
-export const plainOption = (o, translate = t) => translate('options.'+o.id,
-  phrase(friendly[o.id]) || o.label.replace(/^(?:Príklad na konkretizovanie: |Example to adapt – )/, ''));
+export function plainOption(o,translate=t) {
+  const value=translate('options.'+o.id,
+    phrase(friendly[o.id]) || o.label.replace(/^(?:Príklad na konkretizovanie: |Example to adapt – )/, '')).trim();
+  return value.charAt(0).toLocaleUpperCase(translate.locale||t.locale)+value.slice(1);
+}
 export const plainTitle = (f, translate = t) => translate('fields.'+f.id, ({
   F06: phrase('Verzia posúdenia'),
   F09: phrase('Potreba posúdenia'),
@@ -216,6 +220,9 @@ export function fieldGap(p, id) {
     const gap = screeningGap(p);
     return gap;
   }
+  if (id==='F19' && conflictingAnswer(p)) return en?
+    'The answer describes an autonomous AI action but permissions are set to “No”. Review the text or the choice.':
+    'V odpovedi sa uvádza samostatný úkon AI, ale pri oprávneniach ste vybrali „Nie“. Opravte opis alebo voľbu.';
   if (signalOpen(p,id)) return en?'Resolve the open follow-up or leave this answer waiting for information.':
     'Overte otvorenú otázku alebo ponechajte stav čakania na informáciu.';
   if (id==='F43' || id==='F47') return recordGap(p,id,t.locale);

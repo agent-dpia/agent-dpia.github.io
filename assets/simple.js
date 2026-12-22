@@ -1,3 +1,6 @@
+import {purposePicker,flowEditor,draftInserter,storedDrafts} from './context-editor.js';
+import {activeProfile} from './context-state.js';
+import {contextCopy} from './context-copy.js';
 import {topicMap,topicRail,topicHeader} from './topic-nav.js';
 import {stepOrder,nextMain,nextRelated} from './topics.js';
 import {adminRelated} from './admin.js';
@@ -129,7 +132,7 @@ function choicesFor(f,a,edit) {
     'F22-06':say('Konkrétne úkony','Specific actions')
   };
   const paint = () => {
-    label.textContent = say('Časté možnosti','Common choices') + (a.choices.length ? ' · '+say('vybrané ','selected ')+a.choices.length : '');
+    label.textContent = (f.id==='F19' ? say('Technické vlastnosti úlohy (nepovinné)','Technical task details (optional)') : say('Časté možnosti','Common choices')) + (a.choices.length ? ' · '+say('vybrané ','selected ')+a.choices.length : '');
   };
   paint();
   for (const o of items) {
@@ -169,7 +172,8 @@ function editor(ctx,id,main,onUpdate,advance) {
   if (!main) statusArea.hidden=true;
   const paint = () => {
     const code=progressCode(p,id);
-    state.textContent=status(p,id);
+    const drafting=main && ['F14','F19'].includes(id) && code==='ready' && !a.text.trim() && fieldGap(p,id);
+    state.textContent=drafting?say('Doplňte odpoveď','Add your answer'):status(p,id);
     state.dataset.progress=code;
     state.hidden = main && code==='empty';
     state.classList.toggle('addressed',complete(p,id));
@@ -193,8 +197,9 @@ function editor(ctx,id,main,onUpdate,advance) {
       'Add a record or indicate that you are waiting for information.');
   };
   paint();
-  let law;
+  let law,refreshDraft=()=>{};
   function edit() {
+    refreshDraft();
     if (a.status!=='waiting') a.status='working';
     if (law) law.hidden=!a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
     error.replaceChildren();
@@ -299,8 +304,17 @@ function editor(ctx,id,main,onUpdate,advance) {
       area.focus();
       return true;
     });
-    const options=choicesFor(f,a,edit);
-    if (options) box.append(options);
+    const insert=draftInserter(a,text.querySelector('textarea'),edit,warn);
+    if(main && id==='F14') box.append(purposePicker(ctx,f,edit,insert,()=>{paint();onUpdate();}));
+    else {
+      if(main && id==='F19') {
+        const flow=flowEditor(ctx,insert);
+        refreshDraft=flow.refresh;
+        box.append(flow.box);
+      }
+      const options=choicesFor(f,a,edit);
+      if (options) box.append(options);
+    }
     if (main && signals[id]) box.append(followUp(p,id,edit));
     const reuse=div('simple-suggestions');
     function refreshReuse(){
@@ -358,7 +372,9 @@ function editor(ctx,id,main,onUpdate,advance) {
     if (id==='F03' || id==='F06') box.append(field(id==='F03' ? say('Číslo alebo odkaz na evidenciu','Record number or link') :
       say('Dátum posúdenia','Date of assessment'),a,'refs',edit,{small:true}));
     else {
-      const evidence=fold(say('Odôvodnenie a podklady','Rationale and evidence'),
+      const evidence=fold(say('Odôvodnenie a podklady (nepovinné)','Rationale and evidence (optional)'),
+        para(say('Ak môže byť odpoveď nejasná, vysvetlite ju alebo pridajte odkaz na podklad, napríklad na postup či zmluvu. Povinné údaje v samostatných záznamoch vyplňte priamo tam.',
+          'If the answer may be unclear, explain it or link to a source such as a procedure or contract. Complete required fields in separate records there.'),'hint'),
         field(say('Odôvodnenie','Rationale'),a,'reason',edit,{rows:2}),
         field(say('Odkaz alebo označenie podkladu','Evidence reference or link'),a,'refs',edit,{rows:2}));
       evidence.classList.add('simple-reference');
@@ -366,6 +382,7 @@ function editor(ctx,id,main,onUpdate,advance) {
       box.append(evidence);
     }
   }
+  if(main && (id==='F14'||id==='F19' && na)) box.append(storedDrafts(ctx));
   if (main && !na && id!=='F09') {
     box.append(statusArea);
   }
@@ -403,17 +420,25 @@ export function simpleView(ctx,id,selected) {
   const extras=(n===14?adminRelated:related)(ctx,others,selected,editor);
   const main=editor(ctx,key,true,extras.update,advance);
   const next=tagged('simple-next',action([main.primaryText,icon('arrow')],main.confirm,'primary'));
+  const profile=contextCopy(activeProfile(p),language.ui);
+  const tip=profile.prompts[key];
+  const illustration=para(profile.examples[key]||step.example,'prose');
+  if(key==='F19') main.box.addEventListener('contextfocus',()=>{
+    illustration.textContent=contextCopy(activeProfile(p),language.ui).examples[key]||step.example;
+  });
   const sidebar=h('aside',{class:'simple-side'},
     rail.panel,
     h('h2',{class:'topic-help'},say('Pomôcky','Help'),h('small',{},progress(n))),
-    key==='F09' ? null : fold(say('Ako môže vyzerať odpoveď?','What might an answer look like?'),
-      para(step.example,'prose'),para(say('Vymyslený príklad. Do posúdenia sa nevloží.','Fictional example. It stays out of your assessment.'),'hint')),
+    ['F09','F14'].includes(key) ? null : fold(say('Ako môže vyzerať odpoveď?','What might an answer look like?'),
+      illustration,para(say('Vymyslený príklad. Do posúdenia sa nevloží.','Fictional example. It stays out of your assessment.'),'hint')),
     p.fields[key].status==='na' ? null : toolsFor(n,main.links.firstChild),main.links,
     div('simple-links',
       jump(say('Odborný prehľad','Expert overview'),'expert','textlink','guide'),
       jump(say('Skontrolovať DPIA','Review DPIA'),'simple/review','textlink','checked')));
   const entry=div('simple-card',topicHeader(n,main.state),
-    h('h1',{},step.question),para(step.hint,'simple-hint'),main.box,extras.priority,
+    h('h1',{},step.question),para(step.hint,'simple-hint'),
+    tip && p.fields[key].status!=='na' ? h('div',{class:'context-tip','data-context-tip':true},tip) : null,
+    main.box,extras.priority,
     div('simple-footer',div('simple-actions',
       previous?tagged('simple-back',jump(say('Späť','Back'),route(previous),'textlink','back')):null,
       tagged('simple-skip',action(say('Vrátim sa neskôr','Come back later'),advance,'textlink'))),

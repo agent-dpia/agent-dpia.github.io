@@ -8,6 +8,7 @@ import {phrase, inReport, language} from './i18n.js';
 import {freshScreening, validateScreening, screenIssues, screenReport} from './screening.js';
 import {validatePurposes} from './purposes.js';
 import {validateActionDetails} from './system.js';
+import {validateDrafting} from './context-state.js';
 import {projectedSheet, usesNewFormat} from './projections.js';
 import { createDeployment, assessmentRegistry, systemKinds, actionTypes, authorities, actionLimit } from './project.js';
 import { catalogName, recordTitle, localisedRecords } from './catalog-names.js';
@@ -295,7 +296,8 @@ function validateGuide(p, schema, path) {
   const g = p.guide;
   keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
     'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : []),
-    ...['signals','cues','routing','reuse','suppliers'].filter(k=>Object.hasOwn(g,k))], path);
+    ...['signals','cues','routing','reuse','suppliers','drafting'].filter(k=>Object.hasOwn(g,k))], path);
+  validateDrafting(g,path+'.drafting',{keys,invalid,record,list,str,unique});
   if (Object.hasOwn(g,'reuse')) {
     const {reuse}=g;
     keys(reuse,['values','plans','refs'],path);

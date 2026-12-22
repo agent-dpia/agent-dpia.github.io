@@ -5,7 +5,7 @@ import {supplierInput,supplierIssue,supplierFields} from './supplier.js';
 import {groups} from './simple-plan.js';
 import {ruleFor,cueFields} from './adaptive-rules.js';
 
-export const RULE_VERSION='2.11';
+export const RULE_VERSION='2.12';
 export const steps=new Map(groups.flatMap(([main,...ids],i)=>ids.map(id=>[id,{step:i+1,main}])));
 const inputs={
   F10:'F09 F14 F19 F13 F01 F20 F04 F05 F57', F15:'F14 F02 F20 F23 F25 F09 F43',

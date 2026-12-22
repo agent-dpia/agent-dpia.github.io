@@ -36,3 +36,6 @@ import './topics.test.mjs';
 import './supplier.test.mjs';
 import './admin.test.mjs';
 import './risk-story.test.mjs';
+import './context.test.mjs';
+import './context-flow.test.mjs';
+import './context-copy.test.mjs';

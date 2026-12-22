@@ -175,7 +175,8 @@ export function makeRow(ctx,id,update,editor) {
     const {kind,base,prompt,reason}=item;
     element.dataset.kind=kind;
     meta.textContent=label(kind);
-    title.textContent=kind==='verify' ? item.cues.find(c=>!c.answer)?.question||prompt :
+    const handledAbove=id==='F15' && p.fields.F14.status!=='na';
+    title.textContent=handledAbove && kind==='verify' ? say('Posúdiť ďalšie použitie údajov','Review additional uses') : kind==='verify' ? item.cues.find(c=>!c.answer)?.question||prompt :
       ['ask','supplement','confirm'].includes(kind)?prompt:nameOf(id);
     const resolved=kind==='done'||kind==='na', draft=!!(a.text.trim()||a.choices.length||a.reason.trim());
     const full=expanded || draft || ['done','confirm','ask','supplement','review'].includes(kind) || base==='ask' && kind==='waiting';
@@ -230,7 +231,12 @@ export function makeRow(ctx,id,update,editor) {
     const cs=JSON.stringify(item.cues);
     if(cs!==cueStamp) {
       cueStamp=cs;
-      cues.replaceChildren(...item.cues.map(c=>quickCheck(ctx,id,c,update)));
+      cues.replaceChildren(...item.cues.map(c=>handledAbove && c.key==='secondary' ?
+        action(say('Skontrolovať voľbu pri hlavnom účele','Check the choice under the main purpose'),()=>{
+          const target=document.querySelector('[name="cue-secondary"]:checked')||document.querySelector('[name="cue-secondary"]');
+          target?.focus();
+          target?.scrollIntoView({block:'center'});
+        },'textlink') : quickCheck(ctx,id,c,update)));
     }
     const ts=kind+JSON.stringify(item.tasks);
     if(ts!==toolsStamp) {
