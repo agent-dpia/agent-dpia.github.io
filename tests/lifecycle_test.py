@@ -20,7 +20,12 @@ with tempfile.TemporaryDirectory(prefix='dpia-lifecycle-') as tmp:
             if os.environ.get('DPIA_CHROMIUM'):options['executable_path']=os.environ['DPIA_CHROMIUM']
             browser=pw.chromium.launch(**options);context=browser.new_context();page=context.new_page()
             page.goto(base);page.wait_for_load_state('networkidle');expect(page.locator('#offline-state')).to_contain_text('Pripravené offline',timeout=30000)
-            page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill('Zachovaná DPIA po aktualizácii');page.get_by_role('button',name='Začať posúdenie').click()
+            page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill('Zachovaná DPIA po aktualizácii')
+            page.locator('dialog input[name=scope-ai][value=yes]').check()
+            page.locator('dialog input[name=scope-capabilities][value=read]').check()
+            page.locator('dialog input[name=scope-capabilities][value=act]').check()
+            page.locator('dialog input[name=scope-capabilities][value=generate]').check()
+            page.get_by_role('button',name='Začať posúdenie').click()
             page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/0.1/F01"]').evaluate('(a)=>a.click()');page.locator('#field-F01').wait_for();page.locator('#field-F01 textarea[data-answer="text"]').fill('Vlastné údaje prežijú aktualizáciu');expect(page.locator('#save-state')).to_have_text('Uložené v tomto prehliadači')
             page.evaluate("""async()=>{const c=await caches.open('foreign-test-cache');await c.put(new URL('/outside.txt',location.href),new Response('foreign kept'));const db=await new Promise((ok,no)=>{const q=indexedDB.open('foreign-test-db',1);q.onupgradeneeded=()=>q.result.createObjectStore('foreign');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});await new Promise((ok,no)=>{const t=db.transaction('foreign','readwrite');t.objectStore('foreign').put('kept','key');t.oncomplete=ok;t.onabort=no});db.close()}""")
             old_sw=(repo/'sw.js').read_bytes();old_manifest=json.loads((repo/'data/offline.json').read_text())

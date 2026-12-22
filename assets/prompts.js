@@ -1,4 +1,4 @@
-import {phrase, bindLabels} from './i18n.js';
+import {phrase, bindLabels, t} from './i18n.js';
 // Short prompts are optional author examples for the same field/control IDs as
 // the source register. They are never evidence, recorded decisions or defaults.
 export let colleagues;
@@ -6,9 +6,9 @@ bindLabels(() => {
   colleagues = {
     IT: {
       F20: phrase('Ktorými systémami prechádza správa? Uveďte krajiny, dobu uloženia a výmaz vrátane záloh.'),
-      F21: phrase('Akú verziu modelu a aké služby používame? Kto má k nim prístup?'),
-      F22: phrase('Čo dokáže účet agenta čítať, meniť alebo odoslať? Ako sme overili jeho obmedzenia?'),
-      F23: phrase('Čo si systém pamätá po zatvorení prípadu a ako ste overili vymazanie?'),
+      F21: t.locale==='en'?'Which systems, versions and services do we use, and who can access them?':'Aké systémy, verzie a služby používame a kto k nim má prístup?',
+      F22: t.locale==='en'?'What can each account read, change or send? How did we check those limits?':'Čo dokáže každý účet čítať, meniť alebo odoslať? Ako sme overili jeho obmedzenia?',
+      F23: t.locale==='en'?'Which data remain on file and how did you verify erasure?':'Ktoré údaje zostanú uložené a ako ste overili ich výmaz?',
       F49: phrase('Ako preukážeme, že zvolená ochrana funguje aj pri chybe? Priložte výsledok skúšky.')
     },
     [phrase('Dodávateľ')]: {
@@ -20,7 +20,7 @@ bindLabels(() => {
     },
     [phrase('Vedenie')]: {
       F04: phrase('Kedy začne pilot na skutočných údajoch a čo musí byť dovtedy splnené?'),
-      F10: phrase('Ktoré úlohy má agent v pilote a čo už má zostať výlučne na pracovníkovi?'),
+      F10: t.locale==='en'?'Which actions are automated and which require a person?':'Ktoré úkony sú automatizované a ktoré vyžadujú človeka?',
       F07: phrase('Kto zodpovedá za proces a kto môže rozhodnúť o spustení?'),
       F44: phrase('Kto schvaľuje spôsob hodnotenia rizík a na aké obdobie?'),
       F57: phrase('Kto rozhodol o ďalšom postupe, pre ktorú fázu a za akých podmienok?')

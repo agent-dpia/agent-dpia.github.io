@@ -28,6 +28,10 @@ with sync_playwright() as pw:
 
     button('Začať novú DPIA').click()
     page.get_by_label('Názov DPIA', exact=True).fill('Skúšobný splátkový kalendár')
+    page.locator('dialog input[name=scope-ai][value=yes]').check()
+    page.locator('dialog input[name=scope-capabilities][value=read]').check()
+    page.locator('dialog input[name=scope-capabilities][value=act]').check()
+    page.locator('dialog input[name=scope-capabilities][value=generate]').check()
     button('Začať posúdenie').click()
     page.locator('#simple-full').click()
     page.locator('#purpose-result').wait_for()

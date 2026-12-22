@@ -11,7 +11,8 @@ import {sharingNotice} from './components.js';
 import {documentSelector} from './document-selector.js';
 import {phrase, bindLabels, t, exportName, lower, language, inReport} from './i18n.js';
 import {languageSettings} from './language-controls.js';
-import {schemaFor} from './editions.js';
+import {assessmentView} from './scoped.js';
+import {usesAI,mode} from './profile.js';
 import {screenPanel} from './screen-editor.js';
 import {purposeEditor,purposeReview} from './purpose-editor.js';
 import {purposeApplies,canContinueScreening} from './guide.js';
@@ -271,7 +272,7 @@ function sendPart(ctx, refresh) {
     if (g.send === 'unknown') follow.append(callout(
       phrase('Po pokračovaní sa otázka pridá do časti Na overenie. Môžete ju prideliť správcovi aplikácie.')));
     if (['person', 'agent'].includes(g.send)) {
-      const custom = fold(phrase('Iný postup alebo spresnenie'), field(phrase('Akú ďalšiu možnosť má človek alebo agent?'), g, 'detail', refresh, {
+      const custom = fold(phrase('Iný postup alebo spresnenie'), field(say('Akú ďalšiu možnosť má človek alebo systém?','What else can the person or system do?'), g, 'detail', refresh, {
         rows: 2
       }));
       custom.open = !!g.detail || g.recipient === 'other';
@@ -490,7 +491,7 @@ export function guideView(ctx, id, ret, sub) {
   const lawPanel = div('guided-box');
   const consent=id==='F25' && !na?div('employment-consent',callout(consentNote(language.ui),true)):null;
   if(consent) fieldMain.append(consent);
-  const legal=relevantLinks(id,language.ui);
+  const legal=relevantLinks(id,language.ui,p);
   if(legal) fieldMain.append(legal);
   let useController, explainController;
   const purposeCheck = id==='F25' && !na ? purposeReview(p,fieldMain,lawPanel) : null;
@@ -521,7 +522,7 @@ export function guideView(ctx, id, ret, sub) {
     if(consent) consent.hidden=!employmentConsent(p);
     purposeCheck?.update();
     const gap = fieldGap(p, id);
-    const reportField = schemaFor(s,language.report).fields.find(item => item.id === id);
+    const reportField = assessmentView(p,s,language.report).fields.find(item => item.id === id);
     const {copy, chosen, title, caption} = inReport(() => ({
       copy: fieldText(p, reportField), chosen: selection(reportField, a),
       title: plainTitle(reportField), caption: phrase('Vybrané možnosti')
@@ -604,7 +605,7 @@ export function guideView(ctx, id, ret, sub) {
       }
     });
   const shortcuts = div('related');
-  if (cards[id]) shortcuts.append(jump(contextLabels[id] || cleanTitle(s.worksheets.find(w => w.id === cards[id]).title), 'worksheets/' +
+  if (cards[id]) shortcuts.append(jump((['legacy','agent'].includes(mode(p)) && contextLabels[id]) || cleanTitle(s.worksheets.find(w => w.id === cards[id]).title), 'worksheets/' +
     cards[id] + '/' + id, 'textlink', 'file'));
   if (id === 'F31') shortcuts.append(jump(phrase('Overiť zrozumiteľnosť informácií'), 'worksheets/info-01/F31', 'textlink', 'file'));
   if (['F40', 'F43', 'F44', 'F45', 'F46', 'F48'].includes(id)) shortcuts.append(jump(phrase('Pozrieť riziká pre ľudí'), 'risks', 'textlink',
@@ -648,18 +649,21 @@ export function guideView(ctx, id, ret, sub) {
             insert(phrase('Prevziať opis'),previous,true)) : null,
           jump(phrase('Výsledok screeningu'),'screening/6','textlink','doc')));
       }
-      const build = guidePurpose(ctx, refresh);
+      const build = usesAI(p)?guidePurpose(ctx, refresh):null;
       const detail = fold(phrase('Vlastný opis alebo ďalší účel'), text);
-      if (a.text) detail.open = true;
-      fieldMain.append(build, purposeEditor(p,refresh,id), detail, fold(phrase('Vybrať oblasť činnosti'), options));
+      if (a.text || !usesAI(p)) detail.open = true;
+      if(build)fieldMain.append(build);
+      fieldMain.append(purposeEditor(p,refresh,id), detail, fold(phrase('Vybrať oblasť činnosti'), options));
     } else if (id === 'F19') {
       const process = fold(phrase('Postup od zadania po výsledok'), text, options);
-      process.open = !!a.text || !!a.choices.length || g.send === 'none';
+      process.open = !usesAI(p) || !!a.text || !!a.choices.length || g.send === 'none';
       const sender = sendPart(ctx, refresh);
       sender.addEventListener('change', e => {
         if (e.target.value === 'none') process.open = true
       });
-      fieldMain.append(systemEditor(p, refresh, s), sender, process);
+      fieldMain.append(systemEditor(p, refresh, s));
+      if(['legacy','agent'].includes(mode(p)) || g.send)fieldMain.append(sender);
+      fieldMain.append(process);
     } else {
       if (id==='F01' && p.screening?.controller.trim()) {
         const controller=p.screening.controller.trim();
@@ -685,7 +689,7 @@ export function guideView(ctx, id, ret, sub) {
       if (related) fieldMain.append(related);
       if (['F46', 'F48'].includes(id)) fieldMain.append(riskOverview(p, s));
       if (id === 'F12') fieldMain.append(exportCaution());
-      if (hints[id]) fieldMain.append(para(hints[id], 'guide-tip'));
+      if (hints[id] && (usesAI(p)||!['F10','F25','F27'].includes(id))) fieldMain.append(para(hints[id], 'guide-tip'));
       if (id === 'F44') fieldMain.append(fold(phrase('Ako vyberiem stupeň rizika?'),
         para(
           phrase('Zvážte trvanie ujmy a možnosť nápravy. Napríklad vyzradenú adresu nemožno vziať späť. Potom odhadnite, ako často by ju mohol dostať nesprávny človek.')
@@ -723,7 +727,7 @@ export function guideView(ctx, id, ret, sub) {
           'guide-tip'));
       }
       if (id === 'F20') fieldMain.append(flowEditor(ctx, details, touch));
-      if (examples[id]) fieldMain.append(fold(phrase('Ako môže vyzerať odpoveď?'), para(examples[id]), para(
+      if (examples[id] && ['agent','legacy'].includes(mode(p))) fieldMain.append(fold(phrase('Ako môže vyzerať odpoveď?'), para(examples[id]), para(
         phrase('Fiktívny príklad. Použite iba to, čo u vás platí.'), 'hint'), insert(phrase('Vložiť príklad na úpravu'), examples[id])));
       if (['F03', 'F06'].includes(id)) fieldMain.append(field(id === 'F03' ? phrase('Číslo alebo odkaz na evidenciu') : phrase('Dátum posúdenia'), a,
         'refs', refresh, {
@@ -743,7 +747,7 @@ export function guideView(ctx, id, ret, sub) {
       else if (id === 'F33' && g.send === 'person') fieldMain.append(para(
         phrase('Uviedli ste, že správu posiela pracovník. Kto rozhodne o samotnom výsledku a môže ho zmeniť?'), 'guide-tip'));
       if (id === 'F22' && g.send === 'agent') fieldMain.append(para(
-        phrase('Agent môže odosielať správy. Skontrolujte aj príjemcu a obmedzenia pri prílohách.'), 'guide-tip'));
+        say('Systém môže odosielať správy. Overte aj príjemcu a obmedzenia pri prílohách.','The system can send messages. Check recipients and restrictions on attachments.'), 'guide-tip'));
       if (id === 'F22' && significantAutomation(p.system)) fieldMain.append(callout(t('flow.autoPermissions',
         phrase('Systém môže konať samostatne. Kde sa technicky overuje oprávnenie na každý úkon? Vyskúšajte, či systém zastaví pokus o prekročenie povoleného rozsahu ešte pred vykonaním úkonu.')), true));
       if (id === 'F27' && p.fields.F13.choices.includes('F13-06')) fieldMain.append(callout(
@@ -767,7 +771,7 @@ export function guideView(ctx, id, ret, sub) {
   const extra = fold(phrase('Odôvodnenie a podklady'), na ? null : reason, !na && ['F03', 'F06'].includes(id) ? null : refs, relatedRecords(ctx, id,
     refresh), evidencePicker(ctx, id,
     refresh));
-  fieldMain.append(extra, shortcuts, fold(phrase('Prečo sa pýtame?'), para(extraHelp[id] || f.question.replace(/\*+/g, '')), para(
+  fieldMain.append(extra, shortcuts, fold(phrase('Prečo sa pýtame?'), para((['agent','legacy'].includes(mode(p)) && extraHelp[id]) || f.question.replace(/\*+/g, '')), para(
       phrase('Toto je zjednodušená otázka autorov aplikácie. V odbornom znení nájdete úplný rozsah a odkazy na zdroje.'), 'hint'),
     sourceDetails(phrase('Odborné znenie a citácie'), f.markdown, f.source.split('#')[0]), jump(phrase('Otvoriť zdroj'), '' + sourceRoute(f.source),
       'textlink', 'guide')));
@@ -1161,7 +1165,7 @@ export function tasksView(ctx, taskId) {
       if (rec) return jump(recordName(rec, s), all.find(x => x.path.split('.')[1] === id)?.route || type + '/' + p[type].indexOf(rec),
         'index-link', 'edit');
       const item = [...s.worksheets, ...s.risks, ...s.gates].find(x => x.id === id);
-      const title = type === 'dispositions' ? catalogName(id) : '';
+      const title = type === 'dispositions' ? catalogName(id,t,p) : '';
       return jump(title || (item ? cleanTitle(item.title) : phrase('Overiť prepojenia')), type === 'dispositions' ? 'risks/catalog/' + id : type + '/' +
         id, 'index-link', 'edit');
     });
@@ -1182,7 +1186,7 @@ export function documentView(ctx, mode, focus) {
     backupAll
   } = ctx;
   if (!Object.hasOwn(reportNames, mode)) mode = 'dpia';
-  const reportSchema = schemaFor(s,language.report);
+  const reportSchema = assessmentView(p,s,language.report);
   const text = exportMarkdown(p, s, mode);
   const modes = documentSelector(p,mode,reportNames);
   const toolbar = div('actions', action(phrase('Tlačiť alebo uložiť PDF'), guarded(async () => {

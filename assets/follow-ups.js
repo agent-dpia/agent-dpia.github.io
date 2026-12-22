@@ -1,7 +1,7 @@
 // Routing prompts only. No inference from free text and no automatic
 // exclusion or approval. Answers are distinct from source-template choices.
 export const signals = {
-  F19: ['Môže AI niečo zmeniť alebo odoslať sama?', 'Can the AI change or send anything on its own?', ['F22','F33']],
+  F19: ['Môže systém niečo zmeniť alebo odoslať bez schválenia človekom?', 'Can the system change or send anything without human approval?', ['F22','F33']],
   F13: ['Môžu sa vyskytnúť aj údaje o zdraví alebo iné citlivé údaje?', 'Could the data include health or other sensitive information?', ['F27']],
   F01: ['Spracúva údaje aj externý dodávateľ?', 'Will an external supplier also process the data?', ['F02','F34','F35']],
   F20: ['Môže k údajom pristupovať niekto mimo EHP?', 'Could anyone outside the EEA access the data?', ['F35']],
@@ -29,4 +29,3 @@ export function signalText(p,id,lang) {
   const value=p.guide?.signals?.[id], index=lang==='en'?1:0;
   return value && signals[id] ? signals[id][index]+' – '+signalAnswers[value][index] : '';
 }
-

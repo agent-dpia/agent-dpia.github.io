@@ -96,6 +96,10 @@ def journey(browser, lang):
         page.reload(wait_until='domcontentloaded')
         button('Start a new DPIA', 'Začať novú DPIA').click()
         page.get_by_label(tr('DPIA name', 'Názov DPIA'), exact=True).fill(name)
+        page.locator('dialog input[name=scope-ai][value=yes]').check()
+        page.locator('dialog input[name=scope-capabilities][value=read]').check()
+        page.locator('dialog input[name=scope-capabilities][value=act]').check()
+        page.locator('dialog input[name=scope-capabilities][value=generate]').check()
         button('Start assessment', 'Začať posúdenie').click()
 
         for n in [1, 2, 3, 4, 6, 5, *range(7, 17)]:

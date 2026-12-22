@@ -43,3 +43,7 @@ import './context-hints.test.mjs';
 import './context-risks.test.mjs';
 import './context-ledger.test.mjs';
 import './review2131.test.mjs';
+import './schema35.test.mjs';
+import './guide35.test.mjs';
+import './risk35.test.mjs';
+import './profile35.test.mjs';

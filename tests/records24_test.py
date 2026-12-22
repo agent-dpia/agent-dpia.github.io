@@ -36,6 +36,10 @@ with sync_playwright() as runtime:
 
     button('Start a new DPIA').click()
     page.get_by_label('DPIA name', exact=True).fill('Returns assistant')
+    page.locator('dialog input[name=scope-ai][value=yes]').check()
+    page.locator('dialog input[name=scope-capabilities][value=read]').check()
+    page.locator('dialog input[name=scope-capabilities][value=act]').check()
+    page.locator('dialog input[name=scope-capabilities][value=generate]').check()
     button('Start assessment').click()
     page.locator('#simple-full').click()
     find('#purpose-result').wait_for()

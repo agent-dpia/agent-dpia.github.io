@@ -1,5 +1,6 @@
 // Routing for the short guide. A cue is a user statement about this assessment.
 // It never supplies a substantive answer, a legal finding or an exclusion.
+import {mode,hasType,hasCapability} from './profile.js';
 import {hasDecisionResponse} from './decision-gap.js';
 import {recordGap} from './record-gap.js';
 import {suggestions} from './simple-reuse.js';
@@ -41,7 +42,20 @@ const prompts = {
 
 export const cueFields = Object.freeze(Object.fromEntries(Object.entries(prompts).map(([key,[id]])=>[key,id])));
 export const cueKeys = Object.freeze(Object.keys(cueFields));
-export const cueQuestion = (key,lang='sk') => prompts[key]?.[lang==='en'?2:1] || '';
+const commonCues={
+  secondary:['Môže niekto údaje opäť použiť napríklad na inú úlohu alebo na prepájanie zdrojov?',
+    'Could anyone reuse data, for example for another task or to link data sources?'],
+  tools:['Dá sa pri spracúvaní pristupovať aj k iným systémom, hoci len na čítanie?',
+    'Does the process involve accessing another system, even just to read data?'],
+  memory:['Ostanú po skončení činnosti záznamy, kópie alebo zálohy?',
+    'Will any records, copies or backups remain after processing?']
+};
+export function cueQuestion(key,lang='sk',p=null) {
+  const i=lang==='en'?1:0;
+  if(p && (['none','unknown'].includes(mode(p)) || key==='tools' && mode(p)==='ai') && Object.hasOwn(commonCues,key))
+    return commonCues[key][i];
+  return prompts[key]?.[i+1] || '';
+}
 
 const joined = (...parts) => parts.filter(Boolean).join(' · ');
 const lines = (...parts) => [...new Set(parts.flat().filter(Boolean))].join('\n');
@@ -50,6 +64,10 @@ const unknown = value => !value || value==='unknown';
 
 export function ruleFor(p,id,lang='sk') {
   const say = (sk,en) => lang==='en' ? en : sk;
+  const layer=mode(p);
+  const common=['none','unknown'].includes(layer);
+  const agent=['agent','legacy'].includes(layer);
+  const camera=hasType(p,'camera');
   const g=p.guide || {}, fields=p.fields || {}, d=p.decision || {};
   const actions=p.system?.actions || [], flows=g.facts?.flows || [], purposes=p.purposes || [];
   const controls=p.controls || [], risks=p.risks || [];
@@ -66,6 +84,12 @@ export function ruleFor(p,id,lang='sk') {
     lines(suggestions(p,id,lang).map(item=>joined(item.label,item.text))) : '';
   // Narrow the follow-up after the broad signal. Keep the two scopes separate.
   function questionFor(key) {
+    if(key==='special' && hasType(p,'biometric')) return say(
+      'Používate biometrické údaje na jedinečnú identifikáciu osoby alebo iné osobitné kategórie údajov?',
+      'Do you use biometric data for unique identification or any other special categories of data?');
+    if(key==='special' && signal('F13')==='no' && common) return say(
+      'Môžu záznamy, prílohy alebo odvodené údaje predsa len odhaliť osobitné kategórie údajov?',
+      'Could records, attachments or inferred information still reveal special categories of data?');
     if(key==='special' && signal('F13')==='no') return say(
       'Aj keď bežné údaje nie sú citlivé, môžu prílohy, voľný text alebo závery AI odhaliť osobitné kategórie údajov?',
       'Even if routine data is not sensitive, could attachments, free text or AI inferences reveal special categories of data?');
@@ -75,7 +99,7 @@ export function ruleFor(p,id,lang='sk') {
     if(key==='hosting' && signal('F01')==='no') return say(
       'Môže mať aj pri vlastnej prevádzke prístup k údajom externý správca, hosting, podpora alebo ďalší dodávateľ?',
       'Even for an in-house service, could an external administrator, host, support team or other supplier have access?');
-    return cueQuestion(key,lang);
+    return cueQuestion(key,lang,p);
   }
   function show(kind,reason,prompt,evidence='',keys=[]) {
     // Keep previously answered prompts available even when the pathway changes.
@@ -123,18 +147,36 @@ export function ruleFor(p,id,lang='sk') {
         say('V záznamoch sa objavuje ďalšie použitie alebo prepájanie údajov.',
           'The records raise a question about reuse or linking of data.'),prompt,purposeNames(purposes));
       if (a.secondary==='yes' || flags) return show('ask',why,prompt,purposeNames(purposes));
+      if (a.secondary==='no' && common) return exclude('Podľa odpovede sa pri žiadnom účele nepočíta s ďalším použitím údajov.',
+        'Your answer rules out further use of the data across all purposes.');
       if (a.secondary==='no') return exclude('Pri žiadnom účele sa podľa odpovede údaje nepoužijú na inú úlohu ani na tréning.',
         'Your answer rules out reuse for another task or training across all purposes.');
       return check(['secondary'],why,prompt,'',a.secondary==='unsure');
     }
 
     case 'F16':
+      if (camera && common) return ask('Živý obraz a záznam umožňujú rôzne zásahy do súkromia.',
+        'Live viewing and recording affect privacy in different ways.',
+        'Kde a kedy sa sníma obraz alebo zvuk? Rozlíšte živé sledovanie, nahrávanie, prezeranie a export.',
+        'Where and when are images or audio captured? Distinguish live monitoring, recording, playback and export.');
+      if (!agent) return ask('Pri každom kroku môže mať prístup k údajom iná osoba.',
+        'Different people may have access at each stage.',
+        'Čo sa deje s údajmi a kto koná pri každom kroku? Rozlíšte ručný postup, automatické pravidlá a kontrolu človekom.',
+        'What happens to the data and who acts at each step? Separate manual work, automated rules and human review.');
+      if (layer==='agent' && !hasCapability(p,'plan')) return ask('Rozsah prístupu závisí od povolených úkonov.',
+        'The scope of access depends on the permitted actions.',
+        'Ktoré údaje môže systém vyhľadať a čo s nimi smie robiť? Čo zostáva na človeku?',
+        'What data can the system retrieve and how may it use it? What is left for a person to do?');
       return ask('Aj pri ľudskej kontrole výstupu môže systém sám vyberať zdroje alebo ďalšie kroky.',
         'Even with human review of the output, the system may choose sources or subsequent steps.',
         'Ktoré kroky volí AI, čo smie delegovať a o čom rozhoduje človek?',
         'Which steps can the AI choose, what can it delegate and what does a person decide?');
 
     case 'F21':
+      if(common) return ask('Zmena miesta spracúvania alebo prepojenia môže ovplyvniť prístup k údajom.',
+        'Changing where data is processed or how systems connect can affect access.',
+        'Kde sú údaje na papieri alebo elektronicky? Uveďte priestory, úložiská, zariadenia, služby a prepojenia podľa potreby.',
+        'Where are paper or electronic records held? Include premises, storage, devices, services and connections as applicable.');
       return ask('Po zmene modelu alebo prepojenia sa môže zmeniť aj prístup k údajom.',
         'A change in model or connection can change who has access to data.',
         'Uveďte verzie služieb, ich rozhrania a hranice prístupu. Môžete odkázať na overenú schému.',
@@ -143,11 +185,19 @@ export function ruleFor(p,id,lang='sk') {
     case 'F22': {
       const linked=actions.some(row=>['read','write','finance','contract','delete'].includes(row.type) ||
         present(row.details?.tool) || ['read','write','send','delete','other'].includes(row.details?.permission));
-      const known=linked || g.send==='agent' || picked('F19',3) || picked('F21',3) ||
+      const known=layer==='agent' || linked || g.send==='agent' || picked('F19',3) || picked('F21',3) ||
         picked('F22',1,2,3,4,5,6,7,8,9,10) || signal('F19')==='yes' || catalog('C08','C20','R12','R19');
       const why=say('Aj prístup iba na čítanie môže odhaliť údaje inej osoby.',
         'Even read-only access could expose another person’s data.');
-      const detail=say('Pod akou identitou a ku ktorým záznamom má nástroj prístup? Kde sa oprávnenia vynucujú a kto ich môže zmeniť?',
+      if (!agent) return show('ask',why,camera && common ?
+        say('Kto smie sledovať obraz, prehrať záznam, vytvoriť kópiu alebo meniť nastavenia kamier? Kto práva udeľuje a odoberá?',
+          'Who can watch live images, play recordings, export footage or change camera settings? Who grants and revokes access?') :
+        say('Kto smie čítať, meniť, kopírovať alebo odovzdávať ktoré údaje? Ako sa prístup udeľuje, kontroluje a odoberá?',
+          'Who may read, change, copy or disclose each kind of data? How is access granted, checked and revoked?'),evidenceFor());
+      const detail=layer==='agent' && hasCapability(p,'read') && !hasCapability(p,'act') ?
+        say('Pod akou identitou a ku ktorým záznamom má nástroj prístup? Ako overíte, že smie iba čítať a prístup sa dá odobrať?',
+          'Which identity and records can the tool use? How do you verify that it can only read and access can be revoked?') :
+        say('Pod akou identitou a ku ktorým záznamom má nástroj prístup? Kde sa oprávnenia vynucujú a kto ich môže zmeniť?',
         'Which identity does each tool use and which records can it access? Where are permissions enforced and who can change them?');
       const evidence=lines(evidenceFor(),actions.map(row=>joined(row.description,row.details?.permission==='read' &&
         say('Len čítanie','Read only'),row.details?.tool)),controls.filter(c=>c.sourceId==='C08').map(c=>c.title));
@@ -211,7 +261,9 @@ export function ruleFor(p,id,lang='sk') {
 
     case 'F02': {
       const source=lines(signalInfo('F01'),note('F01'));
-      const why=say('Pri spracúvaní údajov môžu mať odlišné úlohy dodávateľ modelu, hosting aj podpora.',
+      const why=common?say('Prevádzka, údržba, podpora a zálohovanie môžu zapájať rôzne organizácie.',
+        'Operations, maintenance, support and backups may involve different organisations.') :
+        say('Pri spracúvaní údajov môžu mať odlišné úlohy dodávateľ modelu, hosting aj podpora.',
         'The model provider, host and support service may have different roles when processing data.');
       const detail=say('Kto vstupuje do spracúvania pri každom účele? Rozlíšte konanie na pokyn, vlastné účely a ďalších dodávateľov.',
         'Who takes part in processing for each purpose? Identify who acts on instructions, any independent purposes and further suppliers.');
@@ -220,8 +272,8 @@ export function ruleFor(p,id,lang='sk') {
         return conflict(say('Pri zápornej odpovedi sa inde uvádza ďalšia služba alebo možný prístup.',
           'Another service or possible access was indicated despite a negative answer.'),detail,source,['hosting']);
       if (possibleSupplier && signal('F01')==='no' && a.hosting==='no')
-        return show('ask',why,say('Ako ste overili, že aj modelová služba, podpora a zálohy ostávajú pod internou správou?',
-          'How did you verify that the model service, support and backups remain internal?'),source);
+        return show('ask',why,say('Ako ste overili, že aj prevádzka, podpora a zálohy ostávajú pod internou správou?',
+          'How did you verify that operations, support and backups remain internal?'),source);
       if (noSupplier) return exclude('Spracúvanie je podľa odpovedí interné. Vylúčili ste aj prístup externého hostingu a podpory.',
         'Your answers indicate internal processing and rule out access by external hosting and support providers.',source);
       if (signal('F01')==='yes' || suppliers || a.hosting==='yes' || a.processor==='yes')
@@ -273,8 +325,8 @@ export function ruleFor(p,id,lang='sk') {
       const detail=say('Čo si systém alebo dodávateľ uchová, na ako dlho a ako oddelí ľudí, účely a prístupy?',
         'What will the system or provider retain, for how long and how will it separate people, purposes and access?');
       if (a.memory==='no' && flags) return conflict(
-        say('V záznamoch sú aj údaje o pamäti alebo prevádzkových záznamoch.',
-          'Existing records mention memory or logs.'),detail);
+        say('Uviedli ste už uložené údaje alebo prevádzkové záznamy.',
+          'Existing records mention stored data or logs.'),detail);
       if (flags || a.memory==='yes') return show('ask',why,detail);
       // A negative answer rules out persistent memory only, not a session or live access.
       if (a.memory==='no') return show('ask',say('Potvrdili ste, že po úlohe údaje nezostanú.',
@@ -406,7 +458,7 @@ export function ruleFor(p,id,lang='sk') {
       if (a.effect==='no' || a.automated==='no' && (high || a.effect==='yes')) return show('ask',why,brief,source);
       if ((high || a.effect==='yes') && a.automated==='yes') return show('ask',why,full,source);
       if (high || a.effect==='yes') return check(['automated'],why,full,source,a.automated==='unsure');
-      const screened=criterion('decision')==='no' && legal('a')==='no' && !auto && !a.effect &&
+      const screened=!hasType(p,'decision') && !hasCapability(p,'score') && criterion('decision')==='no' && legal('a')==='no' && !auto && !a.effect &&
         !picked('F16',4) && !picked('F22',4) && p.system?.kind!=='classifier' && !actions.some(row=>
           ['classify','finance','contract'].includes(row.type));
       if (screened && (present(screen.criteria.decision.reason) || present(screen.legal.a.reason)))
@@ -423,6 +475,11 @@ export function ruleFor(p,id,lang='sk') {
         lines(note('F32'),risks.filter(r=>['R13','R15','R17'].includes(r.sourceId)).map(r=>r.title)));
 
     case 'F37':
+      if (!agent) return ask('Plánované obmedzenie ešte nemusí platiť pri prvom použití.',
+        'A planned restriction may not be enabled by default.',
+        'Ako predvolene obmedzíte rozsah zberu, dobu uchovania a prístup? Ako tieto nastavenia overíte?',
+        'How will you limit collection, retention and access by default? How will you verify the settings?',
+        lines(note('F22'),note('F23'),note('F38'),controls.map(c=>c.title)));
       return ask('Plánované obmedzenie ešte nemusí platiť pri prvom použití.',
         'A planned restriction may not yet be enabled by default.',
         'Čo je predvolene obmedzené pri prístupe, množstve údajov, pamäti a samostatnosti AI? Ako to overíte?',
@@ -569,8 +626,8 @@ export function ruleFor(p,id,lang='sk') {
     case 'F05':
       return ask('Účty a kópie údajov môžu zostať aktívne aj po skončení pilotu alebo služby.',
         'Accounts and data copies may persist after a pilot or service ends.',
-        'Kedy sa jednotlivé fázy skončia a ako zabezpečíte odobratie prístupu, výmaz alebo vrátenie údajov aj z pamäte a záloh?',
-        'When will each phase end and how will you revoke access, erase or return data, including memory and backups?',
+        'Kedy sa jednotlivé fázy skončia a ako zabezpečíte odobratie prístupu, výmaz alebo vrátenie údajov aj z kópií a záloh?',
+        'When will each phase end and how will you revoke access, erase or return data, including copies and backups?',
         lines(note('F28'),flows.map(row=>joined(row.system,row.retention))));
 
     case 'F06':

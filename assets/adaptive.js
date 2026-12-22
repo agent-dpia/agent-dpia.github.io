@@ -22,7 +22,7 @@ function historyFor(p,id,lang) {
     let reason=event.reason;
     if(event.cue) {
       const answer=signalAnswers[event.value]?.[en?1:0] || (en?'Choice cleared':'Výber zrušený');
-      reason=cueQuestion(event.cue,lang)+' – '+answer;
+      reason=cueQuestion(event.cue,lang,p)+' – '+answer;
     }
     const refs=event.sources.join(', ');
     return {...event,reason:[reason,refs].filter(Boolean).join(' · ')};

@@ -409,7 +409,7 @@ function editor(ctx,id,main,onUpdate,advance) {
       box.append(evidence);
     }
   }
-  const sources=relevantLinks(id,language.ui);
+  const sources=relevantLinks(id,language.ui,p);
   if(main && (id==='F14'||id==='F19' && na)) box.append(storedDrafts(ctx));
   if (main && !na && id!=='F09') {
     box.append(statusArea);
@@ -442,7 +442,7 @@ export function simpleView(ctx,id,selected) {
     delete g.firstPass;
     ctx.changed();
   }
-  const step=info(n);
+  const step=stepInfo(n,language.ui,p);
   const rail=topicRail(p,n);
   const previous=stepOrder[stepOrder.indexOf(n)-1];
   const advance=()=>{location.hash=route(nextMain(p,n));};

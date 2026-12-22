@@ -1,3 +1,4 @@
+import {usesAI,mode} from './profile.js';
 import {phrase, bindLabels, t} from './i18n.js';
 import {freshSystem,actionLimit} from './project.js';
 import {kindLabels,actionLabels,authorityLabels} from './system.js';
@@ -19,8 +20,8 @@ export function actionLinks(p,type,record,onChange) {
   if (!rows?.length || !key) return null;
   const container = div('action-record-links');
   const hint = say(
-    'Priraďte tento záznam ku konkrétnemu úkonu AI. Priebeh aj výsledok skúšky daného úkonu zaznamenáte osobitne.',
-    'Link this record to a specific AI action. Record what you tested and the result for that action separately.');
+    'Priraďte tento záznam ku konkrétnemu úkonu. Priebeh aj výsledok skúšky daného úkonu zaznamenáte osobitne.',
+    'Link this record to a specific action. Record what you tested and the result for that action separately.');
   const heading = say('Ktorého úkonu sa týka tento záznam?', 'Which action does this record relate to?');
   const section = rows.length > 1 ? fold(heading,para(hint,'hint'),container) :
     div('sheet action-link-card',h('h3',{},heading),para(hint,'hint'),container);
@@ -333,7 +334,7 @@ export function systemEditor(p,refresh,s) {
   }
   return div('guided-box system-editor',
     h('h3',{},t('system.facts',phrase('Aké úkony vykonáva systém?'))),
-    para(t('system.help',phrase('Pridajte napríklad hodnotenie žiadosti alebo zmenu na účte. Odosielanie správ posúdite osobitne nižšie.')),'hint'),
-    field(t('system.type',phrase('Typ systému AI')),system,'kind', update,{options:kindLabels}),
-    rows,add,sources(s));
+    !['legacy','agent'].includes(mode(p)) ? para(say('Pridajte len používané úkony. Uveďte, čo sa vykoná podľa pravidiel a kedy môže zasiahnuť človek.','Add only relevant actions. Identify rule-based actions and when someone can intervene.'),'hint') : para(t('system.help',phrase('Pridajte napríklad hodnotenie žiadosti alebo zmenu na účte. Odosielanie správ posúdite osobitne nižšie.')),'hint'),
+    usesAI(p) ? field(t('system.type',phrase('Typ systému AI')),system,'kind', update,{options:mode(p)==='ai' ? Object.fromEntries(Object.entries(kindLabels).filter(([id])=>id!=='agent'||system.kind===id)) : kindLabels}) : system.kind?field(say('Skorší typ systému na kontrolu','Previous system type to review'),system,'kind',update,{options:{'':say('Odstrániť skorší typ','Remove previous type'),[system.kind]:kindLabels[system.kind]}}):null,
+    rows,add,['legacy','agent'].includes(mode(p))?sources(s):null);
 }

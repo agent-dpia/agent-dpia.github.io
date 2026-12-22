@@ -2,7 +2,7 @@
  "id":"./",
  "name":"AgentDPIA",
  "short_name":"AgentDPIA",
- "description":"Sprievodca prípravou DPIA pre systémy AI a agentov podľa GDPR.",
+ "description":"Sprievodca prípravou DPIA podľa GDPR pre spracúvanie s AI aj bez nej.",
  "lang":"sk",
  "start_url":"./",
  "scope":"./",

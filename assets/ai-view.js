@@ -1,3 +1,5 @@
+import {askScope} from './profile-editor.js';
+import {catalogIncludes} from './universal-risks.js';
 import {h, button, confirmAction} from './ui.js';
 import {action, jump, div, head, para, icon} from './components.js';
 import {language} from './i18n.js';
@@ -11,8 +13,8 @@ const cmd=lang=>{
   // Public material only. Never copy the location of a private deployment or a user value.
   const link='https://agent-dpia.github.io/ai/guide-'+lang+'.md';
   return lang==='en'
-    ? 'Help me prepare a DPIA through a conversation in English. Use the attached AgentDPIA guide or read '+link+' first. If you cannot read it, ask me to attach the file. Ask one question at a time. Confirm any context you already have with me. Record gaps as questions for the team. Never invent evidence, scores or approvals. Let me check your summary, then give me a downloadable agentdpia-interview v1 JSON file for review in AgentDPIA.'
-    : 'Pomôž mi pripraviť DPIA rozhovorom po slovensky. Najprv si prečítaj priložené pokyny AgentDPIA alebo ich načítaj z '+link+' Ak ich nevieš otvoriť, vypýtaj si súbor. Pýtaj sa postupne po jednej otázke. Čo už o nás vieš, over si so mnou. Neznáme veci zapíš ako otázky pre kolegov. Nevymýšľaj dôkazy, hodnotenia ani schválenia. Daj mi skontrolovať zhrnutie a potom priprav na stiahnutie súbor JSON vo formáte agentdpia-interview v1 na kontrolu v AgentDPIA.';
+    ? 'Help me prepare a DPIA through a conversation in English. Use the attached AgentDPIA guide or read '+link+' first. If you cannot read it, ask me to attach the file. First establish what the processing involves and whether it uses AI. Ask one question at a time. Confirm any context you already have with me. Record gaps as questions for the team. Never invent evidence, scores or approvals. Let me check your summary, then give me a downloadable agentdpia-interview v1 JSON file for review in AgentDPIA.'
+    : 'Pomôž mi pripraviť DPIA rozhovorom po slovensky. Najprv si prečítaj priložené pokyny AgentDPIA alebo ich načítaj z '+link+' Ak ich nevieš otvoriť, vypýtaj si súbor. Zisti, čo posudzujeme a či sa pri tom používa AI. Pýtaj sa postupne po jednej otázke. Čo už o nás vieš, over si so mnou. Neznáme veci zapíš ako otázky pre kolegov. Nevymýšľaj dôkazy, hodnotenia ani schválenia. Daj mi skontrolovať zhrnutie a potom priprav na stiahnutie súbor JSON vo formáte agentdpia-interview v1 na kontrolu v AgentDPIA.';
 };
 // A copied chat response may be a single Markdown code block. Never extract
 // objects from quoted conversations, surrounding prose or multiple blocks.
@@ -74,7 +76,7 @@ function created(p,schema){
       div('ai-links-list',imported.map(f=>jump(f.title,'guide/'+f.id,'textlink','chevron')))):null,
     div('ai-follow',h('h2',{},tr('Čo ešte skontrolovať','What to check next')),
       para(tr('Porovnajte údaje s podkladmi. Pri účeloch doplňte právny základ a pri úkonoch rozsah oprávnení. Pri rizikách zvážte ujmu ľudí aj účinnosť opatrení.','Compare the information with your sources. Complete the legal basis for each purpose and the permissions for each action. Consider harm to people and whether safeguards work.')),
-      div('actions',jump(tr('Účely','Purposes'),'guide/F14'),jump(tr('Úkony AI','AI actions'),'guide/F19'),jump(tr('Riziká','Risks')+' · '+p.risks.length,'risks'),jump(tr('Opatrenia','Safeguards')+' · '+p.controls.length,'controls'))),
+      div('actions',jump(tr('Účely','Purposes'),'guide/F14'),jump(tr('Priebeh spracúvania','Processing steps'),'guide/F19'),jump(tr('Riziká','Risks')+' · '+p.risks.length,'risks'),jump(tr('Opatrenia','Safeguards')+' · '+p.controls.length,'controls'))),
     para(tr('Záver screeningu, výsledky skúšok, stanoviská a rozhodnutie zostali otvorené.','The screening conclusion, test results, opinions and decision remain open.'),'hint'),home());
 }
 
@@ -109,7 +111,12 @@ export function createInterviewUI(){
       if(busy || !review)throw Error(tr('Prebieha zápis.','A save is in progress.'));
       busy=true;
       try{
-        const project=createInterviewProject(draft,schema,lang,changed);
+        const result=await askScope({profile:null});
+        if(!result)throw Error(tr('Návrh zostal otvorený.','Draft kept open.'));
+        const profile=result.profile;
+        const outside=draft.items.flatMap(row=>row.to).filter(id=>/^[RC]\d\d$/.test(id)&&!catalogIncludes({profile},id));
+        if(outside.length)throw Error(tr('Mimo vybraného rozsahu. Upravte výber položiek alebo rozsah. ','Outside your scope. Review the selected items or scope. ')+outside.join(', '));
+        const project=createInterviewProject(draft,schema,lang,changed,profile);
         await save(project);
         review=null;
         if(root.isConnected)root.replaceChildren(para(tr('Uložené.','Saved.')));

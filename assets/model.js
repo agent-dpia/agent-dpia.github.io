@@ -1,3 +1,7 @@
+import {assessmentView} from './scoped.js';
+import {profileGap,validateProfile} from './profile.js';
+import {originalSchema} from './editions.js';
+import {t} from './i18n.js';
 import {cueFields} from './adaptive-rules.js';
 import {supplierKeys, answers as supplierAnswers, supplierLimit, detailLimit} from './supplier.js';
 import {prompts as sharedPrompts} from './reuse.js';
@@ -184,7 +188,7 @@ export function createEvidence() {
 function backupEnvelope(projects) {
   return JSON.stringify({
     format: 'agentdpia-app',
-    version: projects.some(usesNewFormat) ? 6 : projects.some(p => p.system) ? 5 : projects.some(p => p.guide?.facts || p.guide?.firstPass) ? 4 : 3,
+    version: projects.some(p=>p.profile) ? 7 : projects.some(usesNewFormat) ? 6 : projects.some(p => p.system) ? 5 : projects.some(p => p.guide?.facts || p.guide?.firstPass) ? 4 : 3,
     methodology: '0.4',
     exportedAt: new Date().toISOString(),
     projects
@@ -483,14 +487,16 @@ function validateGuide(p, schema, path) {
 
 
 export function validateProject(p, schema, path = phrase('projekt')) {
+  schema=originalSchema(schema);
   record(p, path);
   const expectedBinding = sourceBinding(schema);
   if (!p.binding || !bindingMatches(p.binding, expectedBinding)) throw new SchemaMismatchError();
   keys(p.binding, ['schemaVersion', 'sourceId', 'semanticSnapshot'], path + '.binding');
   keys(p, ['id', 'binding', 'name', 'createdAt', 'updatedAt', 'revision', 'fields', 'worksheets', 'dispositions', 'risks', 'controls',
-    'evidence', 'gates', 'decision', ...['system','guide','screenOnly','screenStep','screening','purposes'].filter(k => Object.hasOwn(p,k))
+    'evidence', 'gates', 'decision', ...['profile','system','guide','screenOnly','screenStep','screening','purposes'].filter(k => Object.hasOwn(p,k))
   ], path);
   const api = {keys, str, list, unique, identity, invalid};
+  if(Object.hasOwn(p,'profile'))validateProfile(p.profile,api);
   if (Object.hasOwn(p, 'screenOnly') && (p.screenOnly !== true || !p.screening)) invalid(path + '.screenOnly');
   if (Object.hasOwn(p, 'screenStep') && (!p.screenOnly || !Number.isInteger(p.screenStep) || p.screenStep < 1 || p.screenStep > 6))
     invalid(path + '.screenStep');
@@ -599,12 +605,13 @@ export function validateBackup(text, schema) {
     invalid('JSON', phrase('súbor nie je platný JSON'));
   }
   keys(b, ['format', 'version', 'methodology', 'exportedAt', 'projects'], phrase('záloha'));
-  if (!((b.format === 'agentdpia-app' && [3, 4, 5, 6].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
+  if (!((b.format === 'agentdpia-app' && [3, 4, 5, 6, 7].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
     .methodology !== '0.4')
     invalid(phrase('verzia'), phrase('nepodporovaný formát/verzia'));
   timestamp(b.exportedAt, 'exportedAt');
   list(b.projects, 'projects', LIMITS.projects);
   if (!b.projects.length) invalid('projects', phrase('prázdny import'));
+  if (b.version < 7 && b.projects.some(p=>p && Object.hasOwn(p,'profile'))) invalid(phrase('verzia'));
   if (b.version < 6 && b.projects.some(p=>p && usesNewFormat(p))) invalid(phrase('verzia'));
   if (b.version < 5 && b.projects.some(p => p?.system)) invalid(phrase('verzia'));
   if (b.version < 4 && b.projects.some(p => p?.guide?.facts || p?.guide?.firstPass)) invalid(phrase('verzia'));
@@ -630,6 +637,7 @@ export function prepareImport(projects, schema) {
 }
 const filled = v => typeof v === 'string' && v.trim().length > 0;
 export function checkProject(p, schema) {
+  schema=assessmentView(p,schema);
   if (p.screenOnly) return screenIssues(p).map(({step,message},i)=>({
     path:'screening.'+i, message, route:'screening/'+step
   }));
@@ -639,6 +647,7 @@ export function checkProject(p, schema) {
     message,
     route
   });
+  if(profileGap(p,t.locale))add('profile',profileGap(p,t.locale),'simple/list');
   for (const f of schema.fields) {
     const a = p.fields[f.id],
       gap = fieldGap(p, f.id),
@@ -671,9 +680,9 @@ export function checkProject(p, schema) {
   for (const r of schema.risks) {
     const d = p.dispositions[r.id];
     if (!d.status || d.status === 'uncertain' || !filled(d.reason)) add(`dispositions.${r.id}`,
-      `${catalogName(r.id)}${phrase(" · treba posúdiť, či sa vás situácia týka, a uviesť dôvod.")}`, 'risks');
+      `${catalogName(r.id,t,p)}${phrase(" · treba posúdiť, či sa vás situácia týka, a uviesť dôvod.")}`, 'risks');
     if (d.status === 'yes' && !p.risks.some(x => x.sourceId === r.id)) add(`dispositions.${r.id}.local`,
-      `${catalogName(r.id)}${phrase(" · pridajte konkrétne riziko.")}`, 'risks');
+      `${catalogName(r.id,t,p)}${phrase(" · pridajte konkrétne riziko.")}`, 'risks');
   }
   for (const r of p.risks)
     for (const k of ['title', 'type', 'scope', 'cause', 'harm', 'method', 'horizon', 'baseline', 'initialControls', 'inherentSeverity',
@@ -681,13 +690,13 @@ export function checkProject(p, schema) {
         'residualBasis', 'residualReason', 'evidence', 'owner', 'legalHigh', 'legalHighReason', 'review'
       ])
       if (!filled(r[k]) && !(k === 'evidence' && linked(p, r.id).some(x => x.classes))) add(`risks.${r.id}.${k}`,
-        `${recordTitle(r) || catalogName(r.sourceId) || r.code || phrase('Riziko')}${phrase(" · doplňte „")}${riskFields[k]}${phrase("“.")}`, 'risks');
+        `${recordTitle(r) || catalogName(r.sourceId,t,p) || r.code || phrase('Riziko')}${phrase(" · doplňte „")}${riskFields[k]}${phrase("“.")}`, 'risks');
   for (const c of p.controls) {
     for (const k of ['title', 'reason', 'scope', 'critical', 'state', 'owner', 'verifier', 'criterion', 'method', 'cases', 'positive',
         'negative', 'configuration', 'testData', 'date', 'results', 'limits', 'validation', 'evidence'
       ])
       if (!filled(c[k]) && !(k === 'evidence' && linked(p, c.id).some(x => x.classes))) add(`controls.${c.id}.${k}`,
-        `${recordTitle(c) || catalogName(c.sourceId) || c.code || phrase('Opatrenie')}${phrase(" · doplňte „")}${controlFields[k]}${phrase("“.")}`, 'controls');
+        `${recordTitle(c) || catalogName(c.sourceId,t,p) || c.code || phrase('Opatrenie')}${phrase(" · doplňte „")}${controlFields[k]}${phrase("“.")}`, 'controls');
     // checks(p) reports critical results with their linked risks and test state.
   }
   for (const e of p.evidence) {
@@ -759,7 +768,7 @@ export function dpiaModule(schema) {
       validateProject(p, schema);
       if ((mode === 'screening' || p.screenOnly) && !p.screening)
         throw Error(phrase('Najprv vyplňte posúdenie potreby DPIA.'));
-      const edition = schemaFor(schema, language.report);
+      const edition = assessmentView(p,schema,language.report);
       return inReport(() => (mode === 'screening' || p.screenOnly
         ? screenReport(p, edition, escapeMarkdown)
         : renderDpia(localisedRecords(p), edition, mode)).trimEnd()+'\n\n'+reportNotes(p,mode,language.report)+'\n');

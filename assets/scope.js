@@ -1,8 +1,9 @@
+import {usesAI,hasType,profileText,profileGap,scopeAudit} from './profile.js';
 // Additional reading is independent of the versioned DPIA template and its field IDs.
 // Only these static links may appear in the legal supplement. No project data in URLs.
 import {h} from './ui.js';
 
-export const scopeText=lang=>lang==='en'?
+export const scopeText=(lang,p)=>!usesAI(p)?(lang==='en'?'AgentDPIA is an independent GDPR assessment tool. Neither the application nor its output represents a supervisory authority or the EDPB.':'AgentDPIA je nezávislá pomôcka na posúdenie podľa GDPR. Aplikácia ani jej výstupy nepredstavujú stanovisko dozorného orgánu alebo EDPB.'):lang==='en'?
   'AgentDPIA supports GDPR assessments. Check prohibitions and risk classification under the EU AI Act (EU) 2024/1689 separately. This independent project and its outputs are neither official tools nor opinions of the Slovak data protection authority, the EDPB or any other authority.':
   'AgentDPIA slúži na posúdenie podľa GDPR. Zákazy a klasifikáciu rizika podľa aktu o umelej inteligencii (EÚ) 2024/1689 overte samostatne. Ide o nezávislý projekt autora. Aplikácia ani jej výstupy nie sú nástrojom ani stanoviskom ÚOOÚ SR, EDPB či iného orgánu.';
 const external=(label,href)=>h('a',{href,target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer'},label);
@@ -10,6 +11,9 @@ export const feedback=lang=>external(lang==='en'?'Report a bug on GitHub (public
   'Nahlásiť chybu na GitHube (verejne, bez osobných údajov a záloh)','https://github.com/agent-dpia/agent-dpia.github.io/issues');
 const checked='2026-12-22';
 const links=[
+  ['VIDEO','https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_201903_video_devices_en_0.pdf#page=28',
+    'EDPB 3/2019 · kamerové zariadenia, oddiely 8 – 10, s. 28 – 32 · prijaté 29. 1. 2020, oprava v2.1 podľa s. 2',
+    'EDPB 3/2019 · video devices, sections 8–10, pp. 28–32 · adopted 29 Jan 2020, correction v2.1 per p. 2'],
   ['CONSENT','https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf#page=9',
     'EDPB 05/2020 · v1.1 · oddiel 3.1.1, body 21 – 23 · sloboda súhlasu v práci',
     'EDPB 05/2020 · v1.1 · § 3.1.1, paras 21–23 · freely given consent at work'],
@@ -47,7 +51,12 @@ const relevant={
   F14:['MODELS','AIA'],F09:['SK35','AIA'],F13:['SK13','CONSENT'],F25:['CONSENT','INTEREST','MODELS','SCORING'],
   F26:['INTEREST','MODELS'],F33:['SCORING'],F32:['SCORING','SK13'],F38:['SK13'],F43:['SCORING','MODELS'],F51:['CONSENT','SK13']
 };
-export const relevantLinks=(id,lang)=>relevant[id]?registerPanel(lang,relevant[id]):null;
+const applicable=(id,p)=> !p?.profile || (id==='VIDEO'?hasType(p,'camera'):usesAI(p)||!['MODELS','AIA'].includes(id));
+export function relevantLinks(id,lang,p){
+  const shown=(relevant[id]||[]).filter(key=>applicable(key,p));
+  if(hasType(p,'camera') && ['F14','F19','F09','F20','F28','F38','F43','F47'].includes(id))shown.push('VIDEO');
+  return shown.length?registerPanel(lang,shown):null;
+}
 export function employmentConsent(p,forConsent=false) {
   const field=p.fields.F25;
   if(field.status==='na') return false;
@@ -62,10 +71,16 @@ export const consentNote=lang=>lang==='en'?
   'Employees and applicants may feel unable to refuse. Check the power imbalance. Can they refuse or withdraw without disadvantage? Document the choice and consider another lawful basis. EDPB 05/2020, paras 21–23. The applicant example is an editorial application.':
   'Zamestnanci a uchádzači môžu byť pod tlakom. Preverte nerovnováhu vo vzťahu. Môžu súhlas odmietnuť alebo odvolať bez ujmy? Zdokumentujte ich možnosti a posúďte aj iný právny základ. EDPB 05/2020, body 21 – 23. Príklad s uchádzačmi je aplikáciou autorov.';
 export function reportNotes(p,mode,lang) {
-  const parts=[scopeText(lang)];
+  const parts=[];
+  if(p.profile){
+    parts.push('**'+(lang==='en'?'Processing in scope':'Posudzované spracúvanie')+'** · '+profileText(p,lang));
+    if(profileGap(p,lang))parts.push('**'+profileGap(p,lang)+'**');
+    if(mode==='audit'||mode==='all') parts.push(scopeAudit(p,lang));
+  }
+  parts.push(scopeText(lang,p));
   if(!p.screenOnly && mode!=='screening' && employmentConsent(p)) parts.push(consentNote(lang));
   if(!p.screenOnly && (mode==='audit'||mode==='all'))parts.push(
     '**'+(lang==='en'?'Supplement to the source register':'Doplnok registra zdrojov')+' · '+checked+'**\n\n'+
-    legalLinks(lang).map(x=>'- ['+x.label+']('+x.url+')').join('\n'));
+    legalLinks(lang).filter(x=>applicable(x.id,p)).map(x=>'- ['+x.label+']('+x.url+')').join('\n'));
   return parts.join('\n\n');
 }

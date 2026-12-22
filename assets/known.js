@@ -1,6 +1,7 @@
 // Live projections, never inferred answers. A source key identifies the same
 // fact in either language and in every place that consumes it. Entries without
 // a persistent row ID are one ordered collection, never a link to row n.
+import {mode,hasType,hasCapability} from './profile.js';
 import {createLocalizer} from './i18n.js';
 import {catalogName} from './catalog-names.js';
 
@@ -9,10 +10,10 @@ const empty=/^(?:n\s*\/\s*a|tbd|todo|unknown|unsure|neviem|zatiaľ neviem|na ove
 const text=v=>typeof v==='string' && /[\p{L}\p{N}]/u.test(v) && !empty.test(v.trim()) ? v.trim() : '';
 const join=(...values)=>values.filter(Boolean).join(' · ');
 const part=(name,value)=>text(value) && name+' – '+text(value);
-function title(row,lang) {
+function title(row,lang,p) {
   const name=text(row.title);
   if (!name || !row.sourceId) return name;
-  const sk=catalogName(row.sourceId,skTitle), en=catalogName(row.sourceId,enTitle);
+  const sk=catalogName(row.sourceId,skTitle,p), en=catalogName(row.sourceId,enTitle,p);
   return name===sk || name===en ? (lang==='en'?en:sk) : name;
 }
 
@@ -20,6 +21,7 @@ export {title as knownTitle, text as substantiveText};
 
 export function knownFor(p,id,lang='sk') {
   const fields=p.fields||{}, guide=p.guide||{};
+  const layer=mode(p),agent=['legacy','agent'].includes(layer);
   const say=(sk,en)=>lang==='en'?en:sk;
   const allowed=source=>fields[source]?.status!=='na';
   const screen=allowed('F09') && p.screening || {};
@@ -82,7 +84,7 @@ export function knownFor(p,id,lang='sk') {
   }
   function actionsList() {
     const authority={
-      proposal:say('AI iba navrhuje','AI only proposes'),
+      proposal:say('iba návrh','proposal only'),
       approval:say('človek schvaľuje každý úkon','human approval for each action'),
       automatic:say('samostatný úkon','automatic action'),
       unknown:say('samostatnosť sa preveruje','autonomy under review')
@@ -111,11 +113,11 @@ export function knownFor(p,id,lang='sk') {
   }
   function riskFacts(key,sk,en,read) {
     risks.forEach((r,i)=>{
-      add('F43','risk:'+r.id+':'+key,join(say(sk,en)+' '+(i+1),title(r,lang),text(r.phase),text(r.scope)),read(r));
+      add('F43','risk:'+r.id+':'+key,join(say(sk,en)+' '+(i+1),title(r,lang,p),text(r.phase),text(r.scope)),read(r));
     });
   }
   function safeguard(c,i,key,label,value) {
-    const name=join(say('Opatrenie ','Safeguard ')+(i+1),title(c,lang),text(c.scope));
+    const name=join(say('Opatrenie ','Safeguard ')+(i+1),title(c,lang,p),text(c.scope));
     add('F47','control:'+c.id+':'+key,join(name,label),value);
   }
   function owners(c,i){
@@ -159,6 +161,9 @@ export function knownFor(p,id,lang='sk') {
     case 'F16':
       procedure();
       actionsList();
+      if (!agent || layer==='agent' && !hasCapability(p,'plan')) return result('detail',
+        'Kto získava, prezerá, mení alebo odovzdáva údaje? Odlíšte automatické kroky od činností ľudí.',
+        'Who collects, views, changes or discloses data? Distinguish automated steps from what people do.');
       return result('detail','Kde môže AI zvoliť ďalší krok, nástroj alebo delegovať úlohu? Doplňte chýbajúce hranice zásahu človeka.',
         'Where can the AI choose the next step, select a tool or delegate? Fill in any gaps about human intervention.');
 
@@ -274,14 +279,24 @@ export function knownFor(p,id,lang='sk') {
         safeguard(c,i,'limits',say('opis obmedzení','description of restrictions'),join(
           text(c.description),part(say('Konfigurácia','Configuration'),c.configuration)));
       });
+      if (!agent) return hasType(p,'camera')?result('detail',
+        'Kto má prístup k živému obrazu, prehrávaniu a exportu? Ako tieto práva udeľujete, overujete a odoberáte?',
+        'Who has access to live viewing, playback and export? How do you grant, check and revoke those permissions?') :
+        result('detail','Kto má aký prístup k jednotlivým záznamom? Ako prístup povoľujete, kontrolujete a odoberáte?',
+          'Who has what access to each record? How is access granted, checked and revoked?');
+      if (layer==='agent' && hasCapability(p,'read') && !hasCapability(p,'act')) return result('detail',
+        'Pod akou identitou a ku ktorým záznamom má nástroj prístup? Ako overíte, že smie iba čítať a prístup sa dá odobrať?',
+        'Which identity and records can the tool use? How do you verify that it can only read and access can be revoked?');
       return result('detail','Pod akou identitou agent pristupuje k záznamom? Doplňte chýbajúce hranice prístupu, miesto vynútenia a kto môže prístup meniť.',
         'Which identity does the agent use? Fill gaps in record access, where it is enforced and who can change it.');
 
     case 'F37':
       protection();
-      note('F22','Oprávnenia nástrojov','Tool permissions');
-      note('F23','Pamäť systému','System memory');
+      note('F22','Prístupové práva','Access permissions');
+      note('F23','Uložené údaje','Stored data');
       controls.forEach(test);
+      if (!agent) return result('check','Čo predvolene obmedzuje množstvo údajov, ich uchovávanie a prístup? Ako ste to overili?',
+        'What limits data volume, retention and access by default? How did you check?');
       return result('check','Ktoré obmedzenia prístupu, objemu, uchovávania, pamäte a samostatnosti naozaj platia predvolene? Ako ste to overili?',
         'Which limits on access, volume, retention, memory and autonomy actually apply by default? How did you check?');
 
@@ -301,7 +316,7 @@ export function knownFor(p,id,lang='sk') {
         'Which safeguards were in place for each initial estimate, and in which configuration? Separate plans from existing protection.');
 
     case 'F28':
-      note('F23','Pamäť a indexy','Memory and indexes');
+      note('F23','Uložené údaje a kópie','Stored data and copies');
       note('F20','Toky a uchovávanie údajov','Flows and retention');
       flowList();
       note('F13','Skupiny ľudí a údaje','People and data');

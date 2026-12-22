@@ -13,7 +13,12 @@ with sync_playwright() as pw:
         try:fn();print('PASS',name)
         except Exception as error:failed.append((name,str(error)));print('FAIL',name,str(error)[:250])
     def create(page,name):
-        page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill(name);page.get_by_role('button',name='Začať posúdenie').click()
+        page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill(name)
+        page.locator('dialog input[name=scope-ai][value=yes]').check()
+        page.locator('dialog input[name=scope-capabilities][value=read]').check()
+        page.locator('dialog input[name=scope-capabilities][value=act]').check()
+        page.locator('dialog input[name=scope-capabilities][value=generate]').check()
+        page.get_by_role('button',name='Začať posúdenie').click()
     def readme():
         context=browser.new_context();page=context.new_page();page.goto(BASE);page.wait_for_load_state('networkidle');expect(page.locator('#offline-state')).to_contain_text('Pripravené offline',timeout=30000)
         doc=context.new_page();doc.goto(BASE+'README.md');doc.wait_for_load_state('networkidle');assert '# AgentDPIA' in doc.locator('body').inner_text() and doc.locator('#navigation').count()==0,'SW nesmie nahradiť README aplikáciou';context.close()

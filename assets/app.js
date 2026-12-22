@@ -1,3 +1,5 @@
+import {assessmentView} from './scoped.js';
+import {askScope,scopeBar} from './profile-editor.js';
 import {employmentConsent,consentNote,relevantLinks} from './scope.js';
 import {watchAdaptive} from './adaptive-state.js';
 import {keepPosition,reloadProject,markExports,forgetExport,exportStamp,refreshStamps,backupDue,safariWarning} from './updates.js';
@@ -383,9 +385,9 @@ async function setActive(p) {
   return true;
 }
 async function newProject(standalone = false) {
-  const name = standalone ? await askName(phrase('Potrebujeme DPIA?'), '', phrase('Začať screening'), phrase('Názov screeningu')) :
-    await askName(phrase('Nové posúdenie'), '', phrase('Začať posúdenie'));
-  if (!name) return;
+  const choice=await askScope(null,standalone);
+  if(!choice)return;
+  const {name,profile}=choice;
   try {
     await flush();
   } catch {
@@ -397,6 +399,7 @@ async function newProject(standalone = false) {
     return;
   }
   active = standalone ? createScreening(schema, name) : createProject(schema, name);
+  active.profile=profile;
   dirty = 1;
   saved = 0;
   saveProblem = null;
@@ -500,8 +503,8 @@ function projectsView() {
         class: 'welcome'
       },
       div('welcome-text', div('eyebrow', icon('shield'), t('home.title', phrase('Posúdenie vplyvu na ochranu osobných údajov'))),
-        h('h1', {}, t('home.heading', phrase('Pripravte DPIA')), h('br'), t('home.forAI',phrase(' pre systém AI'))),
-        para(t('home.lead',phrase('Opíšte, ako váš agent alebo iný systém AI používa osobné údaje. Posúďte riziká pre ľudí a pripravte dokument na odbornú kontrolu.')),
+        h('h1', {}, say('Pripravte DPIA','Prepare a DPIA')),
+        para(say('Opíšte, ako používate osobné údaje. Od kamerového dohľadu po AI agentov vám sprievodca pomôže posúdiť riziká pre ľudí a pripraviť dokument na kontrolu.','Describe how you use personal data. From CCTV to AI agents, the guide helps you assess risks to people and prepare a document for review.'),
           'lead'),
         div('actions', start, screen),
         div('screen-intro',para(language.ui === 'en' ? 'Work through six topics or first check whether you need a DPIA.' : 'Prejdite šesť tém alebo si najprv overte, či DPIA potrebujete.','hint'),example)),
@@ -653,6 +656,7 @@ function exampleView() {
 }
 
 function editorTools(selected) {
+  const schema=context().s;
   const selector = h('select', {
     'aria-label': phrase('Sekcia DPIA'),
     onchange: () => {
@@ -734,7 +738,7 @@ function fieldCard(f) {
     consent.hidden=!employmentConsent(active);
     card.append(consent);
   }
-  const legal=relevantLinks(f.id,language.ui);
+  const legal=relevantLinks(f.id,language.ui,active);
   if(legal) card.append(legal);
   if (f.id === 'F12') card.append(note(sharingNotice(), 'amber'));
   if (['F09', 'F24', 'F25', 'F26', 'F27', 'F33', 'F34', 'F35', 'F36', 'F55', 'F56', 'F57'].includes(f.id)) card.append(note(
@@ -761,7 +765,7 @@ function fieldCard(f) {
     attrs: {
       'data-answer': 'reason'
     }
-  }), sourceDetails(phrase('Celé pôvodné pokyny, informačné tabuľky a REF'), f.markdown, f.source.split('#')[0]), h('p', {
+  }), sourceDetails(say('Pokyny a zdroje pre tento prípad','Guidance and sources for this case'), f.markdown, f.source.split('#')[0]), h('p', {
     class: 'source-foot'
   }, phrase('Zdroj: ') + f.source + ' · ' + f.dt.join(', ') + ' · ', link(phrase('Otvoriť v čítačke'), sourceRoute(f.source))));
   if (f.id==='F09') card.prepend(screenPanel(context()));
@@ -777,6 +781,7 @@ function fieldCard(f) {
 }
 
 function fieldsView(id = '0.1') {
+  const schema=context().s;
   const node = schema.nodes.find(n => n.id === id) || schema.nodes[1];
   const view = h('div', {
     class: 'editor'
@@ -800,6 +805,7 @@ function fieldsView(id = '0.1') {
 }
 
 function worksheetsView(id = 'k01') {
+  const schema=context().s;
   const w = schema.worksheets.find(w => w.id === id) || schema.worksheets[0],
     a = active.worksheets[w.id];
   const picker = h('select', {
@@ -817,7 +823,7 @@ function worksheetsView(id = 'k01') {
     phrase('Doplňujúce odborné otázky k tej istej DPIA. Ak niektorú kartu vylúčite, zaznamenajte dôvod. Pôvodné označenia zostali pri zdrojoch.')
   ), h('label', {
     class: 'field'
-  }, phrase('Karta alebo príloha'), picker), h('h2', {}, cleanTitle(w.title)), sourceDetails(phrase('Celý pôvodný kontext, podmienky a zdroje'), w
+  }, phrase('Karta alebo príloha'), picker), h('h2', {}, cleanTitle(w.title)), sourceDetails(say('Pokyny a zdroje pre tento prípad','Guidance and sources for this case'), w
     .markdown, w.source.split('#')[0]), h('div', {
     class: 'compact-row'
   }, field(phrase('Stav karty'), a, 'status', changed, {
@@ -1177,7 +1183,7 @@ function settingsView() {
 function context() {
   return {
     p: active,
-    s: schema,
+    s: assessmentView(active,schema),
     changed,
     render,
     sourceRoute,
@@ -1204,7 +1210,7 @@ function render() {
   let view;
   if (name === 'projects') view = projectsView();
   else if (name === 'ai') view = interview.view(schema, saveInterview);
-  else if (name === 'ai-ready' && active && !active.screenOnly) view = interview.created(active,schema);
+  else if (name === 'ai-ready' && active && !active.screenOnly) view = interview.created(active,ctx.s);
   else if (name === 'example') view = exampleView();
   else if (name === 'library') {
     let path = '',
@@ -1253,6 +1259,7 @@ function render() {
   backupReminder();
   if (back) content.replaceChildren(returnLink(active), view);
   else content.replaceChildren(view);
+  if(active && !['projects','settings','library','example','ai'].includes(name)) content.prepend(scopeBar(ctx));
   document.title = name === 'ai' ? 'AgentDPIA · Bring Your Own AI' : active ? phrase('AgentDPIA — posúdenie') : 'AgentDPIA';
 }
 window.addEventListener('hashchange', () => {

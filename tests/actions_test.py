@@ -33,6 +33,10 @@ with sync_playwright() as runtime:
     expect(page.locator('#offline-state')).to_contain_text('Pripravené offline', timeout=20000)
     click('Začať novú DPIA')
     page.get_by_label('Názov DPIA').fill('Skúšky splátok')
+    page.locator('dialog input[name=scope-ai][value=yes]').check()
+    page.locator('dialog input[name=scope-capabilities][value=read]').check()
+    page.locator('dialog input[name=scope-capabilities][value=act]').check()
+    page.locator('dialog input[name=scope-capabilities][value=generate]').check()
     click('Začať posúdenie')
     page.locator('#simple-full').click()
     click('Pridať účel')
@@ -104,7 +108,7 @@ with sync_playwright() as runtime:
     data=json.loads(job.value.path().read_text())
     project=data['projects'][0]
     detail=project['system']['actions'][0]['details']
-    assert data['version']==6 and len(detail['tests'])==3
+    assert data['version'] == 7 and len(detail['tests'])==3
     assert detail['tests'][0]['evidenceId']==project['evidence'][0]['id']
     assert detail['purposeIds']==[project['purposes'][0]['id']]
     assert project['controls'][0]['state']=='planned' and project['controls'][0]['validation']!='pass'

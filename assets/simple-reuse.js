@@ -97,7 +97,7 @@ export function suggestions(p, id, lang = 'sk') {
         flows.map(f=>row(join(f.system,f.data),f.retention)));
       offer('purposes','Potreba údajov podľa účelu','Why data is needed by purpose',
         purposes.map(v=>row(join(v.name || v.result,v.data),v.why)));
-      prior('F23','Pamäť systému','System memory');
+      prior('F23','Uložené údaje','Stored data');
       break;
     case 'F31':
       prior('F32','Postup pri uplatnení práv','How people exercise their rights');

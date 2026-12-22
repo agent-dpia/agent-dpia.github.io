@@ -1,3 +1,4 @@
+import {hasType,hasCapability,mode} from './profile.js';
 import {signalHint} from './follow-ups.js';
 
 // Display order only. The first field is the short prompt. The source schema
@@ -153,10 +154,60 @@ const prompts = {
   }
 };
 
-export function stepInfo(n, lang) {
+// Short editorial reminders from the explicit scope. The core questions,
+// source references and human assessment remain independent of profile choices.
+const typeHints={
+  camera:[
+    ['F19','Opíšte jeden záber od snímania po prezeranie, export alebo vymazanie. Kto môže rozhodnúť o použití záznamu?',
+       'Follow one scene from capture to viewing, export or erasure. Who can decide how to use footage?'],
+    ['F13','Rozlíšte ľudí v sledovanom priestore a okoloidúcich. Zvážte aj zvuk, čas, evidenčné čísla a údaje o pohybe.',
+       'Distinguish people in the monitored area from passers-by. Consider audio, times, number plates and movements.'],
+    ['F20','Sledujte obraz od kamery po živé zobrazenie, úložisko, prípadné kópie a ich výmaz.',
+       'Trace images from the camera to live viewing, storage, any copies and their erasure.']
+  ],
+  staff:[['F41','Posúďte, či možno cieľ dosiahnuť bez priebežného sledovania práce jednotlivcov.',
+    'Could you achieve the aim without continuous monitoring of individual workers?']],
+  gps:[['F20','Kde zostáva história polohy? Overte aj sledovanie mimo pracovného času a možnosť ho vypnúť.',
+    'Where does location history remain? Check tracking outside working hours and whether it can be switched off.']],
+  hiring:[['F32','Ako môže uchádzač opraviť chybný údaj a včas napadnúť výsledok?',
+    'How can an applicant correct an error and challenge an outcome in time?']],
+  health:[['F25','Pri údajoch o zdraví uveďte aj príslušnú podmienku podľa článku 9 a zdôvodnite ju.',
+    'For health data also identify and justify the relevant condition under Article 9.']],
+  biometric:[['F13','Rozlíšte pôvodnú snímku, vytvorenú šablónu a účel jedinečnej identifikácie.',
+    'Distinguish the original image, any derived template and the purpose of unique identification.']],
+  support:[['F13','Skontrolujte aj informácie o ďalších ľuďoch v komunikácii a prílohách.',
+    'Check for information about other people in messages and attachments.']],
+  marketing:[['F32','Pri priamom marketingu vysvetlite, ako sa námietka prejaví aj u dodávateľov.',
+    'For direct marketing explain how an objection also takes effect with suppliers.']],
+  decision:[['F19','Opíšte vplyv rozhodnutia na človeka, kto ho môže zmeniť a kedy.',
+    'Describe the impact of a decision on the person, who can change it and when.']],
+  children:[['F32','Ako dieťa porozumie informáciám a koho môže požiadať o pomoc?',
+    'How will a child understand the information and who can they ask for help?']],
+  it:[['F38','Ako overíte prístup po zmene roly používateľa alebo po obnove zo zálohy?',
+    'How will you verify access after a role change or backup restoration?']]
+};
+const capabilityHints={
+  classify:['F43','Komu môže uškodiť nesprávne rozpoznanie alebo zaradenie?', 'Who could be harmed by an incorrect match or classification?'],
+  predict:['F47','Ako pri zmenách údajov overíte spoľahlivosť predpovedí?', 'How will you test the reliability of predictions as the data changes?'],
+  score:['F32','Kto môže včas preveriť a opraviť sporné skóre?', 'Who can review and correct a disputed score in time?'],
+  recommend:['F19','Kto preverí odporúčanie a môže ho odmietnuť pred rozhodnutím?', 'Who can review and reject a recommendation before deciding?'],
+  generate:['F43','Čo ak AI vytvorí nepravdivý údaj o človeku?', 'What if AI generates false information about a person?'],
+  chat:['F20','Zistite, kde môže zostať história rozhovoru a kto ju môže znova použiť.', 'Where may conversation history remain and who can reuse it?'],
+  read:['F38','Preverte, či systém dokáže prečítať záznam inej osoby bez oprávnenia.', 'Check whether the system can read someone else’s record without authorisation.'],
+  act:['F19','Ktoré úkony smie AI vykonať v inom systéme a kto ich môže zastaviť alebo vrátiť?', 'Which actions may AI perform in another system and who can stop or undo them?'],
+  plan:['F38','Ako obmedzíte výber ďalšieho kroku a zastavíte celý sled úkonov?', 'How will you constrain the choice of next step and stop the whole sequence?']
+};
+export function stepInfo(n, lang, p=null) {
   const entry = prompts[groups[n - 1][0]];
   const [title, question, hint, example] = lang === 'en' ? entry.en : entry.sk;
-  return {title, question, hint, example};
+  if(!p?.profile) return {title, question, hint, example};
+  const field=groups[n-1][0], i=lang==='en'?2:1;
+  const matching=Object.entries(typeHints).flatMap(([key,rows])=>hasType(p,key)?rows:[])
+    .filter(row=>row[0]===field).map(row=>row[i]);
+  const extra=Object.entries(capabilityHints).filter(([cap,row])=>row[0]===field && hasCapability(p,cap))
+    .map(([,row])=>row[i]);
+  const help=matching.length?matching:[hint];
+  return {title,question,hint:[...help,...extra].join(' '),example};
 }
 
 // A reason promotes a follow-up. It never sets an answer, removes a field or
@@ -197,11 +248,11 @@ export function focusFor(p, id, lang) {
         return say('Overte, či sa údaje použijú aj na iný účel.', 'Check whether the data will be reused for another purpose.');
       break;
     case 'F16':
-      if (p.system?.kind === 'agent' || automated() || picked('F19', 2))
+      if (hasCapability(p,'plan') || p.system?.kind === 'agent' || automated() || picked('F19', 2))
         return say('Vysvetlite, ktoré kroky si systém volí sám.', 'Explain which steps the system chooses on its own.');
       break;
     case 'F22':
-      if (p.guide?.send === 'agent' || picked('F19', 3) || actions.some(a =>
+      if (mode(p)==='agent' || p.guide?.send === 'agent' || picked('F19', 3) || actions.some(a =>
         a.authority === 'automatic' || ['write', 'finance', 'contract', 'delete'].includes(a.type)))
         return say('Preverte oprávnenia na úkon a kto ich môže zmeniť.', 'Check permissions for the action and who can change them.');
       break;
@@ -228,7 +279,7 @@ export function focusFor(p, id, lang) {
       break;
     case 'F23':
       if (memory())
-        return say('Overte, čo si systém pamätá a kto k tomu má prístup.', 'Check what the system retains and who can access it.');
+        return say('Overte, ktoré údaje zostanú uložené a kto k nim má prístup.', 'Check what the system retains and who can access it.');
       break;
     case 'F28':
       if (picked('F23', 2, 3, 4) || picked('F41', 3))

@@ -1,6 +1,87 @@
 // Fictional illustrations for the existing F14 choices and main questions.
 // No field defaults, decision rules, legal conclusions or service lookups.
 const profiles={
+  camera:{
+    title:['Kamery pri vstupe','Cameras at an entrance'],
+    purpose:['Pri nahlásenom neoprávnenom vstupe chceme zistiť, čo sa stalo a kto cez bránu prešiel. Na preverenie udalosti používame obraz vstupu a čas snímania.',
+      'After a report of unauthorised entry, we want to establish what happened and who passed through the gate. We use entrance footage and timestamps to investigate the incident.'],
+    examples:{
+      F19:['Kamera sníma vstup bez zvuku. Obraz sa ukladá do miestneho rekordéra. Po nahlásení incidentu poverený pracovník vyhľadá príslušný úsek. Pri nesprávnom zábere kameru odstaví.',
+        'A camera covers the entrance without sound. Footage goes to a local recorder. An authorised employee retrieves the relevant clip after a reported incident and disables the camera if its view is incorrect.'],
+      F13:['V zábere sú zamestnanci a návštevníci prechádzajúci cez bránu. Zachytáva sa ich podoba, pohyb a čas prechodu.',
+        'The camera captures the appearance, movements and entry times of staff and visitors passing through the gate.'],
+      F01:['Sklad Príklad, s. r. o. rozhoduje o umiestnení kamier, lehotách a prístupe k záznamom. Rozsah prístupu servisnej firmy ešte preverujeme.',
+        'Example Depot Ltd decides camera locations, retention periods and access to footage. We are still checking the maintenance provider’s access.'],
+      F20:['Obraz ide po uzavretej sieti do rekordéra v uzamknutej miestnosti. Bežné záznamy sa prepisujú. Pri exporte evidujeme príjemcu, dôvod a termín výmazu kópie.',
+        'Images travel over a closed network to a recorder in a locked room. Routine footage is overwritten. For exports, we record the recipient, reason and copy deletion date.'],
+      F25:['Samostatne preverujeme právny základ snímania vstupu, uchovávania a odovzdávania výrezov záznamu. Zisťujeme aj pravidlá pre sledovanie na pracovisku.',
+        'We are checking the legal basis for entrance monitoring, storage and disclosure of footage separately. We are also checking workplace monitoring rules.'],
+      F41:['Porovnávame osvetlenie, vstupné karty a užší záber na bránu podľa toho, či pomôžu predísť incidentu alebo ho vysvetliť.',
+        'We compare lighting, access cards and a narrower view of the gate to see whether they help prevent or investigate incidents.'],
+      F32:['Žiadateľ môže uviesť čas a miesto prechodu. Poverená osoba vyhľadá úsek a pred sprístupnením preverí, ako ochrániť ďalšie osoby v zábere.',
+        'A requester may give the time and place of entry. Authorised staff locate the clip and check how to protect other people in view before disclosure.'],
+      F38:['Prehrávanie a export povoľujeme osobitne. Na skúšobných účtoch preveríme, či účet pre živý obraz dokáže otvoriť archív.',
+        'Playback and export are separate permissions. Test accounts will be used to see if live-view users can open the archive.'],
+      F43:['Ak záber presahuje bránu, možno z neho zistiť, kedy susedia opúšťajú svoj dom. Môže to ohroziť ich bezpečnosť.',
+        'If the view extends beyond the gate, it may reveal when neighbours leave home, putting their safety at risk.'],
+      F47:['Zúžime záber a zakryjeme okraj susedného pozemku. Po zmene a po reštarte preveríme živý obraz aj exportovanú kópiu.',
+        'We will narrow the view and mask the edge of the neighbouring property. We will check the live feed and exported copies after the change and after restart.'],
+      F51:['Zodpovednú osobu požiadame o radu k rozsahu záberu a lehote uchovávania. Stanovisko ešte nemáme.',
+        'We will ask the DPO for advice on the field of view and retention. Advice is still pending.'],
+      F03:['Ochrana vstupnej brány, záznam č. 12, rozmiestnenie kamier podľa plániku 2.',
+        'Entrance security, record 12, camera layout drawing 2.'],
+      F56:['Pred záverom o potrebe konzultácie ešte potrebujeme overiť výsledok skúšky maskovania a zostávajúce riziká pre okoloidúcich.',
+        'Before deciding whether prior consultation is needed, we still need the masking test results and a review of remaining risks for passers-by.'],
+      F57:['Vedúci prevádzky čaká na skúšku prepisovania záznamov a zúženia záberu. Zatiaľ nerozhodol o spustení.',
+        'The operations manager is awaiting tests of overwriting and the narrower field of view. There is no launch decision yet.']
+    },
+    prompts:{
+      F43:['Koho môže ohroziť príliš široký záber, neoprávnený export alebo sledovanie pracovníkov?',
+        'Who could be harmed by an excessive field of view, an unauthorised export or staff monitoring?'],
+      F47:['Ako overíte záber, prepis záznamov a oprávnenia na export?',
+        'How will you check the field of view, overwriting and export permissions?']
+    }
+  },
+  process:{
+    title:['Spracovanie žiadostí','Handling requests'],
+    purpose:['Chceme vybaviť žiadosť o zmenu kontaktu správnej osoby. Pôvodný kontakt a číslo záznamu použijeme na dohľadanie jej spisu.',
+      'We want to update the right person’s contact details following a request. We use the previous contact details and record number to find their file.'],
+    examples:{
+      F19:['Žiadosť prijme podateľňa. Poverený pracovník overí podklady, upraví evidenciu a potvrdí zmenu. Pri pochybnostiach zmenu pozastaví.',
+        'Reception registers the request. An authorised employee checks the evidence, updates the record and confirms the change. If unsure, they suspend the change.'],
+      F13:['Evidujeme meno žiadateľa, číslo záznamu a pôvodný a nový kontakt. Pri zastúpení overíme aj oprávnenie zástupcu.',
+        'We record the applicant’s name, record number and old and new contact details. If a representative applies, we verify their authority.'],
+      F01:['Centrum Príklad rozhoduje o evidovaných údajoch a prístupoch. Postup pri zastúpení zabezpečuje vedúca podateľne.',
+        'Example Centre decides which details to keep and who can access them. The reception manager oversees requests by representatives.'],
+      F20:['Podateľňa zaeviduje žiadosť. Pracovník zmení kontakt v evidencii. Lehoty likvidácie žiadostí a záloh ešte overujeme.',
+        'Reception logs the request. An employee updates the contact record. Retention for requests and backups still needs checking.'],
+      F25:['Právny základ pre zmenu kontaktu a uchovávanie dokladu o zmene posudzujeme samostatne.',
+        'We assess the legal basis for the update and for keeping proof of it separately.'],
+      F41:['Overujeme, či stačí číslo spisu a overený kontakt. Alternatívou je osobná návšteva bez založenia kópie dokladu.',
+        'We are checking whether a file number and verified contact details suffice. Another option is an in-person visit without retaining a copy of an identity document.'],
+      F32:['Pri oprave skontrolujeme, či sa správny údaj dostal aj k príjemcom pôvodného záznamu.',
+        'After a correction we check that the recipients of the original record have the correct information too.'],
+      F38:['Zmenu môže zapísať len poverený pracovník. Preveríme to aj skúškou s odobratým oprávnením.',
+        'Only authorised staff may make the change. We will test this again after revoking access.'],
+      F43:['Pri zámene spisov sa môže súkromná korešpondencia dostať k cudzej osobe.',
+        'Mixing up files could disclose private correspondence to someone else.'],
+      F47:['Pred zápisom overíme číslo spisu aj predchádzajúci kontakt. Skúška preverí dve osoby s rovnakým menom.',
+        'Before updating a record we will check the file number and previous contact details. Testing will include two people with the same name.'],
+      F51:['Stanovisko zodpovednej osoby k overovaniu identity ešte očakávame.',
+        'We are awaiting DPO advice on identity checks.'],
+      F03:['Správa kontaktov, položka 7 v evidencii, postup verzie 1.1.',
+        'Contact management, register entry 7, procedure version 1.1.'],
+      F56:['Pred záverom o konzultácii preveríme zostávajúce riziko zámeny príjemcov.',
+        'Before deciding on prior consultation we will check the remaining risk of mixing up recipients.'],
+      F57:['Rozhodnutie o novom postupe čaká na výsledky skúšky pri zhode mien.',
+        'A decision on the new procedure is pending the test involving identical names.']
+    },
+    prompts:{
+      F43:['Komu môže nevhodné použitie, zámena alebo strata údajov uškodiť a ako?',
+        'Who might be harmed by misuse, a mix-up or loss of data, and how?'],
+      F47:['Ktorú príčinu ujmy riešite a ako overíte výsledok?', 'Which cause of harm are you addressing and how will you test the result?']
+    }
+  },
   hiring:{
     title:['Výber alebo hodnotenie ľudí','Selecting or assessing people'],
     purpose:[

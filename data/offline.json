@@ -1,5 +1,5 @@
 {
-  "version": "v2-462e85dc21f4af5a",
+  "version": "v3-65b157099134fa94",
   "core": [
     "./",
     "./index.html",
@@ -72,6 +72,9 @@
     "./assets/model.js",
     "./assets/overview.js",
     "./assets/portable.js",
+    "./assets/profile-editor.js",
+    "./assets/profile.css",
+    "./assets/profile.js",
     "./assets/project.js",
     "./assets/projections.js",
     "./assets/prompts.js",
@@ -92,6 +95,7 @@
     "./assets/risk-story.js",
     "./assets/scope.css",
     "./assets/scope.js",
+    "./assets/scoped.js",
     "./assets/screen-advice.js",
     "./assets/screen-editor.js",
     "./assets/screen-links.js",
@@ -115,6 +119,8 @@
     "./assets/topics.css",
     "./assets/topics.js",
     "./assets/ui.js",
+    "./assets/universal-fields.js",
+    "./assets/universal-risks.js",
     "./assets/updates.css",
     "./assets/updates.js",
     "./assets/vendor/marked.LICENSE.md",

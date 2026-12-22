@@ -166,7 +166,7 @@ export function factsBlock(ctx,item,update) {
   if(!rows.length && !linked.length && item.evidence) list.append(para(item.evidence,'prose'));
   if(id==='F49' && p.controls.length){
     list.append(div('reuse-edit-plans',...p.controls.map((c,i)=>action(
-      say('Upraviť plán overenia','Edit verification plan')+' · '+(i+1)+' '+recordTitle(c),
+      say('Upraviť plán overenia','Edit verification plan')+' · '+(i+1)+' '+recordTitle(c,p),
       ()=>editTest(i),'textlink reuse-plan-edit','edit'))));
   }
   if(id==='F07' && p.controls.length) list.append(jump(say('Zmeniť overovateľa pri opatrení','Edit verifier on the safeguard'),

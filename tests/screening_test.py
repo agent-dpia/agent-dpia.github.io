@@ -55,6 +55,10 @@ with sync_playwright() as pw:
     layout('home')
     click('Potrebujem DPIA?')
     page.get_by_label('Názov screeningu').fill('EnerGo ukážka')
+    page.locator('dialog input[name=scope-ai][value=yes]').check()
+    page.locator('dialog input[name=scope-capabilities][value=read]').check()
+    page.locator('dialog input[name=scope-capabilities][value=act]').check()
+    page.locator('dialog input[name=scope-capabilities][value=generate]').check()
     click('Začať screening')
     expect(element('#screen-controller')).to_have_value('')
     fill('controller','EnerGo zákaznícky tím')
@@ -116,7 +120,7 @@ with sync_playwright() as pw:
     layout('result')
     backup = save('Záloha JSON')
     obj=json.loads(backup)
-    assert obj['version']==6 and obj['projects'][0]['screenOnly'] is True
+    assert obj['version'] == 7 and obj['projects'][0]['screenOnly'] is True
     assert len(obj['projects'][0]['screening']['countries'])==2
     context.set_offline(True)
     page.reload()

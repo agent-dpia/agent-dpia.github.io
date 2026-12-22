@@ -8,7 +8,7 @@ import {dependencyNotes} from './defaults.js';
 // Only structured links are used. A rating never decides the legal question.
 // Rebuild on every read so language changes, imports and removals are reflected.
 const say = (sk, en) => t.locale === 'en' ? en : sk;
-const label = (r, fallback) => recordTitle(r)?.trim() || catalogName(r.sourceId) || r.code?.trim() || fallback;
+const label = (p,r, fallback) => recordTitle(r)?.trim() || catalogName(r.sourceId,t,p) || r.code?.trim() || fallback;
 const has = value => Boolean(value?.trim());
 // F01 is free text. Compare its legal name line, without altering the answer.
 // Retain the legal form, including forms written after a comma. Ambiguous
@@ -122,7 +122,7 @@ export function consistencyIssues(p, today = new Date().toISOString().slice(0, 1
       return r?.legalHigh === 'no' || r?.residualBasis === 'validated';
     })) return;
     testIssue({path:'controls.'+c.id+'.consistency',route:'controls/'+i+'/validation'}, c, kind, ids,
-      label(c,say('Opatrenie ', 'Safeguard ') + (i+1)));
+      label(p,c,say('Opatrenie ', 'Safeguard ') + (i+1)));
   });
   actionRows.forEach(({details:d},i)=>{
     if (!d) return;
@@ -136,7 +136,7 @@ export function consistencyIssues(p, today = new Date().toISOString().slice(0, 1
       if (!kind) return;
       const ids = [...new Set([...d.riskIds,...(exposed.get(trial.controlId) || [])])];
       const name = [say('Úkon ','Action ')+(i+1), say('skúška ','test ')+(j+1), trial.name.trim(),
-        c && label(c,c.sourceId)].filter(Boolean).join(' · ');
+        c && label(p,c,c.sourceId)].filter(Boolean).join(' · ');
       testIssue({path:'actions.'+i+'.test.'+j+'.consistency',route:'guide/F19/tests/'+(i+1),actionId:d.id},
         c, kind, ids, name);
     });
@@ -172,7 +172,7 @@ export function consistencyIssues(p, today = new Date().toISOString().slice(0, 1
     if (!kind) return;
     issues.push({source:'risk',riskIds:[r.id],critical:false,kind,severity:'review',
       path:'risks.'+r.id+'.consistency',route:pending.has(r.id)?'todo':'risks/'+i+'/legalHigh',
-      message:label(r,say('Riziko ', 'Risk ')+(i+1))+' · '+reason});
+      message:label(p,r,say('Riziko ', 'Risk ')+(i+1))+' · '+reason});
   });
   if (differs(p)) issues.push({
     source:'screening', riskIds:[], critical:false, kind:'controller', severity:'review',
@@ -192,7 +192,7 @@ function currentReview(p) {
   for (const [i,r] of p.risks.entries()) {
     if (!r.legalHigh && r.residualBasis !== 'validated') continue;
     snapshot.set(r.id, {
-      title:label(r, say('Riziko ', 'Risk ')+(i+1)),
+      title:label(p,r, say('Riziko ', 'Risk ')+(i+1)),
       level:r.residualLevel, basis:r.residualBasis, reason:r.residualReason,
       judgment:r.legalHigh, why:r.legalHighReason, findings:new Set()
     });

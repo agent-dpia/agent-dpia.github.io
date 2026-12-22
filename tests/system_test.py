@@ -33,6 +33,10 @@ with sync_playwright() as runtime:
     expect(page.locator('.paper')).not_to_contain_text('opraviť alebo zastaviť')
     click('Začať vlastnú DPIA')
     page.get_by_label('Názov DPIA').fill('EnerGo skúška')
+    page.locator('dialog input[name=scope-ai][value=yes]').check()
+    page.locator('dialog input[name=scope-capabilities][value=read]').check()
+    page.locator('dialog input[name=scope-capabilities][value=act]').check()
+    page.locator('dialog input[name=scope-capabilities][value=generate]').check()
     click('Začať posúdenie')
     page.locator('#simple-full').click()
     page.locator('#purpose-result').fill('Pripraviť vyjadrenie a založiť splátky')
@@ -80,7 +84,7 @@ with sync_playwright() as runtime:
     with page.expect_download() as job:
         click('Záloha JSON')
     data = json.loads(job.value.path().read_text())
-    assert data['version'] == 6 and data['projects'][0]['system']['actions'][0]['authority'] == 'automatic'
+    assert data['version'] == 7 and data['projects'][0]['system']['actions'][0]['authority'] == 'automatic'
     assert 'EnerGo' not in job.value.suggested_filename
     context.set_offline(True)
     page.reload()
@@ -101,5 +105,5 @@ with sync_playwright() as runtime:
     expect(page.locator('.paper')).not_to_contain_text('Finančný úkon')
     expect(page.locator('.paper')).not_to_contain_text('Pracovník môže odoslanie zastaviť')
     assert not errors,errors
-    print('PASS two distinct authorisations, risk suggestions and open tasks, document, v6 backup, offline restart')
+    print('PASS two distinct authorisations, risk suggestions and open tasks, document, v7 backup, offline restart')
     browser.close()

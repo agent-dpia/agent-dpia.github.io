@@ -1,3 +1,4 @@
+import {catalogIncludes} from './universal-risks.js';
 import {checks} from './guide.js';
 import {estimate, riskState} from './assessment.js';
 import {planFor} from './reuse.js';
@@ -26,8 +27,8 @@ export function riskStory(p,riskId) {
   const unlinked=p.controls.filter(c=>!owners.has(c.id));
   const uncovered=p.risks.filter(r=>!matched.has(r.id));
   const registered=new Set(p.risks.map(r=>r.sourceId));
-  const scenarios=Object.entries(p.dispositions).filter(([id,d])=>!d.status || d.status==='uncertain' ||
-    !d.reason.trim() || d.status==='yes' && !registered.has(id)).map(([id])=>id);
+  const scenarios=Object.entries(p.dispositions).filter(([id,d])=>catalogIncludes(p,id) && (!d.status || d.status==='uncertain' ||
+    !d.reason.trim() || d.status==='yes' && !registered.has(id))).map(([id])=>id);
   if(!risk) return {risk:null,controls:[],unlinked,uncovered,scenarios};
   const flags=checks(p);
   const controls=p.controls.filter(c=>owners.get(c.id)?.has(riskId)).map(control=>({

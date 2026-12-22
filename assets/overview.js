@@ -1,3 +1,4 @@
+import {catalogIncludes} from './universal-risks.js';
 import {t} from './i18n.js';
 import {questions, nameOf, complete, order, checks} from './guide.js';
 import {h} from './ui.js';
@@ -20,7 +21,7 @@ export function overviewFacts(p) {
     flags.some(item=>item.controlId===c.id || item.path==='controls.'+c.id+'.conflict'));
   const risks = p.risks.filter(r=>!r.inherentLevel || !r.residualLevel ||
     !r.legalHigh || r.legalHigh==='uncertain' || flags.some(x=>x.riskIds?.includes(r.id) || x.path.startsWith('risks.'+r.id+'.')));
-  const unresolved = Object.entries(p.dispositions).filter(([id,d]) => !d.status || d.status==='uncertain' ||
+  const unresolved = Object.entries(p.dispositions).filter(([id])=>catalogIncludes(p,id)).filter(([id,d]) => !d.status || d.status==='uncertain' ||
     !d.reason.trim() || d.status==='yes' && !p.risks.some(r=>r.sourceId===id));
   const unanswered = open.find(id=>!pending.some(task=>task.field===id));
   const priority = blockers.find(x=>x.kind==='failed') || blockers[0] ||

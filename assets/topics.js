@@ -6,7 +6,7 @@ import {activeKinds} from './adaptive.js';
 // report order stay stable, including when a 2.9 backup is restored.
 export const topics = [
   {steps:[1,2], title:['Účel a fungovanie','Purpose and operation'],
-    question:['Čo chcete pomocou AI dosiahnuť?','What do you want to achieve with AI?']},
+    question:['Čo chcete dosiahnuť a ako to funguje?','What do you want to achieve and how does it work?']},
   {steps:[3,4,6], title:['Ľudia a údaje','People and data'],
     question:['Koho a akých údajov sa to týka?','Whose data will you use and how?']},
   {steps:[5,7,8,9], title:['Zákonnosť a práva','Lawfulness and rights'],

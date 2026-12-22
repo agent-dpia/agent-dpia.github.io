@@ -1,3 +1,4 @@
+import {usesAI} from './profile.js';
 import {language} from './i18n.js';
 import {field, h, modal, confirmAction} from './ui.js';
 import {action, choice, div, fold, jump, para} from './components.js';
@@ -71,6 +72,7 @@ export function supplierCard(ctx,onUpdate) {
       valueField(say('Zdroj alebo odkaz na podklad','Source or evidence reference'),s,'source',update,
         say('Napríklad zmluva, verzia a dátum','For example, contract, version and date')));
     for (const k of supplierKeys) {
+      if(k==='training' && !usesAI(p) && !s.facts[k].answer && !s.facts[k].detail && !s.facts[k].task)continue;
       const f=s.facts[k];
       const ref=div('supplier-source');
       const linked=()=>{
@@ -169,6 +171,7 @@ export function supplierReply(ctx,t) {
       selected={};
       if(selection.id==='new' || !s.name.trim() || !s.scope.trim()) fields.append(identity(draft,()=>{}));
       for(const k of supplierKeys) {
+      if(k==='training' && !usesAI(p) && !s.facts[k].answer && !s.facts[k].detail && !s.facts[k].task)continue;
         const f=draft.facts[k];
         if(f.task && f.task!==t.id) {
           fields.append(para(supplierLabels(k,language.ui)+' · '+say('Iný zdroj. Najprv ho preverte na karte.',

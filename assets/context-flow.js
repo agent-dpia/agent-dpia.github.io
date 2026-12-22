@@ -2,6 +2,9 @@
 // authority question and do not assign permissions or change a case record.
 export const flowKeys=Object.freeze(['trigger','source','action','review','fallback']);
 
+// The person investigating a clip and the supervisor authorising an export
+// may both have roles in the same incident.
+export const singleChoice=(key,profile)=>key==='fallback'||(key==='review' && profile!=='camera');
 const option=(id,skLabel,enLabel,skSentence,enSentence,authority)=>({
   id,labels:[skLabel,enLabel],sentences:[skSentence,enSentence],authority
 });
@@ -56,6 +59,71 @@ const common={
 };
 
 const profiles={
+  process:{
+    trigger:row('Ako sa činnosť začne?', 'How does the activity begin?', request, form,
+      option('regular','Pravidelný termín','Scheduled date',
+        'Činnosť sa vykonáva pravidelne podľa harmonogramu.','The activity follows a recurring schedule.')),
+    source:row('Odkiaľ pochádzajú údaje?', 'Where does the data come from?',
+      option('direct','Od dotknutej osoby','Directly from the person',
+        'Osoba poskytne svoje údaje priamo.','People supply their data directly.'),
+      option('record','Z evidencie organizácie','From internal records',
+        'Pracovník vyhľadá podklad v evidencii organizácie.','A member of staff retrieves an internal record.'),
+      option('device','Zo zariadenia','From a device',
+        'Zdrojom údajov je pripojené zariadenie.','A connected device provides the data.')),
+    action:row('Čo sa s údajmi deje?', 'What happens to the data?',
+      option('enter','Zápis do evidencie','Registration',
+        'Pracovník zapíše potrebné údaje do evidencie.','A member of staff registers the details needed.'),
+      option('compare','Kontrola podľa pravidiel','Checks against rules',
+        'Systém porovná záznam s určenými pravidlami.','The system checks the record against defined rules.'),
+      option('consult','Nahliadnutie do spisu','Reviewing a file',
+        'Poverená osoba nahliadne do spisu.','An authorised person reviews the file.')),
+    review:row('Kto alebo čo ovplyvní výsledok?', 'Who or what affects the outcome?',
+      option('human','Rozhodne človek','A person decides',
+        'Pracovník preskúma podklady a rozhodne o ďalšom postupe.','A staff member reviews the evidence and decides what to do next.','human'),
+      option('rules','Samostatné rozhodnutie podľa pravidiel','Automated decision under fixed rules',
+        'Systém rozhodne podľa pravidiel bez predchádzajúceho posúdenia človekom.',
+        'The system decides under fixed rules without prior human review.'),
+      option('record','Iba evidencia','Record-keeping only',
+        'Záznam slúži len na evidenciu.','The entry is kept for record-keeping only.')),
+    fallback:row('Čo ak sa vyskytne problém?', 'What if a problem arises?',handoff,stop,
+      option('correct','Preverenie a oprava','Investigation and correction',
+        'Pri nezrovnalosti zodpovedný tím preverí zdroj a zabezpečí opravu.','If information conflicts, the responsible team checks the source and arranges a correction.'))
+  },
+  camera:{
+    trigger:row('Kedy sa priestor sníma?', 'When is the area monitored?',
+      option('always','Nepretržite','At all times','Kamery snímajú priestor nepretržite.','Cameras monitor the area continuously.'),
+      option('night','Mimo prevádzkových hodín','Outside opening hours',
+        'Kamery sa zapínajú mimo prevádzkových hodín.','Cameras switch on outside opening hours.'),
+      option('movement','Pri pohybe','On movement',
+        'Snímanie sa spúšťa pri pohybe.','Movement triggers image capture.')),
+    source:row('Čo je v zábere?', 'What is in view?',
+      option('gate','Vstup do areálu','Site entrance',
+        'Jedna kamera sníma vstup do areálu.','One camera covers the site entrance.'),
+      option('dock','Nakladacia rampa','Loading bay',
+        'Jedna kamera sníma nakladaciu rampu.','One camera covers the loading bay.'),
+      option('road','Časť verejného priestoru','Part of a public space',
+        'V zábere je aj časť verejného priestoru.','Part of a public space is also in view.')),
+    action:row('Čo sa deje s obrazom alebo zvukom?', 'What happens to images or audio?',
+      option('live','Živý obraz','Live viewing','Služba na vrátnici vidí živý obraz.','Gate staff can see a live feed.'),
+      option('record','Miestny záznam','Local recording',
+        'Obraz sa ukladá do miestneho rekordéra.','Footage is saved to a local recorder.'),
+      option('silent','Bez zvuku','No audio','Zachytávanie zvuku je vypnuté.','Audio capture is disabled.')),
+    review:row('Kto môže obraz použiť a kedy?', 'Who may use the images and when?',
+      option('incident','Pri nahlásenom incidente','After a reported incident',
+        'Poverený pracovník vyhľadá iba úsek súvisiaci s nahláseným incidentom.',
+        'An authorised employee retrieves only the segment relevant to a reported incident.'),
+      option('export','Schválenie exportu','Export approval',
+        'Kópiu môže pracovník vytvoriť až po schválení vedúcim.',
+        'Staff may make a copy only after approval by a supervisor.','human'),
+      option('guard','Iba služba na vrátnici','Gate staff only',
+        'Živý obraz sleduje iba služba na vrátnici.','Only gate staff view the live feed.')),
+    fallback:row('Čo v prípade poruchy alebo nesprávneho záberu?', 'What if there is a fault or the view is too wide?',
+      option('pause','Pozastavenie snímania','Suspend monitoring',
+        'Pri nesprávnom zábere sa príslušná kamera odstaví až do opravy a kontroly.',
+        'A camera with an incorrect view is disabled until fixed and checked.'),
+      option('notify','Nahlásenie poruchy','Report a fault',
+        'Pri výpadku pracovník nahlási poruchu správcovi.','If the feed fails, a staff member reports the fault to the administrator.'))
+  },
   hiring:{
     trigger:row('Ako sa začne hodnotenie?','What starts the assessment?',
       option('application','Prihláška na miesto','Job application',
@@ -219,7 +287,7 @@ export function composeFlow(profile,answers,lang='sk') {
   for(const {key,options} of flowRows(profile,lang)){
     const answer=answers?.[key];
     const ids=Array.isArray(answer?.ids)?new Set(answer.ids):new Set();
-    if(ids.size<=1 || (key!=='review' && key!=='fallback')){
+    if(ids.size<=1 || !singleChoice(key,profile)){
       for(const item of options) if(ids.has(item.id)) clauses.push(item.sentence);
     }
     if(typeof answer?.text==='string' && answer.text.trim()) clauses.push(answer.text.trim());

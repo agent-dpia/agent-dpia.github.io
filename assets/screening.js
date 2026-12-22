@@ -1,3 +1,4 @@
+import {profileGap} from './profile.js';
 import {phrase, bindLabels, materialRoot, t, tr, calendarDate} from './i18n.js';
 // Canonical screening answers for the short record, F09 and the K02 worksheet.
 // These labels and consistency checks are editorial aids. They never decide for the controller.
@@ -50,7 +51,7 @@ bindLabels(() => {
     extra: [phrase('Vyžaduje príslušný štát aj tak vlastnú DPIA pred začatím spracúvania?'),
       phrase('Čl. 35 ods. 10. V každom relevantnom štáte overte prípadnú požiadavku. Ak ju vylučujete, uveďte aj zdroj.')],
     previous: [phrase('Použijete skoršiu, spoločnú alebo dodávateľskú DPIA?'),
-      phrase('Čl. 35 ods. 1 a 11. Porovnajte operácie, vysoké riziká, nástroje, pamäť a príjemcov. Uveďte, čo je použiteľné, čo sa zmenilo a čo treba posúdiť nanovo.')]
+      t.locale==='en'?'Article 35(1) and (11). Compare operations, high risks, storage and recipients. Explain what applies, what has changed and what needs re-assessment.':'Čl. 35 ods. 1 a 11. Porovnajte operácie, vysoké riziká, uchovávanie a príjemcov. Uveďte, čo platí, čo sa zmenilo a čo treba znovu posúdiť.']
   };
 });
 
@@ -185,6 +186,7 @@ export function screenIssues(p, translate = t) {
   const s = effectiveScreening(p.screening,translate.locale);
   if (!s) return [];
   const issues = [];
+  if(profileGap(p,translate.locale))issues.push({step:1,message:profileGap(p,translate.locale)});
   function flag(step, key, fallback, args) {
     issues.push({step, message:translate('screening.issue.' + key, fallback, args)});
   }

@@ -21,11 +21,21 @@ with sync_playwright() as pw:
         context.close()
     run('incompatible original remains untouched and raw exportable',incompatible)
     def skip():
-        context=browser.new_context();page=context.new_page();page.goto(BASE);page.wait_for_load_state('networkidle');page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill('Klávesnicový priechod');page.get_by_role('button',name='Začať posúdenie').click();page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/1.1.a/F13"]').evaluate('(a)=>a.click()');expect(page.locator('#field-F13')).to_be_visible();before=page.url
+        context=browser.new_context();page=context.new_page();page.goto(BASE);page.wait_for_load_state('networkidle');page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill('Klávesnicový priechod')
+        page.locator('dialog input[name=scope-ai][value=yes]').check()
+        page.locator('dialog input[name=scope-capabilities][value=read]').check()
+        page.locator('dialog input[name=scope-capabilities][value=act]').check()
+        page.locator('dialog input[name=scope-capabilities][value=generate]').check()
+        page.get_by_role('button',name='Začať posúdenie').click();page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/1.1.a/F13"]').evaluate('(a)=>a.click()');expect(page.locator('#field-F13')).to_be_visible();before=page.url
         page.locator('.skip-link').focus();page.locator('.skip-link').press('Enter');assert page.url==before;expect(page.locator('#field-F13')).to_be_visible();assert page.evaluate('document.activeElement.id')=='content';context.close()
     run('keyboard skip link keeps F13 and focuses main',skip)
     def stale_reload():
-        context=browser.new_context();page=context.new_page();page.goto(BASE);page.wait_for_load_state('networkidle');page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill('Kontrola načítania inej verzie');page.get_by_role('button',name='Začať posúdenie').click();expect(page.locator('#save-state')).to_have_text('Uložené v tomto prehliadači')
+        context=browser.new_context();page=context.new_page();page.goto(BASE);page.wait_for_load_state('networkidle');page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill('Kontrola načítania inej verzie')
+        page.locator('dialog input[name=scope-ai][value=yes]').check()
+        page.locator('dialog input[name=scope-capabilities][value=read]').check()
+        page.locator('dialog input[name=scope-capabilities][value=act]').check()
+        page.locator('dialog input[name=scope-capabilities][value=generate]').check()
+        page.get_by_role('button',name='Začať posúdenie').click();expect(page.locator('#save-state')).to_have_text('Uložené v tomto prehliadači')
         page.evaluate("""async()=>{const {openStore}=await import('./assets/db.js');const db=await openStore();const p=(await db.list())[0];p.binding.sourceId='zmenený podklad';p.fields.F01.text='Iná nezlučiteľná verzia';await db.save(p,p.revision);db.close()}""")
         page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/0.1/F01"]').evaluate('(a)=>a.click()');page.locator('#field-F01').wait_for();page.locator('#field-F01 textarea[data-answer="text"]').fill('Miestny zachovaný návrh');expect(page.locator('#save-error')).to_be_visible()
         page.get_by_role('button',name='Načítať uloženú kópiu',exact=True).click();page.get_by_role('dialog').get_by_role('button',name='Načítať uloženú kópiu',exact=True).click();expect(page.locator('#notice')).to_contain_text('inej verzii schémy');assert page.locator('#field-F01 textarea[data-answer="text"]').input_value()=='Miestny zachovaný návrh';context.close()

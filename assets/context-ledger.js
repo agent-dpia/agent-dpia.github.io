@@ -127,7 +127,7 @@ export function validateContext(g,path,{keys,invalid,record,list,str,unique,time
     }
     if(!['sk','en'].includes(row.lang)||!row.value.trim()) invalid(path);
     if(row.action==='hint') {
-      if(row.target!==row.source || !/^hint:(other|hiring|F14-(0[6-9]|10)):[a-z0-9_-]+$/i.test(row.key)) invalid(path);
+      if(row.target!==row.source || !/^hint:(camera|process|other|hiring|F14-(0[6-9]|10)):[a-z0-9_-]+$/i.test(row.key)) invalid(path);
     } else if(row.action==='use') {
       if(row.source===row.target || !(row.key==='field:'+row.source ||
         row.source==='F19' && /^flow:(trigger|source|action|review|fallback)$/.test(row.key) ||

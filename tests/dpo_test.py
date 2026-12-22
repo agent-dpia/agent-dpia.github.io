@@ -33,6 +33,10 @@ with sync_playwright() as pw:
         return page.locator('[data-key="'+name+'"]')
     click('Začať novú DPIA')
     fill('Názov DPIA','Reklamácie obchodu')
+    page.locator('dialog input[name=scope-ai][value=yes]').check()
+    page.locator('dialog input[name=scope-capabilities][value=read]').check()
+    page.locator('dialog input[name=scope-capabilities][value=act]').check()
+    page.locator('dialog input[name=scope-capabilities][value=generate]').check()
     click('Začať posúdenie')
     # Exercise the existing eight-question route independently of the default guide.
     page.locator('#simple-full').wait_for()
@@ -125,7 +129,7 @@ with sync_playwright() as pw:
     with page.expect_download() as job:
         click('Záloha JSON')
     data=json.loads(job.value.path().read_text())
-    assert data['version']==4 and len(data['projects'][0]['guide']['facts']['flows'])==1
+    assert data['version']==7 and data['projects'][0]['profile']['ai']=='yes' and len(data['projects'][0]['guide']['facts']['flows'])==1
     context.set_offline(True)
     page.reload()
     click('Otvoriť DPIA')

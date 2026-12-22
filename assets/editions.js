@@ -24,3 +24,12 @@ export function registerEditions(sk, en) {
   editions.set(en, pair);
   return pair;
 }
+
+// A display projection is never a backup schema or a new source edition.
+const originals=new WeakMap();
+export const originalSchema=s=>originals.get(s)??s;
+export function bindProjection(view,source){
+  originals.set(view,source);
+  editions.set(view,editions.get(source)??{sk:source,en:source});
+  return view;
+}

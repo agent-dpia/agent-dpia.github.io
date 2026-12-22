@@ -27,6 +27,10 @@ with sync_playwright() as pw:
 
     click('Začať novú DPIA')
     page.get_by_label('Názov DPIA').fill('Overenie toku údajov')
+    page.locator('dialog input[name=scope-ai][value=yes]').check()
+    page.locator('dialog input[name=scope-capabilities][value=read]').check()
+    page.locator('dialog input[name=scope-capabilities][value=act]').check()
+    page.locator('dialog input[name=scope-capabilities][value=generate]').check()
     click('Začať posúdenie')
     page.locator('#simple-full').click()
     page.locator('#purpose-result').wait_for()

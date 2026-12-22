@@ -1,6 +1,8 @@
 // Editorial examples attached to existing catalogue entries. A preview is not
 // a risk assessment, test result or new source. Only an explicit user action
 // copies the displayed narrative fields to a native record.
+import {mode,hasCapability,hasType} from './profile.js';
+import {catalogVariant,catalogIncludes,isNeutral,cameraPriority} from './universal-risks.js';
 import {activeProfile} from './context-state.js';
 import {contextCopy} from './context-copy.js';
 import {rememberUse} from './context-ledger.js';
@@ -13,7 +15,7 @@ const pick=(lang,sk,en)=>lang==='en'?en:sk;
 // native record changes the answer but not the original audit entry.
 export function rememberProposal(p,offer,lang='sk') {
   const source=offer.id.startsWith('R')?'F43':'F47';
-  const key='hint:'+(activeProfile(p)||'other')+':'+offer.id;
+  const key='hint:'+exampleProfile(p)+':'+offer.id;
   const value=Object.values(offer.fields).join('\n');
   return rememberUse(p,source,[{hint:true,source,key,value}],lang);
 }
@@ -530,18 +532,74 @@ export function selectionRisks(p,lang='sk') {
     offer('R05',say('Pri hodnotení ľudí preverte rozdiely medzi porovnateľnými prípadmi.',
       'When assessing people, check for differences between comparable cases.'),'F14');
   }
+  if(p.profile) {
+    const group=(ids,sk,en,from='F14')=>{
+      for(const id of ids.split(' ')) offer(id,say(sk,en),from);
+    };
+    if(hasType(p,'camera')) {
+      group('R10','Skontrolujte skutočné hranice záberu každej kamery.',
+        'Check the actual field of view of every camera.');
+      group('R02','Ak obraz ukladáte, overte lehoty aj pri kópiách.',
+        'If you store footage, check retention periods for copies too.');
+      group('R19','Overte, kto môže vidieť živý obraz a prípadné záznamy.',
+        'Check who can see live video and any recordings.');
+      group('R06','Ak záber zahŕňa pracovisko, skontrolujte aj ďalšie použitia obrazu.',
+        'If cameras cover a workplace, review other possible uses of the footage.');
+    }
+    if(hasType(p,'hiring') || hasType(p,'decision') || hasCapability(p,'score') || hasCapability(p,'recommend'))
+      group('R04 R05','Preverte účinnosť kontroly a porovnajte podobné prípady.',
+        'Check how effective the review is and compare equivalent cases.');
+    if(hasType(p,'staff') || hasType(p,'gps'))group('R06 R03','Preverte rozsah sledovania a ďalšie použitie záznamov.',
+      'Check the extent of monitoring and further use of records.');
+    if(hasType(p,'children'))group('R07 R10','Preverte, či dieťa rozumie svojim možnostiam a koho ďalšieho sa údaje týkajú.',
+      'Review whether children understand their options and whose other data is involved.');
+    if(hasType(p,'health'))group('R19 R22 R13','Preverte dôvernosť, dostupnosť a správne priradenie zdravotných údajov.',
+      'Check confidentiality, availability and whether records match the correct patient.');
+    if(hasType(p,'biometric'))group('R13 R07','Posúďte zámenu osôb a možnosti pri odmietnutí identifikácie.',
+      'Review mistaken identity and options when identification is declined.');
+    if(hasType(p,'marketing'))group('R01 R03','Preverte tvorbu profilov a účely prepájania údajov.',
+      'Review profiling and the purposes of combining records.');
+    if(isNeutral(p)){
+      const answer=id=>p.fields[id].status!=='na' && p.guide?.signals?.[id]==='yes';
+      const has=(id,...values)=>p.fields[id].status!=='na' && values.some(num=>p.fields[id].choices.includes(id+'-'+num));
+      if(answer('F01') || p.guide?.cues?.processor==='yes' || p.guide?.cues?.hosting==='yes' || has('F02','04'))
+        group('R08 R09','Pri dodávateľovi skontrolujte jeho vlastné účely a rozdelenie zodpovednosti.',
+          'Check any supplier’s own purposes and the division of responsibilities.','F01');
+      if(answer('F20') || p.guide?.cues?.outside==='yes')
+        group('R16','Preverte skutočných príjemcov a krajiny prístupu.',
+          'Check actual recipients and countries of access.','F20');
+      if(has('F33','01','02','04') || p.guide?.cues?.effect==='yes' || p.guide?.cues?.automated==='yes')
+        group('R04 R05','Overte vplyv rozhodnutia na človeka a možnosť nápravy.',
+          'Review the impact of the decision on people and their options for redress.','F33');
+      if(has('F14','02')) group('R06','Preverte rozsah dohľadu.','Check the scope of monitoring.');
+      if(has('F14','03')) group('R01','Preverte spôsob personalizácie.','Check the use of personalisation.');
+      if(hasType(p,'support'))group('R13 R16','Skontrolujte totožnosť zákazníka aj adresáta odpovede.',
+        'Verify the identity of both the customer and the recipient of the reply.');
+      if(hasType(p,'it'))group('R19 R22','Zvážte prístupové práva a dostupnosť systému.',
+        'Consider access permissions and system availability.');
+    }
+  }
   return result;
 }
 
+function exampleProfile(p){
+  const key=activeProfile(p)||'other';
+  return key==='other' && hasType(p,'hiring') && p.fields.F14.status!=='na' && !isNeutral(p)?'hiring':key;
+}
 export function scenariosFor(p,lang='sk') {
   if(p.fields.F43.status==='na') return [];
-  const key=activeProfile(p)||'other';
-  const lines=purposes[key];
+  const key=exampleProfile(p);
+  const neutral=isNeutral(p);
+  const lines=neutral?{}:purposes[key]||purposes.other;
   const say=(sk,en)=>pick(lang,sk,en);
   const proposed=new Map();
   const add=(id,reason,from)=>{
     if(proposed.has(id) || p.dispositions[id]?.status==='no') return;
-    const template=lines[id]||extra[id];
+    if(!catalogIncludes(p,id))return;
+    const variant=catalogVariant(p,id);
+    const template=neutral || (hasType(p,'camera') && cameraPriority[id]) || (id==='R12'&&variant)
+      ? variant : lines[id]||extra[id]||variant;
+    if(!template)return;
     const fields={...say(...template)};
     const added=p.risks.some(r=>r.sourceId===id || template.some(s=>s.title===r.title.trim()));
     proposed.set(id,{id,fields,added,reason,from});
@@ -549,9 +607,15 @@ export function scenariosFor(p,lang='sk') {
   const enabled=k=>p.fields[k].status!=='na';
   const signal=k=>enabled(k) && p.guide?.signals?.[k]==='yes';
   const choice=(k,...ids)=>enabled(k) && ids.some(id=>p.fields[k].choices.includes(k+'-'+id));
-  const purpose=key==='other'?say('Všeobecný príklad na úpravu','General example to adapt'):
+  const purpose=neutral || key==='other'?say('Všeobecný príklad na úpravu','General example to adapt'):
     say('Vybrané použitie AI','Selected use of AI')+' · '+contextCopy(key,lang).title;
   for(const [id,{reason,from}] of selectionRisks(p,lang)) add(id,reason,from);
+  if(neutral) {
+    for(const id of ['R13','R02','R19']) add(id,
+      say('Všeobecný príklad. Posúďte, či sa môže stať pri vašom postupe.',
+        'General example. Decide whether this could happen in your process.'),'');
+    return [...proposed.values()];
+  }
   for(const id of Object.keys(lines)) add(id,purpose,key==='other'?'':'F14');
   if(signal('F01') || choice('F14','05') || choice('F02','04'))
     add('R08',say('V prípade vystupuje dodávateľ. Overte aj jeho ďalšie použitie údajov.',
@@ -580,8 +644,11 @@ export function scenariosFor(p,lang='sk') {
 
 export function safeguardsFor(p,risk,matched,lang='sk') {
   if(!risk || !p.risks.includes(risk) || p.fields.F47.status==='na') return [];
-  const key=activeProfile(p);
-  const local=specific[key]?.[risk.sourceId];
+  const key=exampleProfile(p);
+  const camera=hasType(p,'camera') && cameraPriority[risk.sourceId];
+  const specificCase=specific[key]?.[risk.sourceId];
+  const local=camera ? [camera,...catalogVariant(p,camera)] :
+    (mode(p)==='ai' && key==='F14-07' && risk.sourceId==='R13')?null:specificCase;
   const say=(sk,en)=>pick(lang,sk,en);
   const linked=new Set(p.guide?.links?.filter(l=>l.from===risk.id).map(l=>l.to));
   const ids=new Set(risk.sourceId ? [local?.[0],priority[risk.sourceId],...matched].filter(id=>matched.includes(id))
@@ -589,12 +656,15 @@ export function safeguardsFor(p,risk,matched,lang='sk') {
   const result=[];
   for(const id of ids) {
     const tailored=local?.[0]===id;
-    const pair=tailored?local.slice(1):plans[id];
+    if(!catalogIncludes(p,id))continue;
+    const pair=tailored?local.slice(1):catalogVariant(p,id,risk.sourceId)||plans[id];
     if(!pair) continue;
     const fields={...say(...pair)};
     const same=p.controls.filter(c=>c.sourceId===id || pair.some(s=>s.title===c.title.trim()));
     const added=same.some(c=>linked.has(c.id));
-    const reason=tailored ? say('Návrh pre vybrané použitie AI','Suggestion for the selected use')+' · '+contextCopy(key,lang).title :
+    const reason=tailored && camera ? say('Príklad pre kamerový systém. Skúšku prispôsobte skutočným funkciám.',
+      'Video surveillance example. Adapt the test to the enabled functions.') :
+      tailored ? say('Návrh pre vybrané použitie AI','Suggestion for the selected use')+' · '+contextCopy(key,lang).title :
       risk.sourceId ? say('Opatrenie súvisí so situáciou v katalógu.','The catalogue links this safeguard to the scenario.') :
       say('Všeobecný návrh pre vlastné riziko. Skontrolujte, či znižuje opísanú ujmu.',
         'General suggestion for a custom risk. Check that it addresses the harm described.');

@@ -128,8 +128,9 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
     note.decision);
   const affected=new Set(['F14','F13','F20','F38','F43','F47','F51','F56','F57'].flatMap(id=>reviewSources(p,id)));
   const changes=[
+    p.guide?.changes.some(x=>x.field==='F19' && !x.resolution.trim()) && label('rozsah a priebeh spracúvania','scope and processing steps'),
     affected.has('F14') && label('účel','purpose'),
-    affected.has('F19') && label('postup alebo oprávnenia AI','workflow or AI permissions'),
+    affected.has('F19') && label('postup alebo oprávnenia','workflow or permissions'),
     affected.has('F13') && label('ľudia alebo údaje','people or data')
   ].filter(Boolean);
   if(changes.length || p.screening?.recheck || reviewSources(p,'F57').length || reviewSources(p,'F51').length)

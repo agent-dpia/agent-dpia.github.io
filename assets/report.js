@@ -55,7 +55,7 @@ bindLabels(() => {
     full: t('report.tab.full', phrase('Úplné posúdenie'))
   };
 });
-export const recordName = (x, s, translate = t) => localTitle(x)?.trim() || (x.sourceId && catalogName(x.sourceId, translate)) ||
+export const recordName = (x, s, translate = t) => localTitle(x)?.trim() || (x.sourceId && ([...s.risks,...s.controls].find(row=>row.id===x.sourceId && row.universal)?.title || catalogName(x.sourceId, translate))) ||
   x.code?.trim() ||
   s.controls.find(c => c.id === x.sourceId)?.title || s.risks.find(r => r.id === x.sourceId)?.title ||
   x.content?.trim() || translate('report.unnamed', phrase('Záznam bez názvu'));
@@ -287,7 +287,7 @@ export function generateReport(p, s, mode, issues, esc) {
     for (const id of ['F01','F03']) head(id);
     head('F10', tr('report.F10', phrase('Rozsah posúdenia')));
     head('F14', tr('report.F14', phrase('Účel spracúvania')));
-    head('F19', tr('report.F19', phrase('Úloha AI systému a zásah človeka')));
+    head('F19', label('Priebeh spracúvania a zásah človeka','Processing and human involvement'));
     head('F13', tr('report.F13', phrase('Dotknuté osoby a údaje')));
     head('F20');
     head('F09', tr('report.F09', phrase('Potreba posúdenia')));

@@ -63,6 +63,10 @@ def start():
     button('Začať vlastnú DPIA').click()
     name = page.get_by_label('Názov DPIA')
     name.fill(SENTINEL)
+    page.locator('dialog input[name=scope-ai][value=yes]').check()
+    page.locator('dialog input[name=scope-capabilities][value=read]').check()
+    page.locator('dialog input[name=scope-capabilities][value=act]').check()
+    page.locator('dialog input[name=scope-capabilities][value=generate]').check()
     name.press('Enter')
     page.locator('#simple-full').click()
     expect(page.locator('#purpose-result')).to_be_visible()
@@ -239,7 +243,7 @@ def all_questions():
             expect(page.locator('.guided-box a[href="#simple/16"]')).to_be_visible()
             expect(page.locator('input[name=F57]')).to_have_count(0)
         elif key == 'F23':
-            expect(page.locator('.question-block h1')).to_contain_text('pamät')
+            expect(page.locator('.question-block h1')).to_contain_text('uložené')
         else:
             assert page.locator('input[name='+key+']').count() == len(field['options']), key
         if key in ['F13','F19','F25','F45','F47','F51','F56']:

@@ -1,3 +1,4 @@
+import {scopedTrial,isNeutral} from './universal-risks.js';
 import {taskFields} from './adaptive-state.js';
 import {syncDecisionChoice} from './decision-gap.js';
 import {phrase, bindLabels, t, lower} from './i18n.js';
@@ -74,7 +75,8 @@ import {actionLinks} from './system-editor.js';
 
 const say = (sk, en) => t.locale === 'en' ? en : sk;
 
-const label = x => catalogName(x.id) || x.title;
+const label = x => x.universal?x.title:catalogName(x.id) || x.title;
+const trialFor = (p,id) => scopedTrial(p,id,t.locale) || trial(id);
 let types;
 bindLabels(() => {
   types = {
@@ -229,7 +231,7 @@ function add(ctx, type, source = '', parent = '') {
   if (p[type].length >= LIMITS.records) return notice(phrase('Dosiahli ste limit počtu záznamov.'));
   const item = types[type].create(source);
   // Explicit catalogue selection provides the editable label, never a risk judgement.
-  if (source && 'title' in item) item.title = catalogName(source);
+  if (source && 'title' in item) item.title = catalogName(source,t,p);
   p[type].push(item);
   if (parent) attachGuide(p).links.push({
     from: parent,
@@ -242,7 +244,7 @@ function add(ctx, type, source = '', parent = '') {
 function inputGroup(ctx, obj, defs, enums, keys, type, cb) {
   const box = div('formstack');
   const ph = {
-    title: type === 'risks' ? phrase('Napríklad zámena údajov dvoch zákazníkov') : phrase('Napríklad obmedzenie prístupu na jednu objednávku'),
+    title: isNeutral(ctx.p) ? (type==='risks'?say('Napríklad zámena dvoch spisov','For example, mixing up two records'):say('Napríklad kontrola oprávnení','For example, an access review')) : type === 'risks' ? phrase('Napríklad zámena údajov dvoch zákazníkov') : phrase('Napríklad obmedzenie prístupu na jednu objednávku'),
     harm: phrase('Opíšte konkrétny následok pre človeka.'),
     code: type === 'evidence' ? phrase('Napríklad protokol o skúške prístupov') : phrase('Váš interný názov alebo číslo'),
     location: phrase('Názov súboru alebo interná cesta')
@@ -357,9 +359,10 @@ function catalog(ctx, type, id) {
     const src = sourceDetails(isRisk ? phrase('Opis situácie a zdroje') : phrase('Návrh opatrenia, skúšky a zdroje'), x.markdown, x.source.split('#')[0]);
     const orig = x.markdown.split('\n').filter(l => l.startsWith('**')).slice(0, 2).map(l => l.split('**').slice(2).join('').trim()).filter(
       Boolean);
-    if (isRisk && x.id === 'R13') body.append(para(
+    if(isRisk && x.universal) body.append(para(x.cause),para(x.harm,'hint'));
+    else if (isRisk && x.id === 'R13') body.append(para(
       phrase('Pri vybavení jednej žiadosti sa v odpovedi objavia údaje iného človeka. Kto ich uvidí a aké následky to môže mať?')));
-    else if (!isRisk) body.append(para(trial(x.id), 'guide-tip'));
+    else if (!isRisk) body.append(para(trialFor(p,x.id), 'guide-tip'));
     else if (orig.length) body.append(fold(phrase('Odborné vysvetlenie'), orig.map(l => para(l))));
     if (isRisk) {
       const d = p.dispositions[x.id];
@@ -430,10 +433,10 @@ function joins(ctx, type, obj, update, picker) {
   if (type === 'risks') {
     area.append(h('h3', {}, phrase('Ako znížite riziko?')));
     if (p.controls.length) area.append(div('picklist', p.controls.map(c => relation(obj, c))));
-    const picks = matchedControls(s.risks.find(x => x.id === obj.sourceId));
+    const picks = matchedControls(s.risks.find(x => x.id === obj.sourceId)).filter(id=>s.controls.some(c=>c.id===id));
     if (picks.length) area.append(fold(phrase('Návrhy ochrany pre toto riziko'), picks.map(id => {
       const c = s.controls.find(x => x.id === id);
-      return div('pick-control', h('strong', {}, label(c)), fold(phrase('Ako ochranu overiť?'), para(trial(id)), sourceDetails(
+      return div('pick-control', h('strong', {}, label(c)), fold(phrase('Ako ochranu overiť?'), para(trialFor(p,id)), sourceDetails(
         phrase('Technický protokol a zdroje'), c.markdown, c.source.split('#')[0])), action(phrase('Pridať a prepojiť'), () => add(ctx,
         'controls', id, obj.id), 'soft', 'add'));
     })));
@@ -486,8 +489,8 @@ function reuse(ctx, type, r, k, box, cb) {
   const options = new Set();
   if (question && !(type === 'controls' && k === 'method') && p.fields[question].status !== 'na')
     options.add(fieldText(p, s.fields.find(x => x.id === question)));
-  if (k === 'title' && r.sourceId && !r.title) options.add(catalogName(r.sourceId));
-  if (type === 'controls' && k === 'method' && r.sourceId) options.add(trial(r.sourceId));
+  if (k === 'title' && r.sourceId && !r.title) options.add(catalogName(r.sourceId,t,p));
+  if (type === 'controls' && k === 'method' && r.sourceId) options.add(trialFor(p,r.sourceId));
   if (['owner', 'phase', 'horizon', 'configuration', 'scope'].includes(k) || (type === 'risks' && k === 'method'))
     for (const rec of [...p.risks, ...p.controls]) {
       if (rec !== r && rec[k] && !(k === 'method' && rec.description !== undefined)) options.add(rec[k]);
@@ -711,7 +714,7 @@ function editView(ctx, type, index, focus) {
   const details = fold(phrase('Odborné podrobnosti'), para(
     phrase('Pred rozhodnutím prejdite aj tieto časti. Zostávajú v kontrole úplnosti aj v dokumente.'), 'hint'));
   const detailBody = details.lastElementChild;
-  if (type === 'controls' && source) view.append(para(trial(source.id), 'guide-tip'));
+  if (type === 'controls' && source) view.append(para(trialFor(p,source.id), 'guide-tip'));
   const panels = [];
   const go = i => {
     if (short && i > 0) details.open = true;
@@ -799,7 +802,7 @@ function editView(ctx, type, index, focus) {
     const idsKey = {risks:'riskIds', controls:'controlIds', evidence:'evidenceIds'}[type];
     const usedBy = p.system?.actions.findIndex(row=>row.details?.[idsKey]?.includes(r.id));
     if (usedBy >= 0) {
-      ctx.notice(phrase('Záznam je priradený k úkonu ') + (usedBy+1) + phrase('. Najprv ho odpojte v sprievodcovi pri opise úkonov AI.'));
+      ctx.notice(phrase('Záznam je priradený k úkonu ') + (usedBy+1) + say('. Najprv ho odpojte v kroku 2.','. Unlink it in step 2 first.'));
       window.scrollTo(0,0);
       return;
     }

@@ -51,7 +51,7 @@ function openControls(p,lang) {
     if (!status && c.validation==='pass' && c.state==='implemented') return;
     const critical=c.critical==='yes';
     items.push({
-      title: knownTitle(c,lang) || c.title.trim() || (lang==='en'?'Safeguard ':'Opatrenie ')+(i+1),
+      title: knownTitle(c,lang,p) || c.title.trim() || (lang==='en'?'Safeguard ':'Opatrenie ')+(i+1),
       controlId:c.id, ids:['F47','F49'], critical,
       route:status?.route || 'controls/'+i+'/validation',
       kind:status?.kind || (status?'conflict':'pending'), verifier:c.verifier, due:planFor(p,c).due

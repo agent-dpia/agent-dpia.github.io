@@ -208,12 +208,13 @@ export function parseInterview(raw, schema, lang='sk') {
 
 // The reviewer passes only accepted items. Recheck all edits and links, then
 // construct fresh records using local factories, never a project supplied by AI.
-export function createInterviewProject(draft, schema, lang='sk', edited=new Set()) {
+export function createInterviewProject(draft, schema, lang='sk', edited=new Set(), profile=null) {
   const say = local(lang);
   const notes = readNotes(draft,schema,say);
   bound(JSON.stringify(notes),say);
   const {draftFields,screening,tasks,scenarios,measures} = materialise(notes,say,edited);
   const project = createProject(schema,notes.name);
+  if(profile)project.profile=profile;
   project.screening=screening;
   project.guide=newGuide();
   for (const [id,answer] of Object.entries(draftFields)) Object.assign(project.fields[id],answer);
@@ -223,12 +224,12 @@ export function createInterviewProject(draft, schema, lang='sk', edited=new Set(
   for (const {id,harm,refs} of scenarios) {
     const risk = createRisk(id);
     riskIds.set(id,risk.id);
-    Object.assign(risk,{title:catalogName(id,translate),type:schema.risks.find(r=>r.id===id).type,harm,refs});
+    Object.assign(risk,{title:catalogName(id,translate,project),type:schema.risks.find(r=>r.id===id).type,harm,refs});
     project.risks.push(risk);
   }
   for (const {id,description,refs,risks} of measures) {
     const control = createControl(id);
-    Object.assign(control,{title:catalogName(id,translate),description,refs});
+    Object.assign(control,{title:catalogName(id,translate,project),description,refs});
     project.controls.push(control);
     for (const risk of risks) project.guide.links.push({from:riskIds.get(risk),to:control.id});
   }

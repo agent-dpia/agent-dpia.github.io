@@ -6,8 +6,8 @@ import {language} from './i18n.js';
 import {plainOption} from './guide.js';
 import {LIMITS} from './model.js';
 import {contextCopy} from './context-copy.js';
-import {flowRows,composeFlow} from './context-flow.js';
-import {profiles,activeProfile,draftOnly,chooseDraftProfile,selectProfile,profileKeys,secondaryUses,
+import {composeFlow} from './context-flow.js';
+import {profiles,availableRows,plainProfile,activeProfile,draftOnly,chooseDraftProfile,selectProfile,profileKeys,secondaryUses,
   singleChoice,draftLimit,draftFor,saveRow,clearDraft,flowCheck} from './context-state.js';
 
 const say=(sk,en)=>language.ui==='en'?en:sk;
@@ -64,6 +64,7 @@ export function purposePicker(ctx,f,edit,insert,update) {
   const focus=div('context-focus'),example=div('context-example');
   const hasExtras=()=>a.choices.some(id=>secondaryUses.includes(id));
   const options=Object.fromEntries(f.options.map(o=>[o.id,plainOption(o)]));
+  const common=plainProfile(p);
   function sample() {
     const key=activeProfile(p);
     example.replaceChildren();
@@ -92,9 +93,19 @@ export function purposePicker(ctx,f,edit,insert,update) {
     if(profileKeys.includes(id)) showFocus();
     else paintFurther();
   }
-  const option=id=>choice(profileKeys.includes(id)?copy(id).title:options[id],
+  const option=id=>choice(!common && profileKeys.includes(id)?copy(id).title:options[id],
     draftOnly(id)?g.drafting?.[id]:a.choices.includes(id),on=>toggle(id,on),'checkbox','F14',id);
-  box.append(heading(say('Na čo AI používate?','What do you use AI for?')),
+  if(common) {
+    // The intake selection points to optional wording. Never preselect a
+    // purpose, even where one is common for that processing activity.
+    box.append(focus,example);
+    const more=profileKeys.filter(id=>options[id]);
+    if(more.length) {
+      const topics=fold(say('Ďalšie možnosti účelu','Further purpose options'),div('context-grid',more.map(option)));
+      topics.open=more.some(id=>a.choices.includes(id));
+      box.append(topics);
+    }
+  } else box.append(heading(say('Na čo AI používate?','What do you use AI for?')),
     para(say('Vyberte len to, čo platí. Účel môžete opísať aj rovno vlastnými slovami.',
       'Choose only what applies. You can also go straight to writing your own purpose.'),'hint'),
     div('context-grid',profileKeys.map(option)),focus,example);
@@ -102,10 +113,11 @@ export function purposePicker(ctx,f,edit,insert,update) {
 
   const further=h('fieldset',{class:'simple-signal context-secondary','data-cue':'secondary'},
     h('legend',{},say('Využije niekto tieto údaje aj na iný účel?','Will anyone also use this data for another purpose?')),
-    para(say('Napríklad na tréning modelu, personalizáciu, bezpečnostný audit alebo pre vlastné potreby dodávateľa.',
+    para(common ? say('Napríklad na kontrolu práce zamestnancov, marketing alebo na vlastné účely dodávateľa.',
+      'For example, employee monitoring, marketing, or a supplier’s own purposes.') : say('Napríklad na tréning modelu, personalizáciu, bezpečnostný audit alebo pre vlastné potreby dodávateľa.',
       'For example, model training, personalisation, security audits or a supplier’s own purposes.'),'hint'));
   const radios=div('signal-choices');
-  const extras=div('context-grid',secondaryUses.map(option));
+  const extras=div('context-grid',secondaryUses.filter(id=>options[id]).map(option));
   const feedback=div('context-feedback');
   async function setFurther(value) {
     const conflict=value==='no' && hasExtras();
@@ -150,8 +162,8 @@ export function purposePicker(ctx,f,edit,insert,update) {
   return box;
 }
 
-export const conflictText=()=>say('V návrhu AI koná samostatne, no nižšie ste uviedli „Nie“. Skontrolujte, čo môže AI zmeniť alebo odoslať.',
-  'The draft describes an autonomous action, but you selected “No” below. Check what the AI can change or send.');
+export const conflictText=()=>say('V návrhu systém koná samostatne, no nižšie ste uviedli „Nie“. Skontrolujte, čo môže zmeniť alebo odoslať.',
+  'The draft describes an autonomous action, but you selected “No” below. Check what the system can change or send.');
 // Preserve work when switching profiles while making inactive draft data visible.
 export function storedDrafts(ctx,except='') {
   const panel=div('context-saved');
@@ -183,7 +195,7 @@ export function storedDrafts(ctx,except='') {
 }
 
 function outlineRow(ctx,profile,row,index,refresh) {
-  const {p}=ctx,{key,options,title}=row,single=singleChoice(key);
+  const {p}=ctx,{key,options,title}=row,single=singleChoice(key,profile);
   const draft=draftFor(p,profile)[key];
   const state={ids:[...(draft?.ids||[])],text:draft?.text||''};
   const subtitle=h('small'),number=h('span',{class:'context-number'});
@@ -237,7 +249,7 @@ export function flowEditor(ctx,insert) {
     refresh=()=>{};
     const key=activeProfile(p);
     if(!key) {body.append(storedDrafts(ctx));return;}
-    const rows=flowRows(key,language.ui);
+    const rows=availableRows(p,key,language.ui);
     const count=h('span',{class:'context-count',role:'status'});
     const preview=tag(para('','prose'),'flowPreview');
     const warning=div('context-warning');
@@ -273,7 +285,9 @@ export function flowEditor(ctx,insert) {
         say('Na vloženie doplňte všetkých päť častí. Vlastný opis môžete napísať aj priamo do odpovede.',
           'Complete all five parts to insert the draft. You can also write directly in your answer.');
       warning.replaceChildren();
-      if(check.conflict) warning.append(callout(conflictText(),true));
+      if(check.conflict) warning.append(callout(check.scopeConflict ?
+        say('Starší návrh obsahuje úkon mimo zvoleného rozsahu. Upravte výber alebo rozsah posúdenia.',
+          'A previous draft includes an action outside the current scope. Review your selection or the scope.') : conflictText(),true));
     };
     body.append(div('context-top',heading(profiles(p).length?say('Priebeh úlohy','Task outline')+' · '+copy(key).title:
       say('Pomoc s opisom úlohy','Help describing a task')),count),

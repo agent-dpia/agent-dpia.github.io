@@ -1,3 +1,4 @@
+import {mode} from './profile.js';
 import {conflictingAnswer} from './context-state.js';
 import {selectionRisks} from './context-risks.js';
 import {readyRecord} from './reuse.js';
@@ -76,6 +77,30 @@ export let questions;
 bindLabels(() => {
   questions = Object.fromEntries(Object.entries(skQuestions).map(([id,[question,help]]) =>
     [id, [t('guide.' + id + '.question', phrase(question)), t('guide.' + id + '.help', phrase(help))]]));
+  // These prompts also appear in task lists and in the document. Specific
+  // technology questions are added only by the per-case adaptive guide.
+  const neutral = {
+    F14:['Na čo potrebujete osobné údaje?', 'What do you need personal data for?'],
+    F15:[null,null,'Zvážte aj prepájanie údajov či ich ďalšie použitie dodávateľom. Posúďte každý účel osobitne.',
+      'Include matching data or further use by a supplier. Assess each purpose separately.'],
+    F21:[null,null,'Uveďte miesta spracúvania, zariadenia, služby a verzie. Kde sa dá k údajom dostať a kto to riadi?',
+      'List the sites, devices, services and versions. Where can someone access data and who controls that access?'],
+    F22:['Kto alebo čo môže údaje čítať, meniť alebo odosielať?', 'Who or what can read, change or send data?',
+      'Uveďte konkrétne záznamy, kto povolil prístup, čo vyžaduje súhlas človeka a ako sa dá prístup odobrať.',
+      'Identify the records, who authorised access, what needs human approval and how access can be revoked.'],
+    F23:['Čo zostane uložené a kto to bude môcť použiť?', 'What stays on file and who can use it?',
+      'Oddeľte dočasné údaje od uložených údajov, kópií a prevádzkových záznamov. Ako ich oddeľujete medzi ľuďmi a ako ich vymažete?',
+      'Distinguish temporary data, stored records, copies and activity logs. How do you keep them separate for different people and erase them?'],
+    F28:[null,null,'Pri každom druhu údajov vysvetlite potrebu, lehotu a spôsob vymazania. Zahrňte záznamy, zálohy a dodávateľov.',
+      'For each type of data explain the need, retention period and erasure method. Include logs, backups and suppliers.'],
+    F32:[null,null,'Prejdite si príklad žiadosti o prístup, opravu alebo výmaz. Ako dohľadáte údaje v úložiskách, u dodávateľa a v kópiách?',
+      'Walk through an access, correction or erasure request. How will you find the data in storage, with your supplier and in copies?'],
+    F50:[null,null,'Zvážte zmenu postupu, prístupov, dodávateľov alebo účelu. Určte vlastníka kontroly, interval a reakciu na zlyhanie.',
+      'Consider changes to the process, permissions, suppliers or purpose. Who checks, how often and what happens if a check fails?']
+  };
+  const n=t.locale==='en'?1:0;
+  for(const [id,pair] of Object.entries(neutral))
+    questions[id]=[pair[n]||questions[id][0],pair[n+2]||questions[id][1]];
 });
 export const nameOf = id => questions[id]?.[0] || specials[id] || phrase('Ďalšia otázka');
 export function newGuide() {
@@ -104,7 +129,7 @@ export let sendLabels;
 bindLabels(() => {
   sendLabels = {
     person: phrase('Správu skontroluje a odošle pracovník.'),
-    agent: phrase('Agent môže odoslať správu bez predchádzajúcej kontroly človekom.'),
+    agent: t.locale==='en'?'The system can send a message without prior human review.':'Systém môže odoslať správu bez predchádzajúcej kontroly človekom.',
     none: phrase('Posielanie správ nie je súčasťou úlohy.'),
     unknown: phrase('Zatiaľ neviem.')
   };
@@ -121,7 +146,7 @@ export let recipients;
 bindLabels(() => {
   recipients = {
     account: phrase('Adresa pochádza z overeného účtu priradeného k prípadu.'),
-    message: phrase('Agent preberá adresu z prijatej správy.'),
+    message: t.locale==='en'?'The system takes the address from the incoming message.':'Systém preberá adresu z prijatej správy.',
     other: phrase('Iný spôsob výberu príjemcu')
   };
 });
@@ -156,21 +181,21 @@ export function extraText(p, id, translate = t) {
   if (id !== 'F19') return '';
   const system = systemDescription(p.system, translate, p);
   if (!g.send || g.send === 'unknown') return system;
-  const sender = [translate('sending.'+g.send, sendLabels[g.send]),
+  const sender = [sendLabels[g.send],
     ...(g.send === 'person' ? g.checks.map(k => translate('worker.'+k, checkLabels[k])) : []),
     g.send === 'agent' && g.recipient && g.recipient !== 'other' ?
-      translate('recipient.'+g.recipient, recipients[g.recipient]) : '', g.detail.trim()
+      recipients[g.recipient] : '', g.detail.trim()
   ].filter(Boolean).join(' ');
   return [sender, system].filter(Boolean).join('\n\n');
 }
 // Explanations in the guide are keyed to the immutable option IDs.
 // The audit annex always uses the source wording.
 export function plainOption(o,translate=t) {
-  const value=translate('options.'+o.id,
+  const value=o.universal?o.label.trim():translate('options.'+o.id,
     phrase(friendly[o.id]) || o.label.replace(/^(?:Príklad na konkretizovanie: |Example to adapt – )/, '')).trim();
   return value.charAt(0).toLocaleUpperCase(translate.locale||t.locale)+value.slice(1);
 }
-export const plainTitle = (f, translate = t) => translate('fields.'+f.id, ({
+export const plainTitle = (f, translate = t) => f.universal ? f.title : translate('fields.'+f.id, ({
   F06: phrase('Verzia posúdenia'),
   F09: phrase('Potreba posúdenia'),
   F13: phrase('Ľudia a ich údaje'),
@@ -222,8 +247,8 @@ export function fieldGap(p, id) {
     return gap;
   }
   if (id==='F19' && conflictingAnswer(p)) return en?
-    'The answer describes an autonomous AI action but permissions are set to “No”. Review the text or the choice.':
-    'V odpovedi sa uvádza samostatný úkon AI, ale pri oprávneniach ste vybrali „Nie“. Opravte opis alebo voľbu.';
+    'The answer describes an action without human approval but permissions are set to “No”. Review the text or the choice.':
+    'V odpovedi sa uvádza samostatný úkon systému, ale pri oprávneniach ste vybrali „Nie“. Opravte opis alebo voľbu.';
   if (signalOpen(p,id)) return en?'Resolve the open follow-up or leave this answer waiting for information.':
     'Overte otvorenú otázku alebo ponechajte stav čakania na informáciu.';
   if (id==='F43' || id==='F47') return recordGap(p,id,t.locale);
@@ -266,7 +291,7 @@ export function fieldGap(p, id) {
   if (id === 'F19' && g?.send) {
     if (g.send === 'unknown') return phrase('Zistite, kto má povolené odosielať správy.');
     if (g.send === 'person' && !g.checks.length && !g.detail.trim()) return phrase('Čo môže pracovník s návrhom naozaj urobiť?');
-    if (g.send === 'agent' && (!g.recipient || (g.recipient === 'other' && !g.detail.trim()))) return phrase('Ako agent určuje príjemcu správy?');
+    if (g.send === 'agent' && (!g.recipient || (g.recipient === 'other' && !g.detail.trim()))) return en?'How is the recipient of the message selected?':'Ako sa určuje príjemca správy?';
     if (g.send !== 'none') return '';
   }
   if (id === 'F03' && !a.refs.trim() && a.text.trim() && !/\d|https?:|evidenc|záznam|record|ropa|register/iu.test(a.text))
@@ -339,9 +364,9 @@ export function checks(p) {
   }
   if (g) {
     if (['none', 'person'].includes(g.send) && picked('F22', 9)) flag('fields.F22.conflict',
-      phrase('Pri postupe agent správu sám neodosiela, ale medzi oprávneniami má odosielanie správ. Preverte rozdiel.'), 'guide/F22');
+      t.locale==='en'?'Your description rules out automatic sending, but the permissions allow it. Check the difference.':'Podľa opisu systém správu sám neodosiela, ale má na to oprávnenie. Preverte rozdiel.', 'guide/F22');
     if (g.send === 'agent' && p.fields.F22.status === 'na') flag('fields.F22.conflict',
-      phrase('Agent môže odosielať správy. Preverte, prečo sa naň oprávnenia nevzťahujú.'), 'guide/F22');
+      t.locale==='en'?'The system can send messages. Check why permissions were excluded.':'Systém môže odosielať správy. Preverte vylúčenie oprávnení.', 'guide/F22');
     g.tasks.filter(t => !t.done).forEach(t => flag('tasks.' + t.id, t.question || phrase('Otvorená otázka na overenie.'), 'todo'));
     g.changes.filter(x => !x.resolution.trim()).forEach(x => flag('changes.' + x.id, changeMessage(x), 'todo'));
   }
@@ -349,7 +374,7 @@ export function checks(p) {
       ['F25', 6, 'F26', phrase('Vybrali ste oprávnený záujem. Skontrolujte dôvod vynechania jeho posúdenia.')],
       ['F25', 1, 'F36', phrase('Zvolili ste súhlas. Skontrolujte dôvod vynechania podmienok súhlasu.')],
       ['F13', 6, 'F27', phrase('Citlivé údaje sú vo výbere, no ich podmienky ste vylúčili.')],
-      ['F20', 3, 'F23', phrase('Uvádzate pamäť alebo záznamy. Vysvetlite ich vynechanie.')],
+      ['F20', 3, 'F23', t.locale==='en'?'Your answers mention stored data or logs. Explain their exclusion.':'Uvádzate uložené údaje alebo záznamy. Vysvetlite ich vynechanie.'],
       ['F02', 5, 'F34', phrase('Uvádzate ďalších sprostredkovateľov. Preverte zmluvy.')]
     ])
     if (picked(a, i) && p.fields[b].status === 'na') flag('fields.' + b + '.conflict', txt, 'guide/' + b);
@@ -367,14 +392,14 @@ export function checks(p) {
       const e = estimate(r, stage);
       const level = r[stage + 'Level'];
       if (!level || level === 'unknown') flag('risks.' + r.id + '.' + stage + '.unrated',
-        (recordTitle(r).trim() || catalogName(r.sourceId) || phrase('Riziko ') + (i + 1)) + ' · ' + e.name +
+        (recordTitle(r,p).trim() || catalogName(r.sourceId,t,p) || phrase('Riziko ') + (i + 1)) + ' · ' + e.name +
         (level ? phrase(' zatiaľ nemožno vyhodnotiť. Doplňte chýbajúce podklady.') : phrase(' nemá určený stupeň.')),
         'risks/' + i + '/' + stage + 'Level');
       if (e.pending) flag('risks.' + r.id + '.' + stage + '.conflict',
-        (recordTitle(r) || phrase('Riziko ') + (i + 1)) + ' · ' + e.name + '. ' + e.message, 'risks/' + i + '/' + stage + 'Level');
+        (recordTitle(r,p) || phrase('Riziko ') + (i + 1)) + ' · ' + e.name + '. ' + e.message, 'risks/' + i + '/' + stage + 'Level');
     }
     if (r.legalHigh === 'uncertain') flag('risks.' + r.id + '.high',
-      (recordTitle(r) || phrase('Riziko ') + (i + 1)) + phrase(' · Či zostáva vysoké riziko pre ľudí, ešte nevieme. Uveďte, čo treba zistiť.'), 'risks/' + i +
+      (recordTitle(r,p) || phrase('Riziko ') + (i + 1)) + phrase(' · Či zostáva vysoké riziko pre ľudí, ešte nevieme. Uveďte, čo treba zistiť.'), 'risks/' + i +
       '/legalHigh');
     if (r.sourceId && p.dispositions[r.sourceId]?.status === 'no') flag('risks.' + r.id + '.excluded',
       phrase('Vylúčená situácia má zároveň pridané riziko. Skontrolujte dôvod vylúčenia.'), 'risks/catalog/' + r.sourceId);
@@ -391,7 +416,7 @@ export function checks(p) {
   const assigned = new Set((g?.links || []).filter(edge=>riskIds.has(edge.from)).map(edge=>edge.to));
   for (const [i,c] of p.controls.entries()) {
     if (!assigned.has(c.id)) flag('controls.'+c.id+'.unlinked',
-      (recordTitle(c).trim() || catalogName(c.sourceId) || phrase('Opatrenie ') + (i+1)) + phrase(' · opatrenie nie je priradené k riziku. Preverte, čo chráni.'), 'controls/'+i);
+      (recordTitle(c,p).trim() || catalogName(c.sourceId,t,p) || phrase('Opatrenie ') + (i+1)) + phrase(' · opatrenie nie je priradené k riziku. Preverte, čo chráni.'), 'controls/'+i);
     if (c.validation === 'pass' && (c.state !== 'implemented' || !c.results.trim() || !c.criterion.trim() || unverified(c))) flag(
       'controls.' + c.id + '.conflict', phrase('Deklarovaný úspech vyžaduje zavedenie, kritérium, výsledky a overený podklad.'), 'controls/' + p
       .controls.indexOf(c));
@@ -409,6 +434,7 @@ const pickedAny = (p, id, keys) => p.fields[id].status !== 'na' && keys.some(k =
 export function suggested(p) {
   const focused = new Map();
   for(const [id,{reason}] of selectionRisks(p,t.locale)) focused.set(id,reason);
+  if (['none','unknown'].includes(mode(p))) return focused;
 
   function add(ids, why) {
     for (const id of ids.split(' '))

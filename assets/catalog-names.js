@@ -1,3 +1,4 @@
+import {defaultVariantName,scopedName} from './universal-risks.js';
 import {phrase, bindLabels, isDefaultText, t} from './i18n.js';
 // These labels are for display. Source titles and identifiers remain in the audit record.
 
@@ -29,11 +30,15 @@ function catalogSource(sourceId) {
   if (!/^[RC]\d{2}$/.test(sourceId)) return '';
   return (sourceId[0] === 'R' ? riskNames : controlNames)[Number(sourceId.slice(1)) - 1];
 }
-export function catalogName(sourceId, translate = t) {
+export function catalogName(sourceId, translate = t, p) {
+  const title=scopedName(p,sourceId,translate.locale);
+  if(title)return title;
   const source = catalogSource(sourceId);
   return source ? translate('catalog.' + sourceId, phrase(source,translate.locale)) : '';
 }
 export function recordTitle(record) {
+  const title=defaultVariantName(record.sourceId,record.title,t.locale);
+  if (title)return title;
   const source = catalogSource(record.sourceId);
   return source && isDefaultText(record.title,source) ? phrase(source) : record.title;
 }

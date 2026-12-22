@@ -96,7 +96,7 @@ function output(ctx) {
   const doc=()=>exportMarkdown(p,s,'screening');
   const view=div('doc-view screen-result',
     div('no-print',head(msg('result',phrase('Výsledok screeningu')),msg('resultHelp',phrase('Tento záznam vysvetľuje rozhodnutie o potrebe DPIA. Úplná DPIA má vlastný výstup.'))),
-      para(scopeText(language.ui),'hint'),
+      para(scopeText(language.ui,p),'hint'),
       languageSettings(ctx.chooseLanguage),
       adviceCard(p,stages,{record:true,continueAction:p.screenOnly?continueAction(ctx):null}),
       div('screen-verdict',div('',para(say('Záver prevádzkovateľa','Controller’s conclusion'),'kicker'),

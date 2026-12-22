@@ -48,7 +48,12 @@ with sync_playwright() as pw:
         assert sorted(ids)==sorted(p['id'] for p in original);context.close()
     run('all-project backup requires separate conscious valid downloads',batches)
     def valid_ram():
-        context,page=page_for();page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill('Platný RAM návrh');page.get_by_role('button',name='Začať posúdenie').click();expect(page.locator('#save-state')).to_have_text('Uložené v tomto prehliadači');page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/0.1/F01"]').evaluate('(a)=>a.click()');page.locator('#field-F01').wait_for()
+        context,page=page_for();page.get_by_role('button',name='Začať novú DPIA',exact=True).click();page.get_by_label('Názov DPIA').fill('Platný RAM návrh')
+        page.locator('dialog input[name=scope-ai][value=yes]').check()
+        page.locator('dialog input[name=scope-capabilities][value=read]').check()
+        page.locator('dialog input[name=scope-capabilities][value=act]').check()
+        page.locator('dialog input[name=scope-capabilities][value=generate]').check()
+        page.get_by_role('button',name='Začať posúdenie').click();expect(page.locator('#save-state')).to_have_text('Uložené v tomto prehliadači');page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/0.1/F01"]').evaluate('(a)=>a.click()');page.locator('#field-F01').wait_for()
         page.evaluate("() => {window.__nativePut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value){return this.add(value)}}")
         page.locator('#field-F01 textarea[data-answer="text"]').fill('Platný obsah pri chybe úložiska');expect(page.locator('#save-error')).to_be_visible()
         with page.expect_download() as downloaded:page.get_by_role('button',name='Exportovať neuložený návrh',exact=True).click()

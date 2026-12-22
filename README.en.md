@@ -2,13 +2,23 @@
 
 [Slovensky](README.md) · [English user guide](README.en.md)
 
-AgentDPIA guides you through a data protection impact assessment (DPIA) under the GDPR for an AI system, including an AI agent. It runs in your browser and works offline after the first complete load. No account, data storage server or AI service key is needed.
+AgentDPIA guides you through a data protection impact assessment (DPIA) under the GDPR for manual and automated processing, including AI systems and agents. It runs in your browser and works offline after the first complete load. No account, data storage server or AI service key is needed.
 
 For the English interface, append `?lang=en` to the app address, for example `https://example.org/agentdpia/?lang=en`. Select the interface language in **Settings**. The document follows the interface language by default. You can choose a different document language in **Settings** or **Document**. Switching language leaves your own answers, evidence and project names unchanged. JSON backups retain the original Slovak template wording as internal metadata to verify the identity of questions and choices. For an English document, use Markdown or print to PDF.
 
 AgentDPIA supports GDPR assessments. Check prohibitions and risk classification under the EU AI Act (EU) 2024/1689 separately. This independent project and its outputs are neither official tools nor opinions of the Slovak data protection authority, the EDPB or any other authority.
 
 [Report a bug on GitHub](https://github.com/agent-dpia/agent-dpia.github.io/issues) · Issues are public. Include the app version, browser and steps using fictional data. Keep real records, personal information, screenshots of actual cases and backups private.
+
+## Assessment scope
+
+Name the operation and choose any relevant areas. Indicate whether AI is involved. Areas can overlap. Your choices tailor the prompts, examples, risk scenarios and suggested tests. They do not determine any legal conclusion. Check significant decisions separately, including those based on fixed rules without AI.
+
+- For ordinary CCTV choose **CCTV and video surveillance** and **No**. Check camera angles, retention, access and secondary use. The relevant questions and audit annex link to EDPB Guidelines 3/2019. The scenarios and tests are editorial examples.
+- For AI, identify the known functions, including read-only access. If unsure, continue and check the scope with the process owner or supplier.
+- Use **Scope** to change your selection, including after screening. Existing answers are retained. Review earlier choices, opinions, risks and the decision before relying on them. Older records keep their previous mode until you explicitly set their scope.
+- The catalogue and completeness checks follow the same scope. Add any further risks. The full original methodology, including AI examples, is available under **Sources**. Adapted prompts, labels and scenarios are editorial wording with the original identifiers. Check the history and supporting files before sharing.
+- You can use the optional AI interview even for processing without AI. You select the scope when accepting the draft.
 
 ## Working through the six topics
 
@@ -21,7 +31,7 @@ Select a topic or any of the 16 main questions in **Overview**. The guide covers
 
 ## Help with the purpose and the task
 
-1. Choose what you use AI for or describe the purpose in your own words. Record additional uses separately. When several purposes apply, choose which one to illustrate. This only changes the writing aid.
+1. Choose what you use personal data for or describe the purpose in your own words. Record additional uses separately. When several purposes apply, choose which one to illustrate. This only changes the writing aid.
 2. Check the fictional example before using it. In the next step you can build a task description from five parts or write it directly. The suggested wording, questions and examples are editorial aids. They do not determine permissions, risk, the legal basis or the outcome of the assessment.
 3. Insert, edit and confirm each answer separately. Changing choices or language does not rewrite an inserted answer. Review it after any change. Drafts are saved per purpose in the browser and in unencrypted JSON backups. Clear unwanted drafts before sharing a backup. Use version 2.12 or later to restore backups containing these drafts.
 
@@ -116,7 +126,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 
 - For one DPIA, choose **Document → JSON backup**. For all assessments, choose **My DPIAs → Back up all DPIAs**.
 - Choose **Restore from backup** to restore your work. The app checks the file and creates new copies after you confirm. The limit is 100 assessments and 20 MiB per file. For a larger backup, download and restore all offered parts.
-- Import supports compatible backup formats 2–6 that use the same methodology and question identifiers. Backups with screening, individual purposes or action details use format 6. Restore records containing linked screening responses or a pending conclusion review with AgentDPIA 2.11 or a compatible later version. Keep an original backup before updating.
+- Import supports compatible backup formats 2–7 that use the same methodology and question identifiers. Backups with the new scope use format 7. Restore them in version 3.0 or later. Restore records containing linked screening responses or a pending conclusion review with AgentDPIA 2.11 or a compatible later version. Keep an original backup before updating.
 - If saving fails, **keep the tab open and avoid opening another copy** until you save or export the draft. Changes in conflicting tabs are not merged automatically. The emergency export of an incompatible or oversized original record supports separate recovery with technical assistance.
 - Pages on the same origin may share access to storage. Separate paths alone cannot isolate sensitive information. Check the entire web origin, who administers it and your browser extensions.
 
@@ -130,7 +140,7 @@ Safari may remove local data after seven days of browser use without interaction
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 2.13.1** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 3.0.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.
