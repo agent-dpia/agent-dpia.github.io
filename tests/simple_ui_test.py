@@ -160,6 +160,18 @@ def journey(browser, lang):
         expect(page).to_have_url(re.compile('#simple/review$'))
         expect(review).to_be_visible()
         expect(review.locator('.review-score strong')).to_have_text('4 / 16')
+        expect(review.locator('.next-groups')).to_be_visible()
+        assert review.locator('.review-action-link').first.evaluate(r"""a => {
+            const luminance = rgb => {
+                const [r,g,b] = rgb.match(/\d+/g).map(n => n/255).map(v =>
+                    v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4)
+                return .2126*r + .7152*g + .0722*b
+            }
+            const fg = luminance(getComputedStyle(a).color)
+            const bg = luminance(getComputedStyle(a.closest('section')).backgroundColor)
+            return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05) >= 4.5
+        }""")
+        review.locator('.review-details > summary').click()
         expect(review).to_contain_text(tr('Note only', 'Iba poznámka'))
         expect(review.locator('details[data-progress=waiting] summary')).to_contain_text('3')
         expect(review.locator('details[data-progress=ready] summary')).to_contain_text('8')

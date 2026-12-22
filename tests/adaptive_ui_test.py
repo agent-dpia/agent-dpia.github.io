@@ -57,6 +57,9 @@ def journey(browser, lang):
 
     def review_item(key):
         check_review()
+        overview = loc('details.review-details')
+        if not overview.evaluate('d=>d.open'):
+            overview.locator(':scope > summary').click()
         index = loc('details.review-index')
         if index.count() and not index.evaluate('d=>d.open'):
             index.locator(':scope > summary').click()

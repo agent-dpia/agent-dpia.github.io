@@ -29,12 +29,6 @@ export function remainingQuestion(s,key) {
   } else if (key==='b' && yes('sensitive') && yes('scale')) {
     label=say('Týka sa veľký rozsah priamo údajov podľa článku 9 ods. 1 alebo článku 10?',
       'Does the large scale apply specifically to Article 9(1) or Article 10 data?');
-  } else if (key==='c' && yes('monitoring') && yes('scale')) {
-    label=say('Prebieha toto sledovanie vo veľkom rozsahu na verejne prístupnom mieste?',
-      'Does this large-scale monitoring cover an area open to the public?');
-  } else if (key==='c' && yes('monitoring')) {
-    label=say('Týka sa sledovanie verejne prístupného miesta a má veľký rozsah?',
-      'Does the monitoring cover a publicly accessible area on a large scale?');
   }
   return label;
 }
@@ -108,7 +102,7 @@ export function renumber(cards) {
 }
 
 export function previousFacts(s,key) {
-  const keys={a:['scoring','decision'],b:['sensitive','scale'],c:['monitoring','scale']}[key]||[];
+  const keys={a:['scoring','decision'],b:['sensitive','scale']}[key]||[];
   const items=keys.filter(k=>s.criteria[k].answer==='yes').map(k=>say(...explainers[k]));
   if(!items.length) return null;
   return para(say('Už ste potvrdili','Already confirmed')+' · '+items.join(' · '),'case-facts');

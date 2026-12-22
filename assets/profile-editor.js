@@ -1,3 +1,4 @@
+import {pendingDraft,resolveDraft} from './draft-check.js';
 import {h,field,modal,button} from './ui.js';
 import {div,para,action,icon} from './components.js';
 import {phrase,language} from './i18n.js';
@@ -85,6 +86,7 @@ export function scopeBar(ctx){
   const {p}=ctx;
   const text=profileGap(p,language.ui);
   const edit=action(say('Rozsah','Scope'),async()=>{
+    if(pendingDraft() && !await resolveDraft())return;
     const selection=await askScope(p);
     if(!selection || !edit.isConnected)return;
     try{if(changeScope(p,selection.profile,language.ui)){ctx.changed();ctx.render();}}

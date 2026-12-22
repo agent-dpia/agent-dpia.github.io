@@ -1,3 +1,4 @@
+import {hasType} from './profile.js';
 import {reviewSources,stepNumber} from './context-ledger.js';
 import {stepOrder,divideWork} from './topics.js';
 import {worklist} from './worklist.js';
@@ -186,6 +187,60 @@ function actionPanel(queues) {
     views,panel);
 }
 
+function nextActions(p,queues,facts,left,gates) {
+  const byKind=kind=>queues.find(q=>q.kind===kind).items;
+  const waiting=byKind('tasks'), tests=byKind('tests');
+  const all=[...byKind('info'),...byKind('review')].flatMap(t=>t.links);
+  const known=new Map(all.map(row=>[row.id,row]));
+  const lines=[];
+  function suggest(id,sk,en) {
+    const row=known.get(id);
+    if(!row||row.state==='waiting'||lines.some(x=>x.id===id))return;
+    lines.push({...row,title:sk?say(sk,en):row.title});
+  }
+  for(const row of all)if(row.state==='review'||row.main&&reviewSources(p,row.id).length)suggest(row.id);
+  for(const row of all)if(row.main&&row.state==='empty')suggest(row.id);
+  if(hasType(p,'camera')){
+    suggest('F28','Zdôvodnite lehotu výmazu záznamov aj kópií.','Justify how long recordings and copies are retained.');
+    suggest('F42','Posúďte primeranosť záberu a vplyv na ľudí.','Assess proportionality and the effects of camera coverage on people.');
+  }
+  if(p.guide?.signals?.F25==='yes'||p.fields.F25.choices.includes('F25-06')||p.purposes?.some(x=>x.basis==='f'))
+    suggest('F26','Odôvodnite záujem, nevyhnutnosť a vyváženie práv.','Explain the interest, necessity and balance of rights.');
+  suggest('F09','Dokončite screening vrátane kontroly národných zoznamov.','Finish screening, including the national list checks.');
+  for(const row of all)if(!['F56','F57','F48','F55'].includes(row.id))suggest(row.id);
+  const taskOrder=[...waiting].sort((a,b)=>(a.due||'z').localeCompare(b.due||'z'));
+  const now=lines.slice(0,4).map(row=>jump([h('span',{},row.title),icon('chevron')],row.route,'review-action-link'));
+  const later=[];
+  if(facts.risks.length||known.has('F48'))later.push(jump(say('Posúdiť riziká po overení opatrení','Assess remaining risks after verification'),'simple/12','review-action-link','chevron'));
+  if(left.includes('F56')||facts.risks.length)later.push(jump(say('Posúdiť konzultáciu s úradom','Assess prior consultation'),'simple/15','review-action-link','chevron'));
+  if(gates.length)later.push(jump(say('Skontrolovať podmienky spustenia','Check launch conditions'),'gates','review-action-link','chevron'));
+  if(left.includes('F57')||!p.decision.state)later.push(jump(say('Zaznamenať rozhodnutie prevádzkovateľa','Record the controller’s decision'),'simple/16','review-action-link','chevron'));
+  const group=(title,rows)=>rows.length?h('section',{class:'next-group'},h('h2',{},title),...rows):null;
+  const urgentTests=tests.filter(x=>x.critical||x.kind==='failed');
+  const awaiting=[...urgentTests.map(controlLink),...taskOrder.map(taskLink),
+    ...tests.filter(x=>!x.critical&&x.kind!=='failed').map(controlLink)];
+  for(const row of all.filter(x=>x.state==='waiting'))awaiting.push(jump([h('span',{},row.title),icon('chevron')],row.route,'review-action-link'));
+  const limit=Math.max(2,urgentTests.length+Math.min(2,taskOrder.length));
+  const front=awaiting.slice(0,limit);
+  if(awaiting.length>limit)front.push(h('details',{},h('summary',{},say('Ďalšie overenia','More checks')+' · '+(awaiting.length-limit)),awaiting.slice(limit)));
+  return div('next-groups',
+    group(say('Čo môžem riešiť teraz','What I can do now'),now),
+    group(say('Na čo čakám','What I’m waiting for'),front),
+    group(say('Čo bude nasledovať','What comes next'),later));
+}
+function changedItems(p,recheck) {
+  const map=new Map();
+  for(const id of recheck)for(const source of reviewSources(p,id)){
+    if(!map.has(source))map.set(source,[]);
+    map.get(source).push(id);
+  }
+  return !map.size?null:div('assist-alert',h('strong',{},say('Znovu skontrolovať','Review again')+' · '+recheck.length),
+    para(say('Vaše odpovede zostali uložené. Skontrolujte ich vzhľadom na zmenu podkladu.',
+      'Your answers are saved. Check them against the changed input.')),
+    [...map].map(([source,targets])=>div('change-source',
+      h('strong',{},say('Zmena v kroku ','Change in step ')+stepNumber(source)+' · '+stepInfo(stepNumber(source),t.locale).title),
+      div('assist-links',targets.map(id=>jump(stepLabel(stepNumber(id)),'simple/'+stepNumber(id),'textlink','chevron'))))));
+}
 // The summary projects existing checks. A completed interview never closes a
 // separate record, accepts an exclusion or changes a controller's decision.
 export function simpleReview({p, s}) {
@@ -273,11 +328,14 @@ export function simpleReview({p, s}) {
   const done = main.length - left.length;
   const recheck=main.filter(id=>reviewSources(p,id).length);
 
+  const queues=worklist(p,t.locale,details);
+  const unfinished=left.length||details.some(x=>!['done','na'].includes(x.kind))||facts.tests.length||facts.pending.length||facts.risks.length||gates.length||critical.length||facts.stop;
   return div('simple-review',
     div('review-heading',
       head(say('Čo ešte treba overiť?', 'What still needs checking?'),
-        say('O spustení rozhoduje prevádzkovateľ po posúdení rizík a podkladov.',
-          'The controller decides whether to proceed after reviewing risks and evidence.')),
+        unfinished?say('Posúdenie má otvorené body. O spustení rozhoduje prevádzkovateľ.',
+          'Open issues remain. The controller decides whether processing can start.'):
+          say('Skontrolujte dokument a rozhodnutie prevádzkovateľa.','Review the document and the controller’s decision.')),
       div('actions',
         jump(say('Podrobná kontrola', 'Full review'), 'todo', 'link-button', 'checked'),
         jump(say('Náhľad dokumentu', 'Document preview'), 'document', 'link-button', 'doc'))),
@@ -289,11 +347,13 @@ export function simpleReview({p, s}) {
       div('review-next', para(urgent ? say('Prednostne overte', 'Check this first') : say('Ďalší krok', 'Next step'), 'kicker'),
         h('strong', {}, action.message),
         jump([say('Pokračovať', 'Continue'), icon('arrow')], action.route, 'link-button primary'))),
-    recheck.length?div('assist-alert',h('strong',{},say('Zmenené podklady','Changed sources')+' · '+recheck.length),
-      para(say('Preverte súvisiace odpovede. Pôvodný text aj rozhodnutia sú zachované.',
-        'Review the affected answers. The original text and decisions have been kept.')),
-      div('assist-links',recheck.map(id=>jump(stepLabel(stepNumber(id)),'simple/'+stepNumber(id),'textlink','chevron')))):null,
-    actionPanel(worklist(p,t.locale,details)),
+    changedItems(p,recheck),
+    nextActions(p,queues,facts,left,gates),
+    h('details',{class:'review-details'},
+      h('summary',{},icon('list'),say('Všetky otázky, úlohy a odborné kontroly','All questions, tasks and detailed checks'),icon('down')),
+      para(say('Počty sa prekrývajú. Jedna odpoveď môže pomôcť pri viacerých kontrolách.',
+        'Counts overlap. One answer can support several checks.'),'hint'),
+      actionPanel(queues),
     div('review-grid review-records',
         div('review-panel',
           h('h2', {}, say('Odpovede a podklady', 'Answers and records')),
@@ -318,5 +378,5 @@ export function simpleReview({p, s}) {
             unmatched.length,unmatched[0].route,true) : null,
           row(say('Neuzavreté podmienky', 'Open decision checks'), new Set(gates.map(x => x.path.split('.')[1]).filter(id => p.gates[id])).size, 'gates'),
           row(say('Rozhodnutie', 'Decision'), recorded, 'simple/16', !!decision.length, ' review-decision'),
-          decision.length ? para(say('Doplňte alebo overte záznam rozhodnutia.', 'Complete or review the decision record.'), 'hint') : null)));
+          decision.length ? para(say('Doplňte alebo overte záznam rozhodnutia.', 'Complete or review the decision record.'), 'hint') : null))));
 }

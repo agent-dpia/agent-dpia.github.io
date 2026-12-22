@@ -54,7 +54,7 @@ const relevant={
 const applicable=(id,p)=> !p?.profile || (id==='VIDEO'?hasType(p,'camera'):usesAI(p)||!['MODELS','AIA'].includes(id));
 export function relevantLinks(id,lang,p){
   const shown=(relevant[id]||[]).filter(key=>applicable(key,p));
-  if(hasType(p,'camera') && ['F14','F19','F09','F20','F28','F38','F43','F47'].includes(id))shown.push('VIDEO');
+  if(hasType(p,'camera') && ['F14','F19','F09','F20','F23','F25','F26','F28','F32','F38','F43','F47'].includes(id))shown.push('VIDEO');
   return shown.length?registerPanel(lang,shown):null;
 }
 export function employmentConsent(p,forConsent=false) {

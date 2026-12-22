@@ -13,6 +13,7 @@ import {sharingNotice} from './components.js';
 import {archiveLink, sourceRevision, installPrintLinks} from './portable.js';
 import {watchRiskReview} from './consistency.js';
 import {firstPassSummary} from './overview.js';
+import {pendingDraft,resolveDraft} from './draft-check.js';
 import {phrase, materialRoot, setLanguages, t, language, exportName} from './i18n.js';
 import {registerEditions, schemaFor} from './editions.js';
 import {readLanguages, saveLanguages, localiseShell, uiPicker, languageSettings} from './language-controls.js';
@@ -147,6 +148,11 @@ function route() {
 
 async function chooseLanguage(ui, report) {
   try {
+    if(pendingDraft() && !await resolveDraft()){
+      const picker=document.getElementById('ui-language');
+      if(picker)picker.value=language.ui;
+      return;
+    }
     await flush();
     setLanguages(ui, report);
     saveLanguages();
@@ -1262,7 +1268,13 @@ function render() {
   if(active && !['projects','settings','library','example','ai'].includes(name)) content.prepend(scopeBar(ctx));
   document.title = name === 'ai' ? 'AgentDPIA · Bring Your Own AI' : active ? phrase('AgentDPIA — posúdenie') : 'AgentDPIA';
 }
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', async event => {
+  if(pendingDraft()){
+    if(!await resolveDraft()){
+      if(location.href===event.newURL)history.replaceState(null,'',event.oldURL);
+      return;
+    }
+  }
   notice('');
   flush().catch(() => {}).finally(() => {
     render();
@@ -1274,7 +1286,7 @@ window.addEventListener('hashchange', () => {
 });
 
 window.addEventListener('beforeunload', event => {
-  if (dirty > saved || interview.pending()) {
+  if (dirty > saved || interview.pending() || pendingDraft()) {
     event.preventDefault();
     event.returnValue = '';
   }
@@ -1290,7 +1302,7 @@ window.addEventListener('storage', () => {
 document.querySelector('#install-button').addEventListener('click', () => installApp().catch(error => notice(error.message)));
 let updating = false;
 async function saveAndUpdate() {
-  if (updating) return;
+  if (updating || (pendingDraft() && !await resolveDraft())) return;
   const pendingInterview = () => {
     if (!interview.pending()) return false;
     notice(say('Najprv dokončite alebo zrušte rozpracovaný import rozhovoru.','Finish or discard the pending interview import first.'));
@@ -1307,7 +1319,7 @@ async function saveAndUpdate() {
     // A user could have kept typing, opened a dialog or started a new
     // interview while activation was pending. Never reload those changes.
     await flush();
-    if (pendingInterview() || document.querySelector('dialog[open]') || saveProblem || dirty>saved) return;
+    if (pendingDraft() || pendingInterview() || document.querySelector('dialog[open]') || saveProblem || dirty>saved) return;
     location.reload();
   } finally { updating = false; }
 }

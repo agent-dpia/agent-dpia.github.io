@@ -47,3 +47,6 @@ import './schema35.test.mjs';
 import './guide35.test.mjs';
 import './risk35.test.mjs';
 import './profile35.test.mjs';
+import './screen36.test.mjs';
+import './risk36.test.mjs';
+import './report36.test.mjs';

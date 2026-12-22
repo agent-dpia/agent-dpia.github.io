@@ -7,7 +7,7 @@ import {testGap} from './action-details.js';
 import {questions, complete} from './guide.js';
 import {decisionGap, hasDecisionResponse} from './decision-gap.js';
 import {answerNote, decisionAdvice, decisionLabel, sameText, openQuestions} from './report-progress.js';
-import {outcomeLabels} from './screening.js';
+import {guidanceFor, outcomeLabels} from './screening.js';
 import {changeMessage} from './defaults.js';
 import {firstFollowUp} from './adaptive-report.js';
 import {reviewSources} from './context-ledger.js';
@@ -87,8 +87,6 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
   const projected = p.risks.filter(r => r.residualBasis === 'projected');
   const high = p.risks.filter(r => r.legalHigh === 'yes');
   const priority = failed.find(x=>x.critical) || blockers[0] || failed[0] || warnings.find(x=>x !== conflict);
-  const action = priority?.source === 'action' && p.system?.actions.find(row=>row.details?.id===priority.actionId);
-  const trial = action && action.details.tests[Number(priority.path.split('.')[3])];
   const control = p.controls.find(c => c.id === priority?.controlId || priority?.path.startsWith('controls.'+c.id+'.')) ||
     (!priority && p.controls.find(c=>c.validation==='notdone'));
   const risk = high[0] || p.risks.find(r => priority?.riskIds?.includes(r.id) || priority?.path.startsWith('risks.'+r.id+'.')) ||
@@ -112,12 +110,16 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
   const ratio = (count, total) => count + label(/^(?:[467]\d?|1[467]|1\d\d)$/.test(total) ? ' zo ' : ' z ', ' of ') + total;
   const screen = p.screening ? p.screening.outcome && outcomeLabels[p.screening.outcome] :
     [...new Set([clean(p.worksheets.k02.prompts.v7), clean(p.fields.F09.text)])].filter(Boolean).join(' · ');
+  // The guidance is generated from the screening facts. Neither an unanswered
+  // screening nor an old screening outcome constitutes a launch decision.
+  const adviceTitle = p.screening && guidanceFor(p,tr).title;
+  const pendingConclusion = label('Čaká na rozhodnutie', 'Awaiting a decision');
   const article = p.gates.G04;
 
   add('# ' + esc(clean(p.name)));
   add('**' + label('Podklad pre vedenie', 'Decision brief') + '** · ' + reportDate(p.updatedAt) +
     ' · ' + (issues.length ? label('Otvorené body', 'Open items') : label('Na odbornú kontrolu','For expert review')));
-  block(label('Rozhodnutie prevádzkovateľa', 'Controller’s decision'),
+  block(label('Rozhodnutie prevádzkovateľa o spustení', 'Controller’s launch decision'),
     join(decisionLabel(p), d.actor, d.date),
     conflict?.message,
     d.state && decisionGap(p,tr.locale) && label('Záznam rozhodnutia je neúplný. Preverte ho v DPIA.',
@@ -141,7 +143,10 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
       label('Pred spustením overte, či pôvodné rozhodnutie ešte platí.',
         'Before launch, check whether the original decision still applies.'));
   block(label('Stav posúdenia','Assessment status'),
-    join(label('Potreba DPIA','Screening'),screen || missing,
+    adviceTitle && join(label('Odporúčanie AgentDPIA','AgentDPIA guidance'),adviceTitle),
+    join(p.screening ? label('Záver prevádzkovateľa o potrebe DPIA','Controller’s conclusion on the need for a DPIA') :
+      label('Potreba DPIA','Screening'),screen || pendingConclusion,
+      p.screening?.recheck && label('Skorší záver treba znovu posúdiť.','Reassess the earlier conclusion.'),
       !complete(p,'F09') && label('Screening má otvorené body','Screening has open items')),
     p.risks.length ? join(label('Riziká s chýbajúcim hodnotením','Risks without a complete rating'),ratio(unrated,p.risks.length)) :
       !note.risk && label('Scenáre rizík zatiaľ chýbajú.', 'No risk scenarios recorded yet.'),
@@ -154,15 +159,50 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
       !note.safeguard && label('Opatrenia zatiaľ chýbajú.','No safeguards recorded yet.'),
     critical.length && join(label('Kritické opatrenia bez preukázanej účinnosti','Critical safeguards with unconfirmed effectiveness'),
       ratio(unsupported,critical.length)));
+  // Record every blocking finding and failed test. Group them by safeguard
+  // so its owner, deadlines and expected proof need to appear only once.
+  const urgent = new Set([...blockers,...failed]);
+  const byControl = new Map(), safeguards = new Map(p.controls.map(c=>[c.id,c]));
+  for (const item of urgent) {
+    if (!byControl.has(item.controlId)) byControl.set(item.controlId, []);
+    const trial = item.source === 'action' && p.system?.actions.find(row=>
+      row.details?.id === item.actionId)?.details.tests[Number(item.path.split('.')[3])];
+    const c=safeguards.get(item.controlId);
+    const result = item.kind === 'failed' && (trial ? trial.actual : c?.results);
+    const message = item.kind==='pending' && item.source==='control' && c ?
+      join(label('Kritické opatrenie','Critical safeguard'),name(c),label('Skúška čaká na výsledok.','Test result pending.')) :
+      item.message;
+    byControl.get(item.controlId).push(join(message,result));
+  }
+  const followThrough = c => {
+    const plan = verifyPlan(p,c);
+    return join(clean(c.owner) || unassigned(),
+      clean(c.deadline) ? join(label('Zavedenie','Implementation'),c.deadline) : missingDate(),
+      clean(c.verifier) && join(label('Kontroluje','Verifier'),c.verifier),
+      clean(plan?.due) && join(label('Termín skúšky','Test due'),plan.due),
+      clean(plan?.proof) ? join(label('Očakávaný doklad','Expected evidence'),plan.proof) :
+        label('Určte požadovaný doklad.','Specify the evidence needed.'),
+      c.remediation, c.retest);
+  };
+  const findingRows = [], actions = new Set();
+  for (const [id,messages] of byControl) {
+    const c = safeguards.get(id);
+    findingRows.push(...messages);
+    if (c) {
+      findingRows.push(followThrough(c));
+      actions.add(testAction(c));
+    }
+  }
   block(label('Čo treba vyriešiť', 'What needs attention'),
     join(blocked.length && label('Prekážky v podmienkach rozhodnutia','Blocked decision conditions') + ' · ' + blocked.length,
       blockers.length && label('Kritické zistenia','Critical findings') + ' · ' + blockers.length,
       failed.length && label('Záznamy o zlyhaní', 'Failed test records') + ' · ' + failed.length),
-    priority?.message,
-    priority?.kind === 'failed' && (trial ? trial.actual : control?.results),
-    ...p.controls.filter(c=>c!==control && c.critical==='yes' && c.validation==='fail').slice(0,2).map(c=>
-      join(label('Ďalšia neúspešná kritická skúška','Another critical test failed'),c.title,c.results)),
-    focus && focus.id !== 'G04' && join(focus.title, gateLabel(p.gates[focus.id]),p.gates[focus.id].reason));
+    ...findingRows,
+    priority && !urgent.has(priority) && priority.message,
+    ...open.filter(g=>g.id !== 'G04').map(g=>{
+      const gate=p.gates[g.id];
+      return join(g.title,gateLabel(gate),gate.reason,gate.owner || unassigned(),gate.condition);
+    }));
   block(label('Riziko pre ľudí', 'Risk to people'),
     note.risk,
     risk && join(name(risk),risk.harm),
@@ -186,19 +226,16 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
     !p.risks.length && label('Chýbajú záznamy o rizikách. Záver o zostávajúcom riziku a potrebe konzultácie nie je podložený hodnotením rizík.',
       'No risks recorded. The conclusion about residual risk and consultation lacks a recorded risk assessment.'),
     answer('F56') || label('Záver k čl. 36 chýba.','No Article 36 conclusion recorded.'),
-    join(label('Výsledok kontroly pred rozhodnutím','Pre-decision check'),gateLabel(article),article.reason),
+    join(label('Výsledok kontroly pred rozhodnutím','Pre-decision check'),gateLabel(article),article.reason,
+      gateOpen(article) && (article.owner || unassigned()),gateOpen(article) && article.condition),
     high.length && join(label('Zaznamenané pretrvávajúce vysoké riziká','Recorded remaining high risks'),String(high.length)),
     (high.length || blockers.length || projected.length || postTest.some(review) || unrated) &&
       label('Preverte aktuálne riziko a postup podľa čl. 36.','Review current risk and Article 36.') +
       (projected.length ? label(' Samotný predpoklad nedokladá účinnosť.',' A projection alone cannot establish effectiveness.') : ''));
   block(label('Ďalší postup', 'Next steps'),
     note.commitments,
-    control && join(clean(control.owner) || unassigned(),
-      clean(control.deadline) && join(label('Zavedenie','Implementation'),control.deadline),
-      clean(control.verifier) && join(label('Kontroluje','Verifier'),control.verifier),
-      clean(verifyPlan(p,control)?.due) && join(label('Termín skúšky','Test due'),verifyPlan(p,control).due),
-      control.remediation, control.retest, testAction(control)),
-    focus && join(focus.title,clean(p.gates[focus.id].owner) || unassigned(),p.gates[focus.id].condition),
+    ...actions,
+    control && !byControl.has(control.id) && join(name(control),followThrough(control),testAction(control)),
     !focus && !control && !pending.length && !note.commitments && issues.length &&
       join(label('Preverte otvorené body v akčnom pláne.','Review open items in the action plan.'),
         risk && review(risk) && join(name(risk),clean(risk.owner) || unassigned(),clean(risk.deadline) || missingDate())),
@@ -360,7 +397,11 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
   openQuestions({p,s,follow,issues,tasks,add,esc},{plan:true});
   for (const [title, rows] of [[label('Prílohy na overenie','Schedules to check'), sheets], [label('Scenáre na overenie','Scenarios to check'),pending]]) {
     add('**' + title + '** · ' + rows.length);
-    if (rows.length) add(rows.map(x=>esc(rows===sheets ? x.title : x.id+' '+x.title)).join('  \n'));
+    if (rows.length) add(rows.map(x=>{
+      if(rows===sheets) return esc(x.title.replace(/^(K\d{2}|INFO-01|SYN-M1) /u,''));
+      const local = p.risks.filter(r=>r.sourceId===x.id).map(name);
+      return esc(local.length ? [...new Set(local)].join(' / ') : x.title);
+    }).join('  \n'));
   }
   add(label('Podrobný zoznam kontrol a zdroje sú v auditnej prílohe.',
     'See the audit annex for the detailed checks and sources.'));

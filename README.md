@@ -28,6 +28,10 @@ V **Prehľade** si vyberte tému alebo priamo jednu zo 16 hlavných otázok. Spr
 - V téme **Riziká a ochrana** si vyberte konkrétne riziko. Pri ňom môžete upraviť východiskové hodnotenie, prepojené opatrenia, skúšky, dôkazy, nápravu aj zostávajúce riziko. V časti **Na overenie** môžete zo záväzku pripraviť alebo prepojiť úlohu.
 - V poslednej téme nájdete **Údaje o posúdení**. Návrhy verzie, dátumu a vydania metodiky vložíte jednotlivo. Skontrolujte aj prípadné výnimky. Pri každej zo šiestich podmienok spustenia uveďte samostatný výsledok a dôvod. Ak platí totožný rozsah, môžete ho použiť aj pri inej podmienke. Výsledky sa neprenášajú.
 
+Ak pri odchode z otázky zostali v návrhu vybrané možnosti, skontrolujte náhľad celej odpovede. Môžete ich pridať, pokračovať bez nich alebo sa vrátiť k úprave. Pred zatvorením prehliadača vložte aj tie možnosti, ktoré chcete zachovať.
+
+V kroku 7 posúďte právny základ pre každý účel. Pri oprávnenom záujme môžete samostatne opísať konkrétny záujem, nevyhnutnosť spracúvania a vyváženie práv. Vložený návrh skontrolujte a doložte. Vydanie metodiky v posúdení evidujte oddelene od verzie aplikácie.
+
 ## Pomoc s účelom a priebehom úlohy
 
 1. Vyberte, na čo používate osobné údaje, alebo účel opíšte vlastnými slovami. Ďalšie použitia údajov označte osobitne. Ak máte viac účelov, vyberte si jeden pre príklady. Tým sa mení iba pomôcka.
@@ -56,7 +60,7 @@ Pri otázkach, ku ktorým už sú podklady, skontrolujte pôvodný záznam. Cez 
 
 Overovateľa, plánovaný termín skúšky a očakávaný doklad zadajte pri konkrétnom opatrení v kroku 12. Po skúške zaznamenajte skutočný výsledok a dôkaz. Údaj o overovateľovi sa zobrazí aj pri rozdelení zodpovedností v kroku 4.
 
-V záverečnom prehľade si vyberte doplnenie údajov, úlohy pre kolegov, odborné posúdenie alebo overenie opatrení. Prvé a tretie číslo vyjadrujú počet tém. Tá istá téma môže potrebovať údaje aj posúdenie. Jedna úloha alebo opatrenie sa v príslušnom zozname zobrazí raz. Cez **Doplňujúce otázky podľa stavu** sa dostanete aj k odloženým bodom.
+V záverečnom prehľade nájdete, čo môžete riešiť teraz, na čo čakáte a čo bude nasledovať. Kritické opatrenia s otvorenou skúškou uvidíte priamo v prehľade. Rozbaľte **Všetky otázky, úlohy a odborné kontroly**, ak chcete prejsť aj odložené body. Počty nesčítavajte. Jedna téma môže potrebovať údaje aj posúdenie.
 
 ## Pripraviť DPIA s vlastnou AI
 
@@ -139,7 +143,7 @@ V Safari môžu miestne dáta po siedmich dňoch používania prehliadača bez i
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 3.0.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 3.1.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

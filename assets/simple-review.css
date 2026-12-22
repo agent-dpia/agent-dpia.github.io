@@ -295,3 +295,20 @@
 @media (max-width: 380px) {
   .simple-review .review-set .review-group > summary {padding-inline: 2px; gap: 6px}
 }
+
+.simple-review .next-groups {margin-block:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;align-items:start}
+.simple-review .next-group {background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;overflow-wrap:anywhere}
+.simple-review .next-group h2 {margin:0 0 10px;font:650 1.02rem/1.35 var(--sans)}
+.simple-review .next-group .review-action-link {color:var(--green);font-weight:550;text-decoration:none}
+.simple-review .next-group .review-action-link:hover {text-decoration:underline}
+.simple-review .next-group .review-action-link,.simple-review .next-group .work-link {padding:11px 0;line-height:1.45;display:flex;align-items:center;justify-content:space-between;font-size:.92rem;border-top:1px solid var(--line);gap:10px;overflow-wrap:anywhere}
+.simple-review .next-group .review-action-link>svg:first-child {order:1}
+.simple-review .next-group .review-action-link svg {flex-shrink:0}
+.simple-review .next-group .work-link strong {font-weight:550}
+.simple-review .next-group .work-link small {display:block;margin-bottom:4px;color:var(--muted)}
+.simple-review .next-group .work-link>div {min-width:0}
+.simple-review .review-details>summary {display:flex;align-items:center;font-weight:650;gap:12px;padding:16px 3px;color:var(--green)}
+.simple-review .review-details>summary svg:last-child {margin-left:auto}
+.simple-review .review-details[open]>summary svg:last-child {transform:rotate(180deg)}
+.simple-review .review-details>.hint {margin-bottom:14px}
+.simple-review .change-source {margin-top:10px}

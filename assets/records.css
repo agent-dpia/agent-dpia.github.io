@@ -69,6 +69,26 @@
 .scale-help:empty {display:none;}
 .risk-picker .picklist {max-block-size:18rem;overflow:auto;padding:.35rem;}
 
+.rating-choice,.rating-periods,.rating-deviation {
+  display:grid;
+  justify-items:start;
+  grid-template-columns:minmax(0,1fr);
+  gap:.35rem;
+  margin-block:.75rem;
+  padding:.8rem;
+  border-radius:.75rem;
+  color:var(--deep);
+  background:var(--mint);
+  overflow-wrap:anywhere;
+  font-size:.91rem;
+}
+.rating-deviation {background:var(--amber);color:var(--warn)}
+.rating-tools p,.rating-deviation p {font-size:inherit;color:inherit;margin:0}
+.rating-tools :is(button,select,a),.rating-deviation button {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.rating-periods strong {white-space:pre-wrap;overflow-wrap:anywhere}
+.rating-tools .rating-feedback {color:var(--deep);font-size:.92rem;overflow-wrap:anywhere}
+.rating-tools .rating-feedback:empty {display:none}
+
 /* The labels describe the recorded state even when colour is unavailable. */
 .safeguard-stages {
   margin-block:1.15rem;

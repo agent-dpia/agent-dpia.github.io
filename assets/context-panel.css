@@ -45,3 +45,21 @@
   .assist .assist-fold textarea[readonly] {font-size:1rem}
   .assist-preview button {white-space:normal;max-width:100%}
 }
+
+.draft-check .prose {margin:10px 0;padding:14px;background:var(--soft);border-radius:12px;max-height:36vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.basis-choices,.basis-help {border:1px solid var(--line);border-radius:15px;display:grid;gap:12px;padding:clamp(12px,2vw,20px);min-width:0;overflow-wrap:anywhere}
+.basis-choices h3,.basis-choices p,.basis-help p,.basis-help ol {margin:0}
+.basis-choices h3 {font-size:1.04rem}
+.basis-help ol {padding-left:22px}
+.basis-help li+li,.basis-tips p+p,.basis-tips .textlink {margin-top:7px}
+.basis-help .soft,.basis-help a {justify-self:start}
+.basis-help,.basis-example {background:var(--soft);font-size:.94rem}
+.basis-example {padding:12px 14px;border-radius:10px}
+.basis-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px}
+.basis-grid label {align-items:start;padding:9px 10px;display:flex;gap:8px;cursor:pointer;border:1px solid var(--line);border-radius:10px;font-size:.95rem}
+.basis-grid label:has(:checked) {border-color:var(--accent,#007166);background:#edf8f5}
+.basis-grid small {font-size:.8rem;margin-left:6px;white-space:nowrap;color:var(--muted)}
+.basis-grid input {flex-shrink:0}
+.basis-grid span {min-width:0}
+.basis-tips:empty {display:none}
+.basis-writing {display:grid;gap:15px}

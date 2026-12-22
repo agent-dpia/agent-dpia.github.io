@@ -1,3 +1,5 @@
+import {basisGuide,interestHelp,cameraRetention} from './basis-guide.js';
+import {pendingDraft,resolveDraft} from './draft-check.js';
 import {relevantLinks,employmentConsent,consentNote} from './scope.js';
 import {contextPanel,reviewAlert,readOnlyContext} from './context-panel.js';
 import {rememberUse} from './context-ledger.js';
@@ -200,9 +202,13 @@ function editor(ctx,id,main,onUpdate,advance) {
       'Add a record or indicate that you are waiting for information.');
   };
   paint();
-  let law,consent,refreshDraft=()=>{};
+  let law,consent,basis,follow,refreshDraft=()=>{};
   function edit() {
     refreshDraft();
+    if(basis){
+      basis.refresh();
+      if(follow)follow.hidden=a.choices.includes('F25-06')&&!g.signals?.F25;
+    }
     if (a.status!=='waiting') a.status='working';
     if (consent) consent.hidden=!employmentConsent(p);
     if (law) law.hidden=!a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
@@ -224,7 +230,8 @@ function editor(ctx,id,main,onUpdate,advance) {
     paint();
     onUpdate();
   });
-  function confirm(andNext=false) {
+  async function confirm(andNext=false) {
+    if(main && pendingDraft() && !await resolveDraft())return;
     const gap = fieldGap(p,id);
     if (!main && pending) {
       warn(say('Najprv uzavrite úlohu v časti Na overenie.','Resolve the open task under To verify first.'));
@@ -259,6 +266,7 @@ function editor(ctx,id,main,onUpdate,advance) {
     }
   }
   const task=action(pending ? say('Upraviť úlohu','Edit task') : main?say('Potrebujem informácie','I need information'):say('Zatiaľ neviem','I don’t know yet'),async()=>{
+    if(pendingDraft() && !await resolveDraft())return;
     if (await makeTask(ctx,id,nameOf(id),'',main?'advance':'stay')) {
       if (main) advance();
       else {paint();onUpdate();ctx.render();}
@@ -304,6 +312,15 @@ function editor(ctx,id,main,onUpdate,advance) {
       attrs:{placeholder:say('Opíšte svoj prípad vlastnými slovami…','Describe your case in your own words…')}});
     let skip=new Set();
     if(main && native) box.append(readOnlyContext(p,id));
+    if(main && id==='F25'){
+      basis=basisGuide(p,f,edit);
+      box.append(basis.panel);
+    }
+    if(id==='F26')box.append(interestHelp(p,text.querySelector('textarea'),edit));
+    if(id==='F20'||id==='F23'){
+      const retention=cameraRetention(p);
+      if(retention)box.append(retention);
+    }
     if(main && !native && !['F14','F19'].includes(id)) {
       const help=contextPanel(ctx,id,text.querySelector('textarea'),edit,warn);
       box.append(help.panel);
@@ -337,10 +354,14 @@ function editor(ctx,id,main,onUpdate,advance) {
         refreshDraft=flow.refresh;
         box.append(flow.box);
       }
-      const options=choicesFor(f,a,edit);
+      const options=basis?null:choicesFor(f,a,edit);
       if (options) box.append(options);
     }
-    if (main && signals[id]) box.append(followUp(p,id,edit));
+    if (main && signals[id]){
+      follow=followUp(p,id,edit);
+      if(basis)follow.hidden=a.choices.includes('F25-06')&&!g.signals?.F25;
+      box.append(follow);
+    }
     const reuse=div('simple-suggestions');
     function refreshReuse(){
       const panel=renderReuse();

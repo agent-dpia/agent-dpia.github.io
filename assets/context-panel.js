@@ -1,3 +1,4 @@
+import {trackDraft} from './draft-check.js';
 import {h} from './ui.js';
 import {action,choice,div,fold,jump,para} from './components.js';
 import {language} from './i18n.js';
@@ -129,14 +130,27 @@ export function contextPanel(ctx,id,area,edit,warn) {
     else selected.delete(item.key);
     refresh();
   }
+  function combined(text,accepted){
+    return (id==='F01' && accepted[0]?.key==='screen:controller'?[text,a.text]:[a.text.trimEnd(),text]).filter(Boolean).join('\n\n');
+  }
+  function finalText(){
+    const {text,accepted}=combineFragments([...selected.values()],a.text,id);
+    return text?combined(text,accepted):'';
+  }
+  trackDraft(panel,{preview:finalText,apply,clear,focus:()=>insert.focus()});
+  const result=para('','prose');
+  const summaryText=panelFold(say('Ako bude vyzerať celá odpoveď?','Preview the full answer'),result);
+  draft.append(summaryText);
   function refresh() {
     const {text,accepted}=combineFragments([...selected.values()],a.text,id);
     draft.hidden=!selected.size;
     preview.textContent=text;
+    result.textContent=finalText();
+    summaryText.hidden=!text||!a.text.trim();
     insert.textContent=a.text.trim()?(id==='F01' && accepted[0]?.key==='screen:controller'?
       say('Vložiť pred odpoveď','Insert before answer'):say('Pridať k odpovedi','Append to answer')):say('Vložiť do odpovede','Insert into answer');
     insert.disabled=!text;
-    info.textContent=text?say('Po vložení text upravte a skontrolujte.','Edit and review the text after inserting it.'):
+    info.textContent=text?say('Výber je zatiaľ iba v návrhu. Po vložení môžete text upraviť.','Your selections are still a draft. You can edit the text after inserting it.'):
       say('Vybraný text už v odpovedi je.','The selected text is already in your answer.');
   }
   function clear(){
@@ -154,7 +168,7 @@ export function contextPanel(ctx,id,area,edit,warn) {
         'A source changed. Reopen this step and check the selection.'));
       return;
     }
-    const next=(id==='F01' && accepted[0]?.key==='screen:controller'?[text,a.text]:[a.text.trimEnd(),text]).filter(Boolean).join('\n\n');
+    const next=combined(text,accepted);
     if(next.length>LIMITS.text) return warn(say('Návrh je príliš dlhý. Vyberte kratšiu časť.',
       'The draft is too long. Select a shorter passage.'));
     if(!rememberUse(p,id,accepted,lang)) return warn(say('V histórii už nie je miesto. Text môžete doplniť ručne.',
@@ -162,6 +176,7 @@ export function contextPanel(ctx,id,area,edit,warn) {
     area.value=a.text=next;
     clear();edit();
     area.focus();area.scrollIntoView({block:'center'});
+    return true;
   }
   const summary=evidenceBlock(p,id);
   if(summary) panel.append(summary);
@@ -175,7 +190,7 @@ export function contextPanel(ctx,id,area,edit,warn) {
     options.append(label);
   }
   panel.append(div('assist-more',heading(say('Čo ešte doplniť','What to add'),'audit'),tag(para(contextCopy(profile,lang).prompts[id]||hints.question,'assist-question'),'contextTip'),
-    heading(say('Možné odpovede','Suggested wording'),'suggested'),
+    heading(id==='F25'?say('Ďalšie situácie na preverenie','Other circumstances to check'):say('Možné odpovede','Suggested wording'),'suggested'),
     para(say('Vyberte iba to, čo u vás platí, alebo odpovedzte vlastnými slovami.',
       'Choose only what applies or write your own answer.'),'hint'),options),draft);
   area.addEventListener('input',refresh);

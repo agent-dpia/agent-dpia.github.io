@@ -29,6 +29,10 @@ Select a topic or any of the 16 main questions in **Overview**. The guide covers
 - In **Risks and safeguards**, select a risk to review or edit the original assessment, linked safeguards, tests, evidence, remedy and remaining risk. In **To verify** you can create or link a task from a commitment.
 - In the last topic, open **Assessment details**. Insert suggestions for the revision, date and methodology individually. Check exceptions and departures. Record a separate finding and reason for each of the six launch checks. If another check has exactly the same scope, you can copy those details. Findings stay separate.
 
+If selections are still in the draft when you leave a question, check the preview of the full answer. Add the selections, continue without them or return to editing. Insert any selections you want to keep before closing the browser.
+
+In step 7, assess the legal basis for each purpose. For legitimate interests, you can separately record the specific interest, necessity and the balancing of rights. Review the draft and support it with evidence. Record the methodology edition separately from the app version.
+
 ## Help with the purpose and the task
 
 1. Choose what you use personal data for or describe the purpose in your own words. Record additional uses separately. When several purposes apply, choose which one to illustrate. This only changes the writing aid.
@@ -57,7 +61,7 @@ Where records already exist, check the source. Select **Use this entry** to link
 
 Enter the verifier, planned test date and expected record on the specific safeguard in step 12. Record actual results and evidence after testing. The verifier also appears in the list of roles in step 4.
 
-The final review groups work into missing information, team tasks, professional review and safeguards to verify. The first and third counts are topics. The same topic can require both information and review. Each task or safeguard appears once in its respective list. Expand **Follow-up questions by status** for all items, including deferred ones.
+The final review shows what you can do now, what you are waiting for and what comes next. Critical safeguards with outstanding checks appear directly in the review. Expand **All questions, tasks and detailed checks** to see deferred items too. Counts overlap because a topic can require both information and review.
 
 ## Prepare a DPIA with your own AI
 
@@ -140,7 +144,7 @@ Safari may remove local data after seven days of browser use without interaction
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 3.0.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 3.1.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

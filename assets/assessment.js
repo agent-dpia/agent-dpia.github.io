@@ -1,6 +1,6 @@
 import {phrase, bindLabels, t} from './i18n.js';
-// Display and consistency checks only. The optional SYN-M1 scale comes from
-// 09-firemny-postup-a-prilohy.md. It never sets an answer or an Art. 36 outcome.
+// The optional SYN-M1 scale comes from 09-firemny-postup-a-prilohy.md.
+// It does not determine the organisation's method or an Article 36 outcome.
 import {
   riskEnums,
   controlEnums
@@ -18,6 +18,21 @@ export function referenceLevel(severity, likelihood) {
   return matrix[+severity[1] - 1][+likelihood[1] - 1];
 }
 
+// A source identifier, not a declaration that the controller adopted the
+// method. Record the edition of the methodology rather than the app build.
+export function referenceMethod(schema) {
+  return 'SYN-M1 · AgentDPIA ' + schema.methodology + ' · Z1–Z4 × P1–P4';
+}
+
+// The period belongs to the risk record and is shared by the two estimates.
+// Reuse is explicit, limited to existing risks and never replaces an entry.
+export function shareHorizon(risks, source) {
+  if (!risks.includes(source) || !source.horizon.trim()) return 0;
+  const targets = risks.filter(row => !row.horizon.trim());
+  for (const row of targets) row.horizon = source.horizon;
+  return targets.length;
+}
+
 export function estimate(r, stage) {
   const level = r[stage + 'Level'],
     reason = r[stage + 'Reason'].trim();
@@ -30,7 +45,9 @@ export function estimate(r, stage) {
   if (level && level !== 'unknown') {
     if (!expected || expected === 'unknown') differences.push(
       phrase('Chýba podklad pre závažnosť alebo pravdepodobnosť. Zvážte voľbu „Nehodnotiteľné“.'));
-    if (!r.method.trim() || !r.horizon.trim()) differences.push(phrase('Doplňte metódu s verziou a obdobie hodnotenia.'));
+    if (!r.method.trim() && !r.horizon.trim()) differences.push(phrase('Doplňte metódu s verziou a obdobie hodnotenia.'));
+    else if (!r.method.trim()) differences.push(t.locale==='en'?'Add the method and its version.':'Doplňte metódu a jej verziu.');
+    else if (!r.horizon.trim()) differences.push(t.locale==='en'?'Add the assessment period.':'Doplňte obdobie hodnotenia.');
     if (!reason) differences.push(phrase('Vysvetlite dôvody odhadu.'));
   }
   const different = level && expected && expected !== 'unknown' && level !== expected && level !== 'unknown';
@@ -42,6 +59,8 @@ export function estimate(r, stage) {
   return {
     name,
     expected,
+    comparison,
+    gaps: differences.join(' '),
     message,
     pending: differences.length > 0,
     value

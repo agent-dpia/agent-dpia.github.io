@@ -72,6 +72,7 @@ import {
 
 import { catalogName, severity, probability } from './catalog-names.js';
 import {actionLinks} from './system-editor.js';
+import {ratingTools,deviationPrompt} from './rating-tools.js';
 
 const say = (sk, en) => t.locale === 'en' ? en : sk;
 
@@ -523,15 +524,17 @@ const reviewFields = 'legalHigh legalHighReason';
 function ratingPanel(ctx, r, notify) {
   const inputs = keys => inputGroup(ctx, r, riskFields, riskEnums, keys, 'risks', notify);
   const shared = inputs(sharedFields);
+  const tools = ratingTools(ctx,r,shared,notify);
   for (const input of shared.querySelectorAll('[data-key]')) {
     reuse(ctx, 'risks', r, input.dataset.key, input.closest('label'), notify);
   }
   const stages = div('rating-pair');
-  const refresh = [];
+  const refresh = [tools.refresh];
   for (const [stage, keys] of Object.entries(ratingFields)) {
     const before = stage === 'inherent';
     const group = inputs(keys);
     const level = group.querySelector('[data-key="' + stage + 'Level"]');
+    const deviation = deviationPrompt(group.querySelector('[data-key="' + stage + 'Reason"]').closest('label'));
     const status = h('div', { class: 'estimate', 'aria-live': 'polite' });
     // Native select text may be clipped by the browser at narrow widths.
     const explanation = para('', 'scale-help');
@@ -549,7 +552,7 @@ function ratingPanel(ctx, r, notify) {
       notify();
     }, 'soft');
     status.append(output, apply, message);
-    level.closest('label').after(status);
+    level.closest('label').after(status,deviation.view);
     const heading = before ? t('records.before', phrase('Pred ďalšími opatreniami')) :
       t('records.after', phrase('Po ďalších opatreniach'));
     stages.append(h('section', { class: 'rating-stage', 'aria-label': heading }, h('h3', {}, heading), group));
@@ -569,7 +572,8 @@ function ratingPanel(ctx, r, notify) {
       apply.hidden = !possible || e.expected === level.value;
       const gap = !level.value ? t('records.missingRating', phrase('Vyberte stupeň rizika. Bez neho zostane hodnotenie otvorené.')) :
         !hasLevel ? t('records.unclearRating', phrase('Vysvetlite, čo treba na posúdenie ešte zistiť.')) : '';
-      const text = [gap, e.message].filter(Boolean).join(' ');
+      deviation.refresh(e);
+      const text = [gap, e.gaps].filter(Boolean).join(' ');
       if (message.textContent !== text) message.textContent = text;
       message.hidden = !message.textContent;
       status.classList.toggle('needs-review', !hasLevel || e.pending);
@@ -580,7 +584,7 @@ function ratingPanel(ctx, r, notify) {
     h('h2', {}, t('records.ratings', phrase('Aké veľké je riziko pre ľudí?'))),
     para(t('records.period', phrase('Porovnajte tú istú ujmu za rovnaké obdobie. Ak podklady chýbajú, môžete odhad nechať otvorený.')), 'hint'),
     jump(t('records.openScale', phrase('Ako funguje voliteľná stupnica?')), 'worksheets/syn-m1'),
-    shared, stages,
+    shared, tools.view, stages,
     h('h3', {}, t('records.legalReview', phrase('Samostatné posúdenie vysokého rizika'))),
     para(say('Posúďte dnešný stav podľa toho, čo bolo skutočne overené. Pri nedostatku podkladov vyberte neistý výsledok. Predpoklad po plánovaných zmenách nestačí na určenie ďalšieho postupu podľa článku 36.',
       'Assess the current position using what you have actually verified. Choose “Uncertain” if evidence is missing. A projection alone cannot settle the next step under Article 36.'),'hint'),

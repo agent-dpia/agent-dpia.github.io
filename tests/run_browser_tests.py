@@ -5,7 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os, subprocess, sys, tempfile, threading
 
 ROOT = Path(__file__).resolve().parents[1]
-SUITES = ['profile_ui_test.py', 'updates_ui_test.py', 'context_reuse_test.py', 'context_ui_test.py', 'advisory_ui_test.py', 'topics_ui_test.py', 'adaptive_ui_test.py', 'records27_test.py', 'simple_ui_test.py', 'interview_ui_test.py','journey24_test.py', 'records24_test.py', 'en_guide_test.py', 'en_screen_test.py', 'en_records_test.py', 'persistence_test.py', 'ui_test.py', 'edge_test.py',
+SUITES = ['draft_ui_test.py', 'profile_ui_test.py', 'updates_ui_test.py', 'context_reuse_test.py', 'context_ui_test.py', 'advisory_ui_test.py', 'topics_ui_test.py', 'adaptive_ui_test.py', 'records27_test.py', 'simple_ui_test.py', 'interview_ui_test.py','journey24_test.py', 'records24_test.py', 'en_guide_test.py', 'en_screen_test.py', 'en_records_test.py', 'persistence_test.py', 'ui_test.py', 'edge_test.py',
           'recovery_test.py', 'backup_test.py', 'lifecycle_test.py','dpo_test.py','flow_test.py','risk_ui_test.py','system_test.py',
           'screening_test.py','purposes_test.py','actions_test.py','guide241_test.py','action241_test.py']
 

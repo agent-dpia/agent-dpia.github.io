@@ -8,6 +8,9 @@ import {exportMarkdown,continueToDpia} from './model.js';
 import {forgetSource} from './screen-links.js';
 import {allNegative,genericReason,genericSource} from './screen-advice.js';
 import {scopeText,legalLinks} from './scope.js';
+import {hasType} from './profile.js';
+import {trackDraft} from './draft-check.js';
+import {screenExample,scalePanel,placePanel,placeReasonHint,placeDecision,placeDecisionHint} from './screen-context.js';
 import {sharedPanel,remainingQuestion,renumber,previousFacts,highHelp,adviceCard} from './screen-steps.js';
 import {freshCountry,freshScreening,screenIssues,guidanceFor,criteriaLabels,criteriaHints,
   legalLabels,legalHints,answerLabels,listLabels,outcomeLabels} from './screening.js';
@@ -117,9 +120,12 @@ function output(ctx) {
   return view;
 }
 
-function question(group,key,i,row,changed,s) {
+function question(group,key,i,row,changed,s,p) {
   const policy=group==='legal';
-  const label=(policy && remainingQuestion(s,key)) || (policy?legalLabels:criteriaLabels)[key];
+  const place=policy && key==='c';
+  const scale=!policy && key==='scale';
+  const label=place?say('Sledovanie verejne prístupných miest','Monitoring publicly accessible areas'):
+    (policy && remainingQuestion(s,key)) || (policy?legalLabels:criteriaLabels)[key];
   const hint=(policy?legalHints:criteriaHints)[key];
   const prefix=group+'-'+key;
   const details=div('screen-answer');
@@ -128,7 +134,7 @@ function question(group,key,i,row,changed,s) {
     paint();
     changed();
   },{id:prefix+'-reason',rows:2,
-    attrs:{placeholder:phrase('Uveďte konkrétnu okolnosť alebo čo ešte treba zistiť.')}});
+    attrs:{placeholder:place?placeReasonHint():phrase('Uveďte konkrétnu okolnosť alebo čo ešte treba zistiť.')}});
   const source=field(msg('evidence',phrase('Podklad alebo odkaz')),row,'source',changed,{id:prefix+'-source',rows:2,
     attrs:{placeholder:phrase('Napríklad názov dokumentu, jeho verzia a konkrétna časť.')}});
   const sourcePanel=h('details',{class:'screen-proof',open:!!row.source},h('summary',{},phrase('Pridať podklad alebo odkaz')),source);
@@ -142,10 +148,11 @@ function question(group,key,i,row,changed,s) {
   const check=div('reason-review',para(''),confirm);
   const vague=para(say('Vysvetlite, prečo odpoveď platí pre túto konkrétnu operáciu.',
     'Explain why this answer applies to this particular operation.'),'reason-review');
-  details.append(check,reason,vague,sourcePanel);
+  details.append(check,reason,vague);
+  if(!place)details.append(sourcePanel);
   const answers=div('screen-picks');
   function paint() {
-    details.hidden=!hasContent(row);
+    details.hidden=!place && !hasContent(row);
     check.hidden=!row.reviewReason;
     if(row.reviewReason) check.querySelector('p').textContent=say(
       'Dôvod patrí k skoršej odpovedi „'+answerLabels[row.reviewReason]+'“. Upravte ho alebo po kontrole potvrďte.',
@@ -166,15 +173,27 @@ function question(group,key,i,row,changed,s) {
     },'radio',prefix,code));
   }
   paint();
+  if(place) {
+    const title=h('strong',{id:'monitoring-conditions'},placeDecision());
+    answers.setAttribute('role','radiogroup');
+    answers.setAttribute('aria-labelledby',title.id);
+    return h('fieldset',{class:'screen-item','data-question':prefix},
+      h('legend',{},h('span',{class:'screen-number'},String(i+1).padStart(2,'0')),label),
+      placePanel(p,s,answerLabels),details,title,
+      para(say('Čl. 35 ods. 3 písm. c). ','Art. 35(3)(c). ')+placeDecisionHint(),'hint'),answers,sourcePanel);
+  }
   return h('fieldset',{class:'screen-item','data-question':prefix},
     h('legend',{},h('span',{class:'screen-number'},String(i+1).padStart(2,'0')),label),
-    policy?previousFacts(s,key):null,para(hint,'hint'),answers,details);
+    policy?previousFacts(s,key):null,scale?scalePanel(p,s,reason.querySelector('textarea')):para(hint,'hint'),answers,details);
 }
 
-function countryForm(s,changed) {
+function countryForm(s,changed,p) {
   const rows=div('screen-countries');
   const authority=legalLinks(language.ui).find(link=>link.id==='SK35');
-  const slovakia=authority && external(authority.label+say(' · odkaz overený ',' · link checked ')+authority.checked,authority.url);
+  const slovakia=authority && div('country-guide',
+    external(authority.label+say(' · odkaz overený ',' · link checked ')+authority.checked,authority.url),
+    hasType(p,'camera')?para(say('V slovenskom zozname porovnajte účel a záber s bodom 12 o systematickom kamerovom monitorovaní verejných priestorov. Ak sa sleduje aj práca zamestnancov, preverte bod 9. Samotný záber pracovníka pri bráne túto otázku nevyrieši.',
+      'In the Slovak list compare the purpose and field of view with entry 12 on systematic video monitoring of public spaces. Check entry 9 if employees’ work is monitored. An employee appearing at the gate alone does not settle that question.'),'hint'):null);
   const scopeLink=()=>{
     if(slovakia) slovakia.hidden=!s.countries.some(row=>/^(sk|sr|slovensko|slovak(ia| republic)|slovensk[áa] republika)$/i.test(row.country.trim()));
   };
@@ -213,6 +232,8 @@ function countryForm(s,changed) {
   }
   draw();
   return div('screen-register',callout(msg('countryHelp',phrase('Otvorte oficiálny zdroj príslušného úradu. Ak ho ešte nemáte, vyberte „Preverujeme“. Nezverejnený zoznam označte až po overení.'))),
+    para(say('V zozname podľa odseku 4 hľadajte prípady povinnej DPIA. Osobitne overte, či úrad zverejnil aj zoznam výnimiek podľa odseku 5. Pri oboch porovnajte účel, rozsah aj presné podmienky.',
+      'Look for mandatory cases on the Article 35(4) list. Separately check whether the authority has also published an Article 35(5) list of cases where a DPIA is unnecessary. Compare the purpose, scope and exact conditions of each entry.'),'hint'),
     external(language.ui === 'en' ? 'Find a supervisory authority in the EDPB directory' :
       'Nájsť dozorný orgán v zozname EDPB','https://www.edpb.europa.eu/about-edpb/our-members_en'),
     slovakia,rows,add);
@@ -240,23 +261,38 @@ function scopeDrafts(p,s,form) {
     return [{id,key,title,value}];
   });
   if (!options.length) return;
-  const apply = action(say('Vložiť vybrané údaje','Insert selected details'),()=>{
-    const chosen=options.filter(item=>item.check.checked && !s[item.key].trim());
-    if (!chosen.length) return;
-    for (const key of new Set(chosen.map(x=>x.key))) {
+  const chosen=()=>{
+    const picked=options.filter(item=>item.check.checked);
+    return [...new Set(picked.map(x=>x.key))].map(key=>{
       const area=form.querySelector('#screen-'+key);
-      area.value=[...new Set(chosen.filter(x=>x.key===key).map(x=>x.value))].join('\n\n');
+      const text=[...new Set([area.value,...picked.filter(x=>x.key===key).map(x=>x.value)].filter(Boolean))].join('\n\n');
+      return {area,text};
+    });
+  };
+  const focus=()=>{panel.open=true;panel.querySelector('input:checked')?.focus()};
+  const clear=()=>{for(const item of options)item.check.checked=false;sync()};
+  const insert=()=>{
+    const fields=chosen();
+    if(!fields.length || fields.some(({text,area})=>text.length>area.maxLength)){focus();return false}
+    for (const {area,text} of fields) {
+      area.value=text;
       area.dispatchEvent(new Event('input'));
     }
+    clear();
     panel.open=false;
-    form.querySelector('#screen-'+chosen[0].key).focus();
-  },'soft','add');
+    fields[0].area.focus();
+    return true;
+  };
+  const apply=action(say('Vložiť vybrané údaje','Insert selected details'),insert,'soft','add');
+  const limit=para(say('Text s vybratými údajmi je pridlhý. Skráťte ho alebo zrušte časť výberu.',
+    'Including these details would exceed the field limit. Shorten the answer or deselect some items.'),'reason-review');
   function sync() {
     for (const item of options) {
-      item.check.disabled=!!s[item.key].trim();
-      if (item.check.disabled) item.check.checked=false;
+      item.check.disabled=!item.check.checked && !!s[item.key].trim();
     }
-    apply.disabled=!options.some(x=>x.check.checked);
+    const fields=chosen();
+    limit.hidden=!fields.some(({text,area})=>text.length>area.maxLength);
+    apply.disabled=!fields.length || !limit.hidden;
     panel.hidden=options.every(x=>x.check.disabled);
   }
   const rows=options.map(item=>{
@@ -265,8 +301,11 @@ function scopeDrafts(p,s,form) {
       div('',h('strong',{},item.title),para(item.value,'prose')));
   });
   const panel=fold(say('Využiť údaje z DPIA','Reuse details from the DPIA'),
-    para(say('Vyberte iba údaje, ktoré sem patria. Doplnia sa prázdne polia. Skontrolujte názov prevádzkovateľa a opíšte aj následky pre ľudí.',
-      'Select only relevant details. Only blank fields will be filled. Check the controller’s name and add the effects on people.'),'hint'),rows,apply);
+    para(say('Vyberte iba údaje, ktoré sem patria. Ak do poľa dopíšete vlastný text, výber sa pripojí zaň. Skontrolujte názov prevádzkovateľa a opíšte aj následky pre ľudí.',
+      'Select only relevant details. Any text you add will be kept before the selections. Check the controller’s name and add the effects on people.'),'hint'),rows,limit,apply);
+  panel.dataset.contextStep='screen-scope';
+  trackDraft(panel,{preview:()=>chosen().map(({area,text})=>area.labels[0].querySelector('span').textContent+'\n'+text).join('\n\n'),
+    apply:insert,clear,focus});
   for (const key of new Set(options.map(x=>x.key))) form.querySelector('#screen-'+key).addEventListener('input',sync);
   form.querySelector('label.field').before(panel);
   sync();
@@ -324,8 +363,10 @@ export function screenView(ctx,id) {
   if(step===1) {
     form.append(input('controller',phrase('Kto je prevádzkovateľom?'),{small:true,attrs:{placeholder:phrase('Organizácia, ktorá určuje účel a spôsob spracúvania')}}),
       input('operation',phrase('Ako budete používať osobné údaje?'),{rows:4,attrs:{placeholder:phrase('Opíšte účel, činnosť systému, ľudí, ich údaje a následky pre nich.')}}),
-      input('sector',phrase('V akej oblasti a za akých podmienok?'),{rows:2,attrs:{placeholder:phrase('Napríklad dodávka elektriny domácnostiam a vybavovanie reklamácií.')}}),
-      fold(phrase('Ako môže vyzerať opis?'),para(phrase('Dodávateľ energie triedi e-maily zákazníkov a navrhuje odpovede. Pracovník odosiela správy. Pri dlhu do 300 € však systém sám zapisuje splátkový kalendár.')),
+      input('sector',phrase('V akej oblasti a za akých podmienok?'),{rows:2,attrs:{placeholder:hasType(p,'camera')?
+        say('Ktoré miesta snímate? Kto tadiaľ prechádza a ako často?','Which areas are in view? Who passes through and how often?'):
+        say('Uveďte oblasť činnosti, miesto a okolnosti spracúvania.','Describe the sector, location and circumstances of processing.')}}),
+      fold(phrase('Ako môže vyzerať opis?'),para(screenExample(p)),
         para(phrase('Fiktívny príklad. Spresnite vlastný postup, kategórie údajov a rozsah.'),'hint')));
   }
   if(step===1) scopeDrafts(p,s,form);
@@ -339,7 +380,7 @@ export function screenView(ctx,id) {
       cards[key]=question(group,key,i,s[group][key],()=>{
         if(step===2) forgetSource(s,key);
         touch();
-      },s);
+      },s,p);
     });
     if(step===2) form.append(...Object.values(cards));
     if(step===3) {
@@ -366,7 +407,7 @@ export function screenView(ctx,id) {
       };
     }
   }
-  if(step===4) form.append(countryForm(s,touch));
+  if(step===4) form.append(countryForm(s,touch,p));
   if(step===5) {
     const view=adviceCard(projected,stages,{continueAction:p.screenOnly?continueAction(ctx):null});
     const warning=view.querySelector('.advice-warning');

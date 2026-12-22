@@ -9,6 +9,7 @@ import {attachGuide, suggested, matchedControls} from './guide.js';
 import {catalogName, recordTitle, severity, probability} from './catalog-names.js';
 import {controlEnums, riskEnums, evidenceEnums} from './definitions.js';
 import {estimate} from './assessment.js';
+import {ratingTools,deviationPrompt} from './rating-tools.js';
 import {trial} from './prompts.js';
 import {recordGap} from './record-gap.js';
 import {scenariosFor,safeguardsFor,rememberProposal} from './context-risks.js';
@@ -48,12 +49,19 @@ function copyButton(row,key,source,caption,notify) {
   return {button,paint};
 }
 
-function rating(r,stage,update) {
+function rating(ctx,r,stage,update) {
   const before=stage==='inherent', level=stage+'Level';
   const refresh=()=>{
-    const {expected,message}=estimate(r,stage);
-    hint.textContent=message;
-    hint.hidden=!message;
+    const result=estimate(r,stage);
+    const {expected,gaps}=result;
+    hint.textContent=gaps;
+    hint.hidden=!gaps;
+    deviation.refresh(result);
+    tools.refresh();
+    if(!before) shared.textContent=[
+      r.method.trim() && say('Metóda','Method')+' · '+r.method,
+      r.horizon.trim() && say('Obdobie','Period')+' · '+r.horizon
+    ].filter(Boolean).join('\n');
     apply.hidden=!expected || expected==='unknown' || expected===r[level];
     apply.textContent=say('Použiť návrh stupnice','Use scale suggestion')+' · '+(riskEnums.inherentLevel[expected] || '');
     const selected=[r[stage+'Severity'] && severity[r[stage+'Severity']],r[stage+'Likelihood'] && probability[r[stage+'Likelihood']]];
@@ -63,6 +71,13 @@ function rating(r,stage,update) {
   const input=editFields(r,change);
   const hint=para('','hint'), description=para('','hint');
   const selected=input(level,say('Úroveň rizika','Risk level'),riskEnums.inherentLevel);
+  const reason=input(stage+'Reason',say('Z čoho vychádzate alebo čo ešte chýba?','What supports this estimate or what is missing?'));
+  const deviation=deviationPrompt(reason);
+  const shared=before ? band(input('method',say('Metóda a verzia','Method and version')),
+      input('horizon',say('Za aké obdobie?','Time period'),null,say('Napríklad prvý rok prevádzky','For example, the first year of operation'))) :
+    para('','shared-reference hint');
+  const tools=ratingTools(ctx,r,shared,change);
+  tools.view.addEventListener('sync-period',refresh);
   const apply=action('',()=>{
     const {expected}=estimate(r,stage);
     if (!expected || expected==='unknown') return;
@@ -80,12 +95,11 @@ function rating(r,stage,update) {
     h('h4',{},before?say('Pred ďalšími opatreniami','Before further safeguards'):say('Po opatreniach','After safeguards')),
     band(input(stage+'Severity',say('Závažnosť ujmy','Severity of harm'),severity),
       input(stage+'Likelihood',say('Pravdepodobnosť','Likelihood'),probability)),
-    description,band(selected,apply),
+    description,band(selected,apply),deviation.view,
     !before && input('residualBasis',say('O čo sa odhad opiera?','What is the estimate based on?'),basis),
-    input(stage+'Reason',say('Z čoho vychádzate alebo čo ešte chýba?','What supports this estimate or what is missing?')),
-    before && band(input('method',say('Metóda a verzia','Method and version')),
-      input('horizon',say('Za aké obdobie?','Time period'))),
-    hint);
+    reason,shared,tools.view,hint,
+    !before && jump(say('Upraviť metódu a obdobie pre oba odhady','Edit the method and period for both estimates'),
+      'risks/'+ctx.p.risks.indexOf(r)+'/method','textlink','edit'));
   refresh();
   return group;
 }
@@ -118,7 +132,7 @@ function riskBody(ctx,r,update) {
     input('cause',say('Čo sa môže stať a prečo?','What could happen and why?')),copy.button,
     input('harm',say('Komu a ako to môže uškodiť?','Who could be harmed and how?')),
     input('owner',say('Kto za riziko zodpovedá?','Who owns this risk?')),
-    rating(r,'inherent',update),applicability);
+    rating(ctx,r,'inherent',update),applicability);
   return {box,sync:copy.paint};
 }
 
@@ -233,7 +247,7 @@ function residualPanel(ctx,update) {
       field(say('Podklady k odhadu','Evidence for the estimate'),r,'evidence',change,
         {rows:2,attrs:{'data-key':'residualEvidence'}}));
     refresh();
-    return div('inline-fields',rating(r,'residual',change),scope,
+    return div('inline-fields',rating(ctx,r,'residual',change),scope,
       input('legalHigh',say('Zostáva vysoké riziko pre práva a slobody ľudí?',
         'Does a high risk to people’s rights and freedoms remain?'),riskEnums.legalHigh),
       input('legalHighReason',say('Prečo a čo z toho vyplýva pre konzultáciu s úradom?',

@@ -1,5 +1,5 @@
 {
-  "version": "v3-65b157099134fa94",
+  "version": "v3-a413f1e8ae4e11ea",
   "core": [
     "./",
     "./index.html",
@@ -29,6 +29,7 @@
     "./assets/answer-progress.js",
     "./assets/app.js",
     "./assets/assessment.js",
+    "./assets/basis-guide.js",
     "./assets/catalog-names.js",
     "./assets/compatibility.js",
     "./assets/components.js",
@@ -49,6 +50,7 @@
     "./assets/defaults.js",
     "./assets/definitions.js",
     "./assets/document-selector.js",
+    "./assets/draft-check.js",
     "./assets/editions.js",
     "./assets/folio.svg",
     "./assets/follow-ups.js",
@@ -82,6 +84,7 @@
     "./assets/purposes.css",
     "./assets/purposes.js",
     "./assets/pwa.js",
+    "./assets/rating-tools.js",
     "./assets/record-gap.js",
     "./assets/records.css",
     "./assets/records.js",
@@ -97,6 +100,7 @@
     "./assets/scope.js",
     "./assets/scoped.js",
     "./assets/screen-advice.js",
+    "./assets/screen-context.js",
     "./assets/screen-editor.js",
     "./assets/screen-links.js",
     "./assets/screen-steps.js",

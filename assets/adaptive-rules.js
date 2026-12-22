@@ -320,15 +320,20 @@ export function ruleFor(p,id,lang='sk') {
       const flags=cards.some(s=>s.facts.retention.answer==='yes' || s.facts.backups.answer==='yes') ||
         picked('F13',4) || picked('F20',3) || picked('F21',4) || picked('F23',2,3,4) ||
         picked('F43',4) || catalog('R02','R14','R18','C18');
-      const why=say('Údaje z jednej úlohy môžu byť dostupné aj počas ďalšej alebo inému človeku.',
+      const why=camera && common ? say('Po výmaze pôvodného záznamu môžu zostať exportované úseky alebo zálohy.',
+        'Exported clips or backups may remain after the original recording is deleted.') : say('Údaje z jednej úlohy môžu byť dostupné aj počas ďalšej alebo inému človeku.',
         'Data from one task may be available in another task or to someone else.');
-      const detail=say('Čo si systém alebo dodávateľ uchová, na ako dlho a ako oddelí ľudí, účely a prístupy?',
+      const detail=camera && common ? say('Kde zostanú kópie záznamu, kto ich môže zobraziť a kedy sa vymažú?',
+        'Where are copies of footage kept, who can view them and when are they deleted?') : say('Čo si systém alebo dodávateľ uchová, na ako dlho a ako oddelí ľudí, účely a prístupy?',
         'What will the system or provider retain, for how long and how will it separate people, purposes and access?');
       if (a.memory==='no' && flags) return conflict(
         say('Uviedli ste už uložené údaje alebo prevádzkové záznamy.',
           'Existing records mention stored data or logs.'),detail);
       if (flags || a.memory==='yes') return show('ask',why,detail);
       // A negative answer rules out persistent memory only, not a session or live access.
+      if (a.memory==='no' && camera && common) return ask('Uviedli ste, že záznamy nezostávajú.',
+        'You indicated that footage is not retained.','Kto vidí živý obraz a ako overíte, že nevznikajú kópie?',
+        'Who can see the live feed and how do you check that no copies are made?','');
       if (a.memory==='no') return show('ask',say('Potvrdili ste, že po úlohe údaje nezostanú.',
         'You indicated that data does not persist after a task.'),say('Kto vidí údaje počas úlohy a ako overíte ich odstránenie po jej skončení?',
         'Who can see data during the task and how do you check that it is cleared afterwards?'));

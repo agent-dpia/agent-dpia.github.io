@@ -31,8 +31,8 @@ const names={
 const join=(...items)=>items.filter(Boolean).join(' · ');
 export const titleFor=(id,lang)=>stepInfo(stepNumber(id),lang).title;
 export function workflowFacts(p,id,lang) {
-  const keys=workflow[id];
   const profile=activeProfile(p);
+  const keys=profile==='camera'&&id==='F32'?[]:workflow[id];
   if(!profile || !keys || p.fields.F19.status!=='answered' || reviewSources(p,'F19').length) return [];
   const draft=draftFor(p,profile), answer=p.fields.F19.text;
   const facts=[];
@@ -103,6 +103,7 @@ export function caseFacts(p,id,lang,confirmed) {
   const ready=new Map(sources[id].map(key=>[key,p.fields[key].status==='answered' && confirmed(p,key)]));
   if(ready.get('F19')) for(const row of workflowFacts(p,id,lang)) add(row,true);
   for(const key of sources[id]){
+    if(id==='F32' && key==='F19' && activeProfile(p)==='camera')continue;
     const f=p.fields[key];
     if(f.status==='na') continue;
     add({source:key,key:'field:'+key,label:titleFor(key,lang),value:f.text.trim()},ready.get(key));

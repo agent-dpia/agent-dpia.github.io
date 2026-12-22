@@ -10,6 +10,7 @@ import {decisionLabel, hasNote, openQuestions, provisional, sameText, taskText, 
 import {changeMessage} from './defaults.js';
 import {displayPrevious} from './consistency.js';
 import {projectedSheet} from './projections.js';
+import {hasType} from './profile.js';
 import { recordTitle as localTitle, catalogName, severity, probability } from './catalog-names.js';
 import {
   answerStates,
@@ -37,6 +38,7 @@ import {
 
 import {
   estimate,
+  referenceMethod,
   controlState,
   riskState,
   factsGap
@@ -107,6 +109,62 @@ const hasControl = item => item.state !== undefined && item.validation !== undef
 const hasEvidence = item => Array.isArray(item.classes);
 const ownerText = item => detail(tr('report.owner', phrase('Zodpovedá')), item.owner);
 
+// Missing information is neither evidence nor an exclusion. These short
+// editorial prompts describe the gap without asserting facts from free text.
+function missingSection(node,p,follow) {
+  const pending=node.fields.map(id=>follow.byId.get(id)).filter(Boolean);
+  if(node.fields.some(id=>p.fields[id].status==='na'))
+    return label('Vylúčenie na preverenie. Doplňte alebo skontrolujte jeho dôvod.',
+      'Exclusion to review. Supply or check the reason for excluding this item.');
+  const state = pending.some(x=>x.kind==='waiting') ? label('Čakáme na informáciu','Waiting for information') :
+    pending.some(x=>x.kind==='exclude') ? label('Vylúčenie čaká na potvrdenie','Exclusion awaiting confirmation') :
+    pending.length && pending.every(x=>x.kind==='later') ? label('Po doplnení podkladov','Pending related information') :
+    label('Otvorené','Open');
+  const details = {
+    '0.1':['Určte, kto rozhoduje o účele a spôsobe spracúvania.','Identify who determines the purposes and means of processing.'],
+    '0.2':['Overte, kto spracúva údaje na pokyn prevádzkovateľa, vrátane externého servisu.','Check who processes data on the controller’s instructions, including external support.'],
+    '0.3':['Prepojte názov činnosti s evidenciou organizácie.','Link the activity to the organisation’s records.'],
+    '0.4':['Určte začiatok a koniec spracúvania a podmienky výmazu.','Specify when processing starts and ends and how data will be erased.'],
+    '0.5':['Doplňte rozsah, verziu, zodpovednosti a dôvody posúdenia.','Document the scope, version, roles and reasons for the assessment.'],
+    '1.1.a':['Ktorých ľudí a akých konkrétnych údajov sa spracúvanie týka?','Whose data is involved and which data is processed?'],
+    '1.1.b':['Uveďte výsledok, ktorý má každý účel priniesť.','Explain the intended result of each purpose.'],
+    '1.1.c':['Preverte možné ďalšie použitie a jeho zlučiteľnosť.','Check any further use and whether it is compatible.'],
+    '1.1.d':['Opíšte rozsah, frekvenciu a okolnosti spracúvania.','Describe the scale, frequency and context of processing.'],
+    '1.2':['Sledujte údaje od získania až po výmaz.','Trace the data from collection to erasure.'],
+    '1.3':['Určte zariadenia, úložiská, prístupy a kópie údajov.','Identify devices, storage, access and copies.'],
+    '1.4':['Preverte, či sa uplatňuje schválený kódex a ako sa dodržiava.','Check whether an approved code applies and how it is followed.'],
+    '2.1.a':['Zdôvodnite právny základ pre každý účel.','Justify the lawful basis for each purpose.'],
+    '2.1.b':['Preverte povahu údajov a prípadnú podmienku spracúvania podľa článku 9 alebo 10.','Check the nature of the data and any applicable condition under Article 9 or 10.'],
+    '2.2.a':hasType(p,'camera') ?
+      ['Zdôvodnite rozsah záberu a dobu uchovávania. Kedy zistíte incident aj cez voľné dni? Ako riešite kópie?','Justify the camera coverage and retention period. When would you detect an incident over a holiday? How are copies handled?'] :
+      ['Zdôvodnite rozsah údajov a dobu uchovávania vrátane kópií.','Justify the data collected and retention periods, including copies.'],
+    '2.2.b':['Ako zistíte a opravíte nesprávne alebo neaktuálne údaje?','How will you identify and correct inaccurate or outdated data?'],
+    '2.3.a':['Priraďte opatrenia k príslušným zásadám spracúvania.','Link safeguards to the applicable data protection principles.'],
+    '2.3.b':['Opíšte informovanie ľudí a vybavenie ich žiadostí.','Explain how individuals receive information and how requests are handled.'],
+    '2.3.c':['Preverte uplatniteľné povinnosti pri zapojení dodávateľov, prenosoch a použití súhlasu.','Check applicable duties for suppliers, transfers and reliance on consent.'],
+    '2.3.d':['Ktoré nastavenia obmedzia spracúvanie už od začiatku?','Which default settings limit processing from the outset?'],
+    '2.3.e':['Doplňte ochranu údajov a overenie jej účinnosti.','Describe security measures and how their effectiveness is tested.'],
+    '3.1':['Ako môže aj bežná prevádzka ovplyvniť práva a slobody ľudí?','How might normal operation affect people’s rights and freedoms?'],
+    '3.2':['Porovnajte účinnosť spracúvania so šetrnejšími možnosťami.','Compare effectiveness with less intrusive alternatives.'],
+    '3.3':['Porovnajte prínosy so zásahom do práv ľudí. Zdôvodnite primeranosť po zohľadnení záruk.','Weigh benefits against interference with people’s rights. Justify proportionality in light of the safeguards.'],
+    '4.1.a':['Opíšte konkrétnu príčinu a možnú ujmu pre človeka.','Describe the cause of an incident and how it could harm someone.'],
+    '4.1.b':['Uveďte použitú metódu, verziu a obdobie hodnotenia.','Specify the method, version and assessment period.'],
+    '4.1.c':['Zhodnoťte závažnosť a pravdepodobnosť ujmy pred ďalšími opatreniami.','Assess the severity and likelihood of harm before further safeguards.'],
+    '4.2.a':['Prepojte opatrenia s rizikami a určte, ako ich overíte.','Link safeguards to risks and explain how you will test them.'],
+    '4.2.b':['Posúďte zostávajúce riziká a odlíšte predpoklady od výsledkov skúšok.','Assess residual risks, separating projections from test results.'],
+    '4.2.c':['Určte zodpovednosti, termíny a podklady k overeniu.','Assign owners, deadlines and evidence for verification.'],
+    '5.1':['Zaznamenajte radu zodpovednej osoby a reakciu prevádzkovateľa alebo vysvetlite absenciu rady.','Record DPO advice and the controller’s response or explain why advice is absent.'],
+    '5.2':['Ako ste získali a zohľadnili názory ľudí alebo ich zástupcov? Ak ste ich neoslovili, vysvetlite dôvod.','How were the views of people or their representatives sought and considered? If you did not ask them, explain why.']
+  };
+  const prompt = label(...(details[node.id] || ['Doplňte posúdenie tejto časti.','Complete the assessment for this section.']));
+  const refs=node.id==='2.2.a' ? [
+    p.screening?.sector?.trim() && '0.5',
+    p.fields.F20.status!=='na' && (p.fields.F20.text.trim() || p.guide?.facts?.flows.length) && '1.2',
+    p.fields.F23.status!=='na' && p.fields.F23.text.trim() && '1.3'
+  ].filter(Boolean) : [];
+  return state+' · '+prompt+(refs.length?label(' Porovnajte s údajmi v časti ',' Compare with the information in section ')+refs.join(', ')+'.':'');
+}
+
 export function generateReport(p, s, mode, issues, esc) {
   const g = p.guide,
     parts = [];
@@ -115,12 +173,22 @@ export function generateReport(p, s, mode, issues, esc) {
   // Project repeated descriptions as citations. The screening, edits, historical
   // snapshots and status checks always use the original records.
   const operation = p.screening?.operation.trim();
+  const bodyOnly = mode === 'full' || substantive;
   const cite = mode === 'audit'
     ? label('Pozri odpoveď F09 v tejto prílohe.', 'See answer F09 in this annex.')
     : mode === 'summary'
       ? label('Pozri časť o potrebe posúdenia.', 'See the screening section in this summary.')
-      : label('Pozri časť 0.5, opis posudzovanej operácie.', 'See the processing description in section 0.5.');
-  const referenced = operation ? {...p, screening:{...p.screening, operation:cite}} : p;
+      : bodyOnly ? label('Pozri opis spracúvania v úvode.', 'See the processing description in the introduction.') :
+        label('Pozri časť 0.5, opis posudzovanej operácie.', 'See the processing description in section 0.5.');
+  // Never run the guidance rules on a citation instead of the original
+  // operation. Only substitute the exact presentation prefix after evaluation.
+  const displayOperation = (raw,replacement=cite) => {
+    if (!operation || !replacement) return raw;
+    const controller = p.screening.controller.trim();
+    const prefix = (controller ? tr('screening.controller',phrase('Prevádzkovateľ'))+' · '+controller+'\n' : '')+
+      tr('screening.operation',phrase('Posudzovaná operácia'))+' · ';
+    return raw.startsWith(prefix+operation) ? prefix+replacement+raw.slice(prefix.length+operation.length) : raw;
+  };
   const purposeView = operation && p.fields.F14.text.trim() === operation ?
     {...p, fields:{...p.fields, F14:{...p.fields.F14, text:cite}}} : p;
   // Screening may hold the three guide paragraphs unchanged. Refer to
@@ -128,9 +196,10 @@ export function generateReport(p, s, mode, issues, esc) {
   const sourceIds = ['F14','F19','F13'];
   const separate = sourceIds.map(id=>p.fields[id].text.trim());
   const bySection = operation && sourceIds.every((id,i)=>separate[i] && p.fields[id].status!=='na') &&
-    operation === separate.join('\n\n') ? {...p,screening:{...p.screening,operation:label(
+    operation === separate.join('\n\n') ? label(
       'Účel, postup a dotknuté osoby sú opísané v častiach 1.1.b, 1.2 a 1.1.a.',
-      'See sections 1.1.b, 1.2 and 1.1.a for the purpose, process and people affected.')}} : p;
+      'See sections 1.1.b, 1.2 and 1.1.a for the purpose, process and people affected.') : '';
+  const describeFirst = bodyOnly && operation && !bySection;
   const follow=followUps(p);
   const sections=new Map(s.nodes.flatMap(node=>node.fields.map(id=>[id,node.id])));
   const status=id=>{
@@ -141,10 +210,9 @@ export function generateReport(p, s, mode, issues, esc) {
   const text = (id, summary = false) => {
     const a = p.fields[id],
       item = f(id), row=follow.byId.get(id),
-      view = id === 'F14' ? purposeView :
-        id === 'F09' && summary && mode === 'all' ? referenced :
-        id === 'F09' && !summary && mode!=='all' ? bySection : p,
-      original=fieldText(view,item,tr),
+      response=fieldText(id==='F14' ? purposeView : p,item,tr),
+      original=id==='F09' && (bodyOnly || (summary && mode==='all')) ?
+        displayOperation(response,bodyOnly && bySection || cite) : response,
       answer = [original, signalText(p,id,tr.locale),
         !summary && recordedCues(row),
         !summary && supplierText(p,id,tr.locale),
@@ -169,6 +237,7 @@ export function generateReport(p, s, mode, issues, esc) {
     x.severity === 'review' || x.path.endsWith('.high') ? 2 : 3;
   const warnings = issues.filter(x => x.severity || /\.(conflict|high|protection|excluded|unrated|unlinked)$/.test(x.path) ||
     x.path.startsWith('changes.')).sort((a,b)=>priority(a)-priority(b));
+  const laterWarnings=[];
   const title = mode === 'plan' ? reportNames.plan : mode === 'audit' ? tr('report.audit', phrase('Auditná príloha')) : mode === 'summary' ?
     tr('report.summary', phrase('Zhrnutie posúdenia')) : tr('report.full', phrase('Posúdenie vplyvu na ochranu osobných údajov'));
   const evidenceLabel = tr('report.evidence', phrase('Podklad'));
@@ -263,9 +332,22 @@ export function generateReport(p, s, mode, issues, esc) {
     return finish();
   }
   if (mode !== 'audit') {
+    if (describeFirst) add(line(label('Opis spracúvania zo screeningu','Processing as described at screening'), readable(esc(operation))));
     add(tr('report.responsibility', phrase('Stav dokumentu vyjadruje úplnosť záznamov. Posúdenie aj rozhodnutie o konkrétnej fáze patria prevádzkovateľovi.')));
-    if (warnings.length) add(line(label('Upozornenia na preverenie', 'Checks requiring review'),
-      warnings.map(x => '- ' + esc(x.message)).join('\n')));
+    const first=[];
+    for (const w of warnings) {
+      // The screening itself enumerates its gaps in 0.5. All remaining
+      // checks have a place even if the opening overview fills up.
+      if(bodyOnly && w.path.startsWith('screening.') && p.screening) continue;
+      const important=w.severity==='blocker' || w.path==='decision.conflict' || w.path.endsWith('.high');
+      (bodyOnly && !important ? laterWarnings : first).push(w.message);
+    }
+    if (bodyOnly && p.screening && !complete(p,'F09')) first.push(label(
+      'Screening zostáva otvorený. Pozrite dôvody a neuzavreté otázky v časti 0.5.',
+      'Screening remains open. See the reasons and unresolved items in section 0.5.'));
+    if(laterWarnings.length) first.push(label('Ďalšie upozornenia sú v časti 6.','See section 6 for further checks.'));
+    if (first.length) add(line(label('Upozornenia na preverenie', 'Checks requiring review'),
+      [...new Set(first)].map(message => '- ' + esc(message)).join('\n')));
   }
   if (mode === 'summary' || mode === 'all') {
     if (mode === 'all') add('## ' + tr('report.decisionSummary', phrase('Zhrnutie pre rozhodnutie')));
@@ -335,19 +417,21 @@ export function generateReport(p, s, mode, issues, esc) {
       'prerequisites','observability','testData','cases','repetitions','positive','negative','metric','horizon','date','review','refs']);
     const reference = record => {
       const src = (hasRisk(record) ? s.risks : s.controls).find(x=>x.id === record.sourceId);
-      if (src) add(pin(src.source,src.id) + (src.testId ? ' · ' + pin(src.source.split('#')[0] + '#' + src.testId.toLowerCase(),src.testId) : ''));
+      if (src) add(label('Zdroj návrhu','Source of example')+' · '+pin(src.source,src.id) +
+        (src.testId ? ' · ' + pin(src.source.split('#')[0] + '#' + src.testId.toLowerCase(),label('Skúška ','Test ')+src.testId) : ''));
     };
     if (s.fields.some(f=>!complete(p,f.id))) add(label(
       'Otvorené kroky a doplnenia podľa ďalšieho postupu nájdete za záverom v časti 6.',
       'Open steps and follow-ups grouped by next action appear after the conclusion in section 6.'));
     for (const node of s.nodes) {
       add('#'.repeat(node.level) + ' ' + node.title);
+      const start = parts.length;
       for (const id of node.fields) {
         const val = text(id),
           st = status(id);
         if (val) add(line((provisional(p,id) || plainTitle(f(id), tr)) + (st ? ' · ' + st : ''), readable(esc(val))));
         if (substantive && id === 'F09' && p.screening)
-          add(label('Jednotlivé kritériá, zoznamy a podklady sú v prílohe K02.', 'See schedule K02 for the criteria, lists and supporting evidence.'));
+          add(label('Kritériá, zoznamy a dôvody nájdete v prílohe k potrebe DPIA.', 'See the screening schedule for the criteria, lists and reasoning.'));
         if ((substantive || ['F03', 'F06'].includes(id)) && p.fields[id].refs.trim())
           add(line(id === 'F03' ? phrase('Evidencia') : id === 'F06' ? phrase('Dátum alebo podklad') : evidenceLabel,
             readable(esc(p.fields[id].refs))));
@@ -356,8 +440,15 @@ export function generateReport(p, s, mode, issues, esc) {
           add(p.risks.map(r=>'- '+recordTitle(r)+(r.cause ? ' · '+esc(r.cause) : '')).join('\n'));
         if (id === 'F44') {
           for (const r of p.risks) {
-            const method = [r.method,r.horizon].filter(Boolean).join(' · ');
-            if (method) add(line(recordTitle(r),esc(method)));
+            // Only translate the app's exact method identifier. The audit
+            // retains the stored string. Never rewrite a custom method.
+            const method = r.method===referenceMethod(s) ?
+              label('Stupnica AgentDPIA (metodika ','AgentDPIA scale (methodology ')+s.methodology+
+                label(') · závažnosť a pravdepodobnosť, po 4 stupne',') · severity and likelihood, four levels each') :
+              r.method.trim() || label('Metóda a verzia chýbajú','Method and version missing');
+            const horizon = r.horizon.trim() ? detail(label('Obdobie','Period'),r.horizon) :
+              label('Obdobie chýba','Period missing');
+            add(line(recordTitle(r),esc(method+' · '+horizon)));
           }
         }
         if (id === 'F49' && p.fields[id].status!=='na' && p.controls.length)
@@ -417,7 +508,10 @@ export function generateReport(p, s, mode, issues, esc) {
           add(links('decision'));
         }
       }
+      if (node.fields.length && start===parts.length) add(missingSection(node,p,follow));
     }
+    if (laterWarnings.length) add(line(label('Ďalšie upozornenia na preverenie','Further checks'),
+      [...new Set(laterWarnings)].map(message=>'- '+esc(message)).join('\n')));
     openQuestions(compact,{combined:mode==='all'});
   }
   if (mode === 'audit' || mode === 'all') {
@@ -484,7 +578,8 @@ export function generateReport(p, s, mode, issues, esc) {
       const supplier = supplierText(p,item.id,tr.locale);
       if (supplier) add(esc(supplier));
       add(line(phrase('Vybrané pomôcky'), a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
-      add(line(phrase('Údaje zo sprievodcu'), esc(extraText(mode === 'all' && item.id === 'F09' ? referenced : p, item.id, tr))));
+      const extra=extraText(p,item.id,tr);
+      add(line(phrase('Údaje zo sprievodcu'), esc(mode==='all' && item.id==='F09' ? displayOperation(extra) : extra)));
       if (item.id === 'F19' && g?.send === 'unknown') add(phrase('Oprávnenie na odoslanie · zatiaľ neznáme.'));
       add(line(phrase('Odpoveď'), esc(item.id === 'F14' ? purposeView.fields.F14.text : a.text)));
       add(line(phrase('Odôvodnenie'), esc(a.reason)));
@@ -498,7 +593,7 @@ export function generateReport(p, s, mode, issues, esc) {
     // retains canonical identifiers, the change log and the full source trace.
     const group = title => add(substantive ? '---\n\n**' + title + '**' : '## ' + title);
     const section = title => add(substantive ? '**' + title + '**' : '### ' + title);
-    group(label('Karty a prílohy 09','Worksheets and annexes (09)'));
+    group(substantive ? label('Podklady k posúdeniu','Supporting schedules') : label('Karty a prílohy 09','Worksheets and annexes (09)'));
     if (substantive) {
       add(label('Stav metodiky', 'Methodology') + ' · ' + s.methodology + ' · ' + s.legalSourceStatus +
         ' · ' + pin(base+'04-register-zdrojov.md', phrase('Register zdrojov')));
@@ -506,9 +601,18 @@ export function generateReport(p, s, mode, issues, esc) {
         'See the audit annex for detailed references, change records and the full list of checks.'));
     }
     for (const w of s.worksheets) {
-      const a = projectedSheet(w.id === 'k02' ? referenced : p,w.id);
-      section(w.title);
-      add(pin(w.source) + ' · ' + answerStates[a.status]);
+      const a = projectedSheet(p,w.id);
+      const title=w.title.replace(/^(K\d{2}|INFO-01|SYN-M1) /u,'');
+      const sheetStatus = a.status==='na' && !a.reason.trim() ?
+        label('Doplňte dôvod vylúčenia','Give the reason for exclusion') : answerStates[a.status];
+      const untouched=!a.status && ![a.reason,a.text,a.refs,...Object.values(a.prompts)].some(v=>v.trim()) &&
+        !Object.values(a.tables).some(rows=>rows.length) && !links(w.id);
+      if(substantive && untouched && w.id!=='k02') {
+        add(pin(w.source,title)+' · '+sheetStatus);
+        continue;
+      }
+      section(substantive ? title : w.title);
+      add(pin(w.source,substantive && w.id==='k02' ? phrase('Zdroj')+' · K02' : phrase('Zdroj')) + ' · ' + sheetStatus);
       if (substantive && w.id === 'k02') {
         const register = base + '04-register-zdrojov.md#';
         add([pin(f('F09').source,label('Posúdenie potreby DPIA', 'Screening methodology')),
@@ -522,8 +626,10 @@ export function generateReport(p, s, mode, issues, esc) {
         text: phrase('Záver'),
         refs: phrase('Podklady')
       }, {}, esc));
-      for (const k of w.prompts)
-        if (a.prompts[k.id].trim()) add(line(esc(k.label), readable(esc(a.prompts[k.id]))));
+      for (const k of w.prompts) {
+        const value = w.id==='k02' && k.id==='v0' ? displayOperation(a.prompts[k.id],bodyOnly && bySection || cite) : a.prompts[k.id];
+        if (value.trim()) add(line(esc(k.label), readable(esc(value))));
+      }
       for (const table of w.tables)
         for (const [i, row] of a.tables[table.id].entries()) {
           add('**' + esc(table.label) + ' · ' + (i + 1) + '**');
@@ -536,18 +642,22 @@ export function generateReport(p, s, mode, issues, esc) {
     const unassessed = [];
     for (const r of s.risks) {
       const d = p.dispositions[r.id];
-      if (substantive && !d.status && !d.reason.trim()) {
-        unassessed.push(pin(r.source,r.id));
+      const local = [...new Set(p.risks.filter(x=>x.sourceId===r.id).map(names))];
+      if (substantive && !d.status && !d.reason.trim() && !local.length) {
+        unassessed.push(pin(r.source,r.title));
         continue;
       }
-      add('**' + r.id + ' ' + r.title + '** · ' + ({
+      const title=local.length ? local.join(' / ') : r.title;
+      const source = title===r.title ? pin(r.source,r.id) :
+        pin(r.source,label('Príklad z katalógu ','Catalogue example ')+r.id+' · '+r.title);
+      add('**' + title + '** · ' + ({
         '': phrase('Otvorené'),
         yes: phrase('Relevantné'),
         no: phrase('Vylúčené'),
         uncertain: phrase('Neisté')
-      })[d.status] + ' · ' + pin(r.source) + (d.reason ? '\n\n' + esc(d.reason) : ''));
+      })[d.status] + ' · ' + source + (d.reason ? '\n\n' + esc(d.reason) : ''));
     }
-    if (unassessed.length) add(line(label('Neposúdené scenáre','Scenarios still to assess') + ' · ' + unassessed.length, unassessed.join(', ')));
+    if (unassessed.length) add(line(label('Neposúdené scenáre','Scenarios still to assess') + ' · ' + unassessed.length, unassessed.join(' · ')));
     for (const [label, arr, fields, enums] of [
         [phrase('Riziká pre ľudí'), p.risks, riskFields, riskEnums],
         [phrase('Opatrenia a skúšky'), p.controls, controlFields, controlEnums],

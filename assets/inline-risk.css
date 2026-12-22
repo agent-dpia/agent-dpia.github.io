@@ -31,6 +31,9 @@
 .inline-band {display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
 .inline-band>button {margin:6px 0 0;max-width:100%}
 .inline-rating p:empty {display:none}
+.inline-rating .shared-reference {white-space:pre-line}
+.inline-rating .inline-band {align-items:start}
+.inline-rating .inline-band>button {align-self:end}
 .inline-associated {color:var(--deep);font-weight:600;margin:12px 0 0}
 .inline-actions {display:flex;flex-wrap:wrap;gap:0 16px;border-top:1px solid var(--line);margin:0 15px;padding:8px 0}
 .inline-actions>button.textlink {color:var(--bad);margin-left:auto}
