@@ -21,6 +21,13 @@ V **Prehľade** si vyberte tému alebo priamo jednu zo 16 hlavných otázok. Spr
 2. Pred použitím skontrolujte vymyslený príklad. V ďalšom kroku môžete zostaviť opis úlohy z piatich častí alebo ho napísať priamo. Navrhované vety, otázky a príklady vytvorili autori ako pomôcku. Neurčujú oprávnenia, riziko, právny základ ani výsledok posúdenia.
 3. Každú odpoveď vložte, upravte a potvrďte samostatne. Zmena výberu alebo jazyka neprepíše už vložený text. Po zmene ho skontrolujte. Návrhy sa ukladajú podľa účelu v prehliadači aj v nešifrovanej zálohe JSON. Pred zdieľaním zálohy nechcené návrhy vyčistite. Na obnovu záloh s návrhmi použite verziu 2.12 alebo novšiu.
 
+## Ako použiť skoršiu odpoveď
+
+- Pri ďalšej otázke skontrolujte pôvod ponúkaného údaja. Vyberte celý údaj alebo označte úryvok. Môžete pridať aj ponúknutú formuláciu. Skontrolujte náhľad, vložte výber a doplňte, čo platí vo vašom prípade. Pri zmene podkladu sa súvisiace odpovede označia na kontrolu. Vaše znenie zostane zachované.
+- V kroku 11 si vyberte relevantný scenár a upravte ho. V kroku 12 môžete k riziku pridať opatrenie s návrhom skúšky a kritériom úspechu. Výsledok a dôkaz zaznamenajte až po overení. Môžete tiež použiť celý katalóg alebo vlastný záznam.
+- Právny základ, nevyhnutnosť, hodnotenie rizika, stanoviská a rozhodnutie vyžadujú samostatné posúdenie. Navrhované vety sú pomôcky autorov. Pôvod vloženého textu nájdete v auditnej prílohe.
+- **Pred zdieľaním skontrolujte aj históriu.** Audit a nešifrovaná záloha JSON obsahujú pôvodné vložené úryvky aj po ich úprave alebo odstránení z odpovede. Zálohu s touto históriou obnovte vo verzii 2.13 alebo novšej.
+
 ## Ako fungujú doplňujúce otázky
 
 V sprievodcovi uvidíte pod hlavnou otázkou najbližšie doplnenie pre váš prípad. Ďalšie otvoríte cez **Ďalšie súvisiace otázky**. Pri každej sa dá zistiť, prečo sa zobrazuje a na ktoré podklady nadväzuje. Pravidlá pracujú lokálne s výbermi a záznamami. Text si vždy skontrolujte sami.
@@ -111,7 +118,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 2.12.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 2.13.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

@@ -64,10 +64,23 @@ export function ruleFor(p,id,lang='sk') {
   const catalog=(...refs)=>risks.some(r=>refs.includes(r.sourceId)) || controls.some(c=>refs.includes(c.sourceId));
   const evidenceFor=()=>fields[id] && fields[id].status!=='na' ?
     lines(suggestions(p,id,lang).map(item=>joined(item.label,item.text))) : '';
+  // Narrow the follow-up after the broad signal. Keep the two scopes separate.
+  function questionFor(key) {
+    if(key==='special' && signal('F13')==='no') return say(
+      'Aj keď bežné údaje nie sú citlivé, môžu prílohy, voľný text alebo závery AI odhaliť osobitné kategórie údajov?',
+      'Even if routine data is not sensitive, could attachments, free text or AI inferences reveal special categories of data?');
+    if(key==='outside' && signal('F20')==='no') return say(
+      'Preverte aj podporu, zálohy a ďalších príjemcov. Je pri niektorom toku možný prenos mimo EHP alebo medzinárodnej organizácii?',
+      'Check support, backups and onward recipients too. Could any flow reach a country outside the EEA or an international organisation?');
+    if(key==='hosting' && signal('F01')==='no') return say(
+      'Môže mať aj pri vlastnej prevádzke prístup k údajom externý správca, hosting, podpora alebo ďalší dodávateľ?',
+      'Even for an in-house service, could an external administrator, host, support team or other supplier have access?');
+    return cueQuestion(key,lang);
+  }
   function show(kind,reason,prompt,evidence='',keys=[]) {
     // Keep previously answered prompts available even when the pathway changes.
     const cues=cueKeys.filter(k=>cueFields[k]===id && (keys.includes(k) || a[k]))
-      .map(key=>({key,question:cueQuestion(key,lang),answer:a[key] || ''}));
+      .map(key=>({key,question:questionFor(key),answer:a[key] || ''}));
     return {kind,reason,prompt,evidence:evidence || '',cues};
   }
   const ask=(skWhy,enWhy,sk,en,evidence=evidenceFor())=>show('ask',say(skWhy,enWhy),say(sk,en),evidence);

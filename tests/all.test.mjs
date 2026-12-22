@@ -39,3 +39,6 @@ import './risk-story.test.mjs';
 import './context.test.mjs';
 import './context-flow.test.mjs';
 import './context-copy.test.mjs';
+import './context-hints.test.mjs';
+import './context-risks.test.mjs';
+import './context-ledger.test.mjs';

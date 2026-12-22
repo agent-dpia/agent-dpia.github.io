@@ -27,6 +27,6 @@ export function screeningGap(p) {
 }
 
 export function usesNewFormat(p) {
-  return !!p.guide?.drafting || ['screenOnly','screening','screenStep','purposes'].some(k=>Object.hasOwn(p,k)) ||
+  return !!p.guide?.context || !!p.guide?.drafting || ['screenOnly','screening','screenStep','purposes'].some(k=>Object.hasOwn(p,k)) ||
     (Array.isArray(p.system?.actions) && p.system.actions.some(row=>row && Object.hasOwn(row,'details')));
 }

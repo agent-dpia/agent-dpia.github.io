@@ -1,3 +1,4 @@
+import {reviewSources,stepNumber} from './context-ledger.js';
 import {stepOrder,divideWork} from './topics.js';
 import {worklist} from './worklist.js';
 import {progressCode,stateLabel} from './answer-progress.js';
@@ -270,6 +271,7 @@ export function simpleReview({p, s}) {
   }
   const addressed = say('Hlavné kroky','Main steps');
   const done = main.length - left.length;
+  const recheck=main.filter(id=>reviewSources(p,id).length);
 
   return div('simple-review',
     div('review-heading',
@@ -287,6 +289,10 @@ export function simpleReview({p, s}) {
       div('review-next', para(urgent ? say('Prednostne overte', 'Check this first') : say('Ďalší krok', 'Next step'), 'kicker'),
         h('strong', {}, action.message),
         jump([say('Pokračovať', 'Continue'), icon('arrow')], action.route, 'link-button primary'))),
+    recheck.length?div('assist-alert',h('strong',{},say('Zmenené podklady','Changed sources')+' · '+recheck.length),
+      para(say('Preverte súvisiace odpovede. Pôvodný text aj rozhodnutia sú zachované.',
+        'Review the affected answers. The original text and decisions have been kept.')),
+      div('assist-links',recheck.map(id=>jump(stepLabel(stepNumber(id)),'simple/'+stepNumber(id),'textlink','chevron')))):null,
     actionPanel(worklist(p,t.locale,details)),
     div('review-grid review-records',
         div('review-panel',

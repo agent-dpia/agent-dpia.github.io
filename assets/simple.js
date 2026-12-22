@@ -1,3 +1,5 @@
+import {contextPanel,reviewAlert,readOnlyContext} from './context-panel.js';
+import {rememberUse} from './context-ledger.js';
 import {purposePicker,flowEditor,draftInserter,storedDrafts} from './context-editor.js';
 import {activeProfile} from './context-state.js';
 import {contextCopy} from './context-copy.js';
@@ -98,9 +100,9 @@ function toolsFor(n,full) {
     links[n].map(([to,sk,en])=>jump(say(sk,en),to,'textlink','edit')));
 }
 
-function reusePanel(ctx,id,insert) {
+function reusePanel(ctx,id,insert,skip=new Set()) {
   const {p} = ctx;
-  const items = suggestions(p,id,language.ui);
+  const items = suggestions(p,id,language.ui).filter(x=>!skip.has(x.from==='screening'?'F09':x.from));
   const task = tasksFor(p,id).find(t=>t.done && t.reply?.trim() && !p.fields[id].text.includes(t.reply.trim()));
   if (task && !items.some(x=>x.text===task.reply.trim()))
     items.unshift({label:say('Výsledok overenia','Task result'),from:'task',text:task.reply.trim()});
@@ -110,7 +112,7 @@ function reusePanel(ctx,id,insert) {
       'Selected text is appended. Check that it answers this question.'),'hint'),
     items.map(({label,text,from})=>{
       const add = action(say('Pridať do odpovede','Append to answer'),()=>{
-        if (insert(text)) panel.open=false;
+        if (insert(text,from)) panel.open=false;
       },'soft','add');
       add.dataset.reuse=from;
       return div('simple-copy',h('strong',{},label),para(text,'prose'),add);
@@ -132,7 +134,7 @@ function choicesFor(f,a,edit) {
     'F22-06':say('Konkrétne úkony','Specific actions')
   };
   const paint = () => {
-    label.textContent = (f.id==='F19' ? say('Technické vlastnosti úlohy (nepovinné)','Technical task details (optional)') : say('Časté možnosti','Common choices')) + (a.choices.length ? ' · '+say('vybrané ','selected ')+a.choices.length : '');
+    label.textContent = (f.id==='F19' ? say('Technické vlastnosti úlohy (nepovinné)','Technical task details (optional)') : say('Podrobnejší výber','Detailed choices')) + (a.choices.length ? ' · '+say('vybrané ','selected ')+a.choices.length : '');
   };
   paint();
   for (const o of items) {
@@ -260,10 +262,14 @@ function editor(ctx,id,main,onUpdate,advance) {
       else {paint();onUpdate();ctx.render();}
     }
   },'','clock');
+  if(main) {
+    const review=reviewAlert(ctx,id,()=>{error.replaceChildren();paint();onUpdate();});
+    if(review) box.append(review);
+  }
   if (pending && main) box.append(div('simple-pending',para(pending.question),jump(say('Prejsť na otvorenú úlohu','View open task'),'todo','textlink','clock')));
   if (na) box.append(callout([say('Vylúčené s odôvodnením','Excluded with reason'),para(a.reason,'prose')]));
   else if (id==='F09') {
-    box.append(screenPanel(ctx));
+    box.append(screenPanel(ctx),readOnlyContext(p,id));
     if (a.text || a.choices.length) box.append(fold(say('Ďalšie poznámky','Additional notes'),para(a.text,'prose'),
       f.options.filter(o=>a.choices.includes(o.id)).map(o=>para(plainOption(o)))));
   } else {
@@ -294,17 +300,34 @@ function editor(ctx,id,main,onUpdate,advance) {
       structured && id!=='F27' ? say('Ďalšie poznámky','Additional notes') : say('Vaša odpoveď','Your answer'),
       a,'text',edit,{id:main?'simple-text':'simple-'+id,rows:native?2:main?4:3,
       attrs:{placeholder:say('Opíšte svoj prípad vlastnými slovami…','Describe your case in your own words…')}});
-    const renderReuse=()=>reusePanel(ctx,id,value=>{
+    let skip=new Set();
+    if(main && native) box.append(readOnlyContext(p,id));
+    if(main && !native && !['F14','F19'].includes(id)) {
+      const help=contextPanel(ctx,id,text.querySelector('textarea'),edit,warn);
+      box.append(help.panel);
+      refreshDraft=help.refresh;
+      skip=help.keys;
+      if(id==='F20' && activeProfile(p)==='other' && complete(p,'F19')) skip.delete('F19');
+    }
+    const renderReuse=()=>reusePanel(ctx,id,(value,from)=>{
       const area=text.querySelector('textarea');
       if (a.text.includes(value)) {area.focus();return true;}
       const next=[a.text.trimEnd(),value].filter(Boolean).join('\n\n');
       if (next.length>LIMITS.text) {warn(say('Pred vložením skráťte odpoveď.','Shorten the answer before adding this text.'));return false;}
+      const ref=main && id==='F20' && from==='F19'?{key:'field:F19',source:'F19',value}:
+        main && id==='F14' && from==='screening'?{key:'screen:operation',source:'F09',value}:null;
+      if(ref && !rememberUse(p,id,[ref],language.ui)) {
+        warn(say('História je plná. Doplňte odpoveď ručne.','History is full. Write your answer directly.'));
+        return false;
+      }
       area.value=a.text=next;
       edit();
       area.focus();
       return true;
-    });
-    const insert=draftInserter(a,text.querySelector('textarea'),edit,warn);
+    },skip);
+    const insert=draftInserter(a,text.querySelector('textarea'),edit,warn,value=>rememberUse(p,id,[{
+      source:id,hint:true,key:'hint:'+(activeProfile(p)||'other')+':'+(id==='F14'?'purpose':'workflow'),value
+    }],language.ui));
     if(main && id==='F14') box.append(purposePicker(ctx,f,edit,insert,()=>{paint();onUpdate();}));
     else {
       if(main && id==='F19') {
@@ -437,7 +460,7 @@ export function simpleView(ctx,id,selected) {
       jump(say('Skontrolovať DPIA','Review DPIA'),'simple/review','textlink','checked')));
   const entry=div('simple-card',topicHeader(n,main.state),
     h('h1',{},step.question),para(step.hint,'simple-hint'),
-    tip && p.fields[key].status!=='na' ? h('div',{class:'context-tip','data-context-tip':true},tip) : null,
+    tip && ['F43','F47'].includes(key) && p.fields[key].status!=='na' ? h('div',{class:'context-tip','data-context-tip':true},tip) : null,
     main.box,extras.priority,
     div('simple-footer',div('simple-actions',
       previous?tagged('simple-back',jump(say('Späť','Back'),route(previous),'textlink','back')):null,

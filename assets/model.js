@@ -8,6 +8,7 @@ import {phrase, inReport, language} from './i18n.js';
 import {freshScreening, validateScreening, screenIssues, screenReport} from './screening.js';
 import {validatePurposes} from './purposes.js';
 import {validateActionDetails} from './system.js';
+import {validateContext,reviewSources,stepNumber} from './context-ledger.js';
 import {validateDrafting} from './context-state.js';
 import {projectedSheet, usesNewFormat} from './projections.js';
 import { createDeployment, assessmentRegistry, systemKinds, actionTypes, authorities, actionLimit } from './project.js';
@@ -296,7 +297,8 @@ function validateGuide(p, schema, path) {
   const g = p.guide;
   keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
     'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : []),
-    ...['signals','cues','routing','reuse','suppliers','drafting'].filter(k=>Object.hasOwn(g,k))], path);
+    ...['signals','cues','routing','reuse','suppliers','drafting','context'].filter(k=>Object.hasOwn(g,k))], path);
+  validateContext(g,path+'.context',{keys,invalid,record,list,str,unique,timestamp});
   validateDrafting(g,path+'.drafting',{keys,invalid,record,list,str,unique});
   if (Object.hasOwn(g,'reuse')) {
     const {reuse}=g;
@@ -639,7 +641,7 @@ export function checkProject(p, schema) {
   for (const f of schema.fields) {
     const a = p.fields[f.id],
       gap = fieldGap(p, f.id),
-      route = steps.has(f.id)?'simple/'+steps.get(f.id).step+'/'+f.id:'guide/'+f.id;
+      route = reviewSources(p,f.id).length?'simple/'+stepNumber(f.id):steps.has(f.id)?'simple/'+steps.get(f.id).step+'/'+f.id:'guide/'+f.id;
     if(stale(p,f.id)) add('fields.'+f.id+'.status',language.ui==='en'?'Review changed information.':'Preverte zmenené podklady.',route);
     else if (pendingFor(p,f.id) && steps.has(f.id)) add('fields.'+f.id+'.status',language.ui==='en'?'Open task.':'Otvorená úloha.',route);
     else if (gap) add('fields.' + f.id + (a.status === 'na' ? '.reason' : ''), gap, route);

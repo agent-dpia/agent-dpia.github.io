@@ -1,0 +1,47 @@
+/* Compact source material, optional wording and open questions. */
+.assist,.assist-existing,.assist-alert {min-width:0;overflow-wrap:anywhere}
+.assist {border:1px solid var(--line);border-radius:15px;margin:12px 0 16px}
+.assist-past,.assist-more,.assist-checks,.assist-preview {padding:15px 17px}
+.assist-past,.assist-checks {border-bottom:1px solid var(--line)}
+.assist-known {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px;margin:10px 0}
+.assist-known .pick {background:#f4faf7;border:1px solid #d5e8e1;font-size:.94rem;line-height:1.41;margin:0;padding:11px 12px}
+.assist-known .pick small {display:block;color:var(--deep);font-size:.77rem;line-height:1.25;margin:1px 0 5px}
+.assist-known .pick:has(:checked) {background:var(--mint);border-color:var(--green)}
+.assist-label {display:flex;align-items:center;gap:8px;font-size:.96rem;line-height:1.32}
+.assist-label::before {content:"";flex:none;width:9px;height:9px;border-radius:4px;background:var(--green)}
+.assist-label.known {color:var(--deep)}
+.assist-label.suggested {color:#265579}
+.assist-label.suggested::before {background:#427fb1}
+.assist-label.audit {color:#744511}
+.assist-label.audit::before {background:#c67e22}
+.assist .assist-question {font-size:1rem;margin:5px 0 14px;line-height:1.45}
+.assist .hint,.assist small,.assist-alert p {color:var(--dim);font-size:.89rem;line-height:1.4;margin:5px 0 10px}
+.assist .context-grid .pick {font-size:.91rem;align-items:center}
+.assist .context-grid .pick:has(:checked) {background:#f0f7fd;border-color:#427fb1;color:#265579}
+.assist .context-grid input {accent-color:#265579}
+.simple-editor .assist-fold.fold {margin:9px 0 0;background:white;min-width:0}
+.simple-editor .assist-fold.fold>summary {font-size:.88rem;min-height:40px;padding:8px 11px}
+.assist-fold .fold-body {padding:0 12px 10px;min-width:0}
+.assist-fold .fold .fold-body {padding:0 9px 8px}
+.assist .assist-fold textarea[readonly] {font-size:.94rem;background:#f8fafb;line-height:1.44;padding:9px 11px}
+.assist-fold .textlink,.assist-links .textlink,.assist-evidence .textlink {font-size:.84rem;min-height:32px}
+.assist-links {display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap}
+.assist-links .pick {margin:5px 0;padding:7px 10px;font-size:.9rem}
+.assist-preview {border-radius:0 0 15px 15px;background:#eef8f4;border-top:1px solid #d5e8e1}
+.assist-preview .prose,.assist-evidence .prose,.assist-fold .prose {margin:6px 0 9px;white-space:pre-line;line-height:1.5}
+.assist-preview small {display:block;margin:6px 0 0}
+.assist-related {padding-top:6px}
+.assist-related+.assist-related {border-top:1px solid var(--line)}
+.assist-related small {display:block;color:var(--dim)}
+.assist-existing:not(:empty) {margin:12px 0}
+.assist-alert,.assist-evidence {padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#f8fafb;margin:9px 0;font-size:.93rem}
+.assist-evidence.open,.assist-alert {border-color:#e9cf9f;background:#fffaef}
+.assist-evidence .prose {margin-bottom:0}
+.assist-evidence:last-child {margin-bottom:0}
+.assist-alert .assist-links {margin:4px 0 10px}
+@media(max-width:540px){
+  .assist-past,.assist-more,.assist-checks,.assist-preview {padding:12px 10px}
+  .assist .assist-fold .fold-body {padding:0 7px 8px}
+  .assist .assist-fold textarea[readonly] {font-size:1rem}
+  .assist-preview button {white-space:normal;max-width:100%}
+}

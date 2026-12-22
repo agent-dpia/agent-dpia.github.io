@@ -1,3 +1,4 @@
+import {rememberUse} from './context-ledger.js';
 import {launchConditions} from './admin-conditions.js';
 import {language} from './i18n.js';
 import {h, field} from './ui.js';
@@ -113,13 +114,18 @@ export function inlineDecision(ctx,onUpdate=ctx.changed) {
           feedback.replaceChildren(callout(say('Pred pridaním skráťte text.','Shorten the text before adding it.'),true));
           return;
         }
+        const field=source===p.fields.F51?'F51':source===p.fields.F03?'F03':'';
+        if(field && !rememberUse(p,'F57',[{source:field,key:'field:'+field,value:current}],language.ui)) {
+          feedback.replaceChildren(callout(say('História je plná. Doplňte odpoveď ručne.','History is full. Write your answer directly.'),true));
+          return;
+        }
         controls[key].value=d[key]=next;
         change(key);
       }
       updateOffers();
       controls[key].focus();
     },'soft decision-use','add');
-    add.dataset.from=source===note?'F57':source===p.fields.F51?'F51':'F52';
+    add.dataset.from=source===note?'F57':source===p.fields.F03?'F03':source===p.fields.F51?'F51':'F52';
     return fold(label,para(text,'prose'),add);
   }
   const scopeReuse=div('decision-offers'), adviceReuse=div('decision-offers');
@@ -128,6 +134,10 @@ export function inlineDecision(ctx,onUpdate=ctx.changed) {
     adviceReuse.replaceChildren();
     const scope=reuse('scope',note,say('Použiť poznámku z tohto kroku','Reuse this step’s note'));
     if (scope) scopeReuse.append(scope);
+    if(p.fields.F03.status==='answered' && !p.guide?.context?.review.F03) {
+      const version=reuse('scope',p.fields.F03,say('Použiť označenie služby a verzie','Reuse service name and version'));
+      if(version) scopeReuse.append(version);
+    }
     for (const [id,label,tag] of [
       ['F51',say('Využiť radu zodpovednej osoby','Reuse the DPO’s advice'),say('Rada DPO','DPO advice')],
       ['F52',say('Využiť reakciu prevádzkovateľa','Reuse the controller’s response'),say('Reakcia prevádzkovateľa','Controller response')]
@@ -167,4 +177,3 @@ export function inlineDecision(ctx,onUpdate=ctx.changed) {
   });
   return panel;
 }
-

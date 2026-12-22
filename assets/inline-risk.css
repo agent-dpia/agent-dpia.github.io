@@ -84,3 +84,30 @@
   .story-link button+button {margin-inline-start:0}
 }
 
+
+/* Context-specific examples and a separate, unrestricted catalogue picker. */
+.case-proposals {margin:16px 0}
+.case-proposals>.hint,.case-body .hint {font-size:.91rem;line-height:1.45}
+.case-list {border:1px solid var(--line);border-radius:13px;background:white}
+.case-proposal,.case-more {padding:0;margin:0;border:0;background:none}
+.case-proposal+.case-proposal {border-top:1px solid var(--line)}
+.case-proposal>summary {display:flex;align-items:center;gap:8px;list-style:none;padding:12px 14px;cursor:pointer;line-height:1.35;color:var(--deep);font-size:.96rem}
+.case-proposal>summary::-webkit-details-marker {display:none}
+.case-proposal>summary span {flex:1}
+.case-proposal>summary small {font-size:.8rem;color:var(--dim);font-weight:500}
+.case-proposal[open]>summary .ico {transform:rotate(180deg)}
+.case-body {padding:0 14px 14px}
+.case-body .hint {margin-top:0}
+.case-line {margin-top:10px;font-size:.95rem;line-height:1.45}
+.case-line strong {font-size:.86rem;color:var(--deep)}
+.case-line p {margin:2px 0 0}
+.case-links {display:flex;gap:5px 16px;flex-wrap:wrap;font-size:.87rem;margin:6px 0}
+.case-body>button {max-width:100%;white-space:normal}
+.case-more>summary {padding:9px 0 0;color:var(--green);font-size:.9rem;cursor:pointer}
+.case-more[open]>summary {padding-bottom:8px}
+.story-editor>.field+.case-proposals[hidden]+.inline-builder {margin-top:14px}
+@media (max-width:520px) {
+  .case-proposal>summary {padding:11px 9px}
+  .case-body {padding:0 9px 10px}
+  .case-proposal>summary small {max-width:6em}
+}

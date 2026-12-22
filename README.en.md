@@ -21,6 +21,13 @@ Select a topic or any of the 16 main questions in **Overview**. The guide covers
 2. Check the fictional example before using it. In the next step you can build a task description from five parts or write it directly. The suggested wording, questions and examples are editorial aids. They do not determine permissions, risk, the legal basis or the outcome of the assessment.
 3. Insert, edit and confirm each answer separately. Changing choices or language does not rewrite an inserted answer. Review it after any change. Drafts are saved per purpose in the browser and in unencrypted JSON backups. Clear unwanted drafts before sharing a backup. Use version 2.12 or later to restore backups containing these drafts.
 
+## Using an earlier answer
+
+- Check where each suggestion came from. Select a whole item or highlight an excerpt. You can also select suggested wording. Preview your choices, insert them and add the details of your case. If the source changes, the guide flags related answers for review and keeps your wording.
+- In step 11, choose a relevant scenario and edit it. In step 12, you can link a safeguard with a proposed test and success criterion. Record the outcome and evidence after testing. You can also use the full catalogue or create your own entry.
+- Assess the legal basis, necessity, risk ratings, advice and decision separately. Suggested sentences are examples written by the authors. The audit annex records the origin of inserted text.
+- **Check the history before sharing.** The audit annex and unencrypted JSON backup retain the original excerpts even after you edit or remove them from an answer. Restore backups containing this history in version 2.13 or later.
+
 ## How follow-up questions work
 
 Each of the 16 steps can highlight one relevant follow-up below the main question. Expand **More related questions** to see the rest. Each item explains why it appears and links to the underlying material. The rules use your choices and records locally. Review the wording yourself.
@@ -111,7 +118,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 2.12.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 2.13.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

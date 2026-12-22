@@ -10,6 +10,7 @@ import {controlEnums, riskEnums, evidenceEnums} from './definitions.js';
 import {estimate} from './assessment.js';
 import {trial} from './prompts.js';
 import {recordGap} from './record-gap.js';
+import {scenariosFor,safeguardsFor,rememberProposal} from './context-risks.js';
 
 const say = (sk,en) => t.locale === 'en' ? en : sk;
 const riskName = (r,i) => (i+1) + ' · ' + (recordTitle(r).trim() || say('Riziko bez názvu','Untitled risk'));
@@ -265,17 +266,80 @@ function recordEditor(ctx,n,onUpdate,view) {
   const source=h('select',{id:'inline-source'});
   const target=h('select',{id:'inline-target'});
   const tip=para('','hint');
+  const examples=div('case-proposals');
+  const chooseRisk=!risks && h('label',{class:'field'},h('span',{},say('Ktoré riziko chcete znížiť?','Which risk do you want to reduce?')),target);
   const add=action(risks?say('Pridať riziko','Add risk'):say('Pridať opatrenie','Add safeguard'),
-    appendRecord,'soft','add');
+    ()=>appendRecord(),'soft','add');
   add.id='inline-add';
   const builder=div('inline-builder',
-    !risks && h('label',{class:'field'},h('span',{},say('Ktoré riziko chcete znížiť?','Which risk do you want to reduce?')),target),
     h('label',{class:'field'},h('span',{},risks?say('Vyberte situáciu alebo pridajte vlastnú','Choose a scenario or add your own'):
       say('Vyberte ochranu alebo pridajte vlastnú','Choose a safeguard or add your own')),source),tip,add);
 
+  // Keep the existing catalogue picker independent. Viewing a proposal or
+  // changing the selected risk never creates records, links or evidence.
+  const selectedRisk=()=>p.risks.find(r=>r.id===target.value);
+  function proposals() {
+    if(risks) return scenariosFor(p,t.locale);
+    const r=selectedRisk();
+    return safeguardsFor(p,r,matchedControls(s.risks.find(x=>x.id===r?.sourceId)),t.locale);
+  }
+  function proposalCard(draft) {
+    const {id:code,reason,fields,added}=draft;
+    const item=s[type].find(x=>x.id===code);
+    const line=(label,text)=>div('case-line',h('strong',{},label),para(text));
+    const sources=div('case-links',
+      jump(say('Katalóg','Catalogue')+' · '+code,ctx.sourceRoute(item.source),'textlink','guide'));
+    if(!risks) sources.append(jump(say('Skúška','Test')+' · '+item.testId,
+      ctx.sourceRoute(item.source.split('#')[0]+'#'+item.testId.toLowerCase()),'textlink'));
+    const body=div('case-body',para(reason,'hint'),
+      risks ? [
+        line(say('Čo sa môže stať','What could happen'),fields.cause),
+        line(say('Ujma pre človeka','Harm to people'),fields.harm)
+      ] : [
+        line(say('Ako znížiť riziko','How to reduce the risk'),fields.description),
+        line(say('Návrh skúšky','Proposed test'),fields.method),
+        line(say('Kritérium úspechu','Success criterion'),fields.criterion)
+      ],sources);
+    if(!added) {
+      if(!risks && draft.existing.length) {
+        body.append(para(say('Podobné opatrenie už máte. Pred vytvorením ďalšieho preverte, či môžete pripojiť pôvodné.',
+          'You already have a similar safeguard. Check whether you can link it before creating another one.'),'hint'),
+          draft.existing.map(c=>action(say('Prepojiť existujúce','Link existing')+' · '+recordTitle(c),
+            ()=>linkExisting(c,draft.from),'textlink','add')));
+      }
+      const use=action(risks?say('Pridať návrh rizika','Add risk draft'):
+        say('Pridať opatrenie s plánom skúšky','Add safeguard and test plan'),()=>appendRecord(draft),'soft','add');
+      use.dataset[risks?'useScenario':'useSafeguard']=code;
+      body.append(use);
+    }
+    return h('details',{class:'case-proposal',[risks?'data-scenario':'data-safeguard']:code},
+      h('summary',{},h('span',{},fields.title),added && h('small',{},say('V záznamoch','On record')),icon('down')),body);
+  }
+  let proposalStamp;
+  function paintProposals() {
+    const rows=proposals().filter(row=>s[type].some(item=>item.id===row.id));
+    const stamp=JSON.stringify(rows.map(d=>[d.id,d.from,d.added,d.existing?.map(c=>[c.id,c.title])]));
+    if(stamp===proposalStamp) return;
+    proposalStamp=stamp;
+    examples.replaceChildren();
+    examples.hidden=!rows.length;
+    if(!rows.length) return;
+    const cards=rows.map(proposalCard);
+    examples.append(h('strong',{},risks?say('Ktoré situácie sa vás môžu týkať?','Which scenarios might apply?'):
+      say('Ako môžete znížiť vybrané riziko?','How could you reduce the selected risk?')),
+      para(risks?say('Otvorte príklad a pridajte iba relevantné návrhy. Upravte opis a posúďte každé riziko samostatne.',
+        'Open an example and add only relevant drafts. Edit the wording and assess each risk separately.'):
+        say('Návrh sa prepojí s vybraným rizikom. Skontrolujte rozsah skúšky a skutočný výsledok zapíšte osobitne.',
+          'Adding a draft links it to the selected risk. Check the test scope and record the actual outcome separately.'),'hint'),
+      div('case-list',cards.slice(0,3)));
+    if(cards.length>3) examples.append(h('details',{class:'case-more'},
+      h('summary',{},say('Ďalšie návrhy','More suggestions')+' · '+(cards.length-3)),
+      div('case-list',cards.slice(3))));
+  }
   function update(record,sectionId=id) {
     onUpdate(sectionId,record);
     showProgress();
+    paintProposals();
   }
   function showProgress(){
     section.textContent=(risks?say('Riziká pre ľudí','Risks to people'):say('Opatrenia a skúšky','Safeguards and tests'))+' · '+items.length;
@@ -295,6 +359,7 @@ function recordEditor(ctx,n,onUpdate,view) {
     source.append(other);
     source.value='';
     preview();
+    paintProposals();
   }
   function preview() {
     add.disabled=!risks && !target.value;
@@ -359,12 +424,29 @@ function recordEditor(ctx,n,onUpdate,view) {
     render(items[0]);
     source.focus();
   }
-  function appendRecord() {
+  function linkExisting(control,owner) {
+    if(owner!==selectedRisk()?.id || !items.includes(control)) return;
+    if(g.links.some(l=>l.from===owner && l.to===control.id)) return;
+    if(g.links.length>=limit) return ctx.notice(say('Dosiahli ste limit prepojení.','Link limit reached.'));
+    g.links.push({from:owner,to:control.id});
+    update(control);
+    render(control);
+    cards.querySelector('.inline-record[open]>summary')?.focus();
+  }
+  function appendRecord(draft) {
     if (items.length>=LIMITS.records || (!risks && g.links.length>=limit))
       return ctx.notice(say('Dosiahli ste limit záznamov alebo prepojení.','Record or link limit reached.'));
     if (!risks && !p.risks.some(r=>r.id===target.value)) return;
-    const row=risks?createRisk(source.value):createControl(source.value);
-    if (source.value) row.title=catalogName(source.value);
+    if (draft && !proposals().some(d=>d.id===draft.id && d.from===draft.from && !d.added)) return;
+    const code=draft?.id||source.value;
+    const row=risks?createRisk(code):createControl(code);
+    if(draft) {
+      if(!rememberProposal(p,draft,t.locale)) return ctx.notice(say(
+        'História návrhov je plná. Pridajte záznam vlastnými slovami.',
+        'Draft history is full. Add the record in your own words.'));
+      Object.assign(row,draft.fields);
+    }
+    else if(code) row.title=catalogName(code);
     if (!risks) g.links.push({from:target.value,to:row.id});
     items.push(row);
     source.value='';
@@ -372,6 +454,7 @@ function recordEditor(ctx,n,onUpdate,view) {
     update(row);
     render(row);
     const added=cards.lastElementChild;
+    if(draft && risks) added.querySelector('[data-key="applicability"]')?.closest('details')?.setAttribute('open','');
     added.querySelector('[data-key="title"]').focus({preventScroll:true});
     added.scrollIntoView({block:'start'});
   }
@@ -387,7 +470,8 @@ function recordEditor(ctx,n,onUpdate,view) {
     }
     source.addEventListener('change',preview);
     loadSources();
-    root.append(builder);
+    if(chooseRisk) root.append(chooseRisk);
+    root.append(examples,builder);
   }
   root.append(cards,gap);
   if(!risks && p.risks.length) root.append(residualPanel(ctx,r=>update(r,'F47')));

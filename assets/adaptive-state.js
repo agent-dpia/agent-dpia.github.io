@@ -1,11 +1,12 @@
 // The original question IDs and answers remain authoritative. No draft is
 // approved, no answer inferred and no exclusion created by a routing rule.
+import {watchContext,contextGap} from './context-ledger.js';
 import {initReuse,reuseInput,reuseGap} from './reuse.js';
 import {supplierInput,supplierIssue,supplierFields} from './supplier.js';
 import {groups} from './simple-plan.js';
 import {ruleFor,cueFields} from './adaptive-rules.js';
 
-export const RULE_VERSION='2.12';
+export const RULE_VERSION='2.13';
 export const steps=new Map(groups.flatMap(([main,...ids],i)=>ids.map(id=>[id,{step:i+1,main}])));
 const inputs={
   F10:'F09 F14 F19 F13 F01 F20 F04 F05 F57', F15:'F14 F02 F20 F23 F25 F09 F43',
@@ -38,7 +39,7 @@ export const uncertainCue=(p,id)=>Object.entries(p.guide?.cues||{}).some(([k,v])
 export function routingGap(p,id,lang='sk'){
   const supplier=supplierIssue(p,id,lang);
   if(supplier) return supplier;
-  if(!steps.has(id)) return '';
+  if(!steps.has(id)) return contextGap(p,id,lang);
   const invalid=reuseGap(p,id,lang);
   if(invalid) return invalid;
   const rule=ruleFor(p,id,lang);
@@ -112,6 +113,10 @@ function snapshot(p) {
     (tasks[id]??=[]).push([task.id,task.done,task.done?task.reply:'']);
   return Object.fromEntries(Object.entries(p.fields).map(([id,a])=>[id,{
     status:a.status,reason:a.reason,choices:JSON.stringify(a.status==='na'?[]:a.choices),
+    screen:id==='F09' && p.screening ? {
+      'screen:controller':p.screening.controller,'screen:operation':p.screening.operation,'screen:advice':p.screening.dpo,
+      'screen:review':p.screening.review,'screen:sector':p.screening.sector
+    }:undefined,
     supplier:supplierInput(p,id),
     verification:id==='F47'?JSON.stringify(p.controls.map(c=>[c.id,c.verifier])):undefined,
     reuse:JSON.stringify(reuseInput(p,id)),
@@ -147,6 +152,7 @@ export function watchAdaptive(p) {
       for(const key of row.taskIds) if(!p.guide.tasks.some(task=>task.id===key)) remember(p,id,'unlink','',[id]);
       row.taskIds=row.taskIds.filter(key=>p.guide.tasks.some(task=>task.id===key));
     }
+    watchContext(p,previous,now);
     const different=k=>now[k].fact!==previous[k].fact || now[k].reuse!==previous[k].reuse || now[k].cues!==previous[k].cues;
     for(const id of steps.keys()){
       const a=p.fields[id], before=previous[id];

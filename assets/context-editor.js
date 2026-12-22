@@ -15,7 +15,7 @@ const copy=key=>contextCopy(key,language.ui);
 const tag=(node,key,value='')=>{node.dataset[key]=value;return node;};
 const heading=text=>h('strong',{class:'context-heading'},text);
 
-export function draftInserter(a,area,edit,warn) {
+export function draftInserter(a,area,edit,warn,record=()=>true) {
   return async value=>{
     if (!value) return;
     if (a.text===value) {area.focus();return;}
@@ -36,6 +36,7 @@ export function draftInserter(a,area,edit,warn) {
         'There is not enough space for the full draft. Shorten the answer or the draft.'));
       return;
     }
+    if(!record(value)) return warn(say('História je plná. Doplňte odpoveď ručne.','History is full. Write your answer directly.'));
     area.value=a.text=next;
     edit();
     area.focus();

@@ -1,6 +1,7 @@
 import {phrase, bindLabels, materialRoot, t, tr} from './i18n.js';
 import {decisionBrief, actionPlan, reportDate} from './report-actions.js';
 import {progressLabel} from './answer-progress.js';
+import {contextHistory} from './context-ledger.js';
 import {kindLabel} from './adaptive.js';
 import {signalText} from './follow-ups.js';
 import {supplierText} from './supplier.js';
@@ -478,6 +479,8 @@ export function generateReport(p, s, mode, issues, esc) {
       add(questions[item.id][0]);
       add(esc(signalText(p,item.id,tr.locale)));
       add(auditRoute(follow.byId.get(item.id),{p,esc,pin,f}));
+      const used=contextHistory(p,item.id,tr.locale);
+      if(used) add(line(label('Pôvod vloženého textu a kontroly','Inserted text and review history'),esc(used)));
       const supplier = supplierText(p,item.id,tr.locale);
       if (supplier) add(esc(supplier));
       add(line(phrase('Vybrané pomôcky'), a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
