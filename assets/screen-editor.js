@@ -5,18 +5,21 @@ import {languageSettings} from './language-controls.js';
 import {h,button,field,md,download,confirmAction,modal} from './ui.js';
 import {jump,action,div,para,head,icon,choice,fold,callout} from './components.js';
 import {exportMarkdown,continueToDpia} from './model.js';
-import {freshCountry,freshScreening,screenIssues,criteriaLabels,criteriaHints,
+import {forgetSource} from './screen-links.js';
+import {sharedPanel,remainingQuestion,renumber,previousFacts,highHelp,adviceCard} from './screen-steps.js';
+import {freshCountry,freshScreening,screenIssues,guidanceFor,criteriaLabels,criteriaHints,
   legalLabels,legalHints,answerLabels,listLabels,outcomeLabels} from './screening.js';
 
+const say=(sk,en)=>t.locale==='en'?en:sk;
 const msg=(key,fallback,args)=>t('screen.'+key,fallback,args);
 let stages;
 bindLabels(() => {
   stages=[
     [phrase('Rozsah'),phrase('Čo plánujete robiť?'),phrase('Uveďte len informácie potrebné na posúdenie. Namiesto mien konkrétnych ľudí opíšte skupiny.')],
     [phrase('Signály rizika'),phrase('Čo to môže znamenať pre ľudí?'),phrase('Pri každom z deviatich kritérií vyberte odpoveď a uveďte dôvod. Ak si nie ste istí, zvoľte „Preverujeme“.')],
-    [phrase('Pravidlá GDPR'),phrase('Kedy prichádza DPIA do úvahy?'),phrase('Posúďte jednotlivé prípady podľa článku 35. Aj pri zápornej odpovedi stručne vysvetlite dôvod.')],
+    [phrase('Pravidlá GDPR'),say('Ktoré pravidlá sa vás týkajú?','Which rules apply to you?'),say('Nadviažeme na predchádzajúce odpovede. Pri nových otázkach stručne vysvetlite svoj výber.','We will use your earlier answers. Briefly explain your choices for any new questions.')],
     [phrase('Národné zoznamy'),phrase('Ktoré zoznamy ste preverili?'),phrase('Pridajte každý príslušný štát alebo úrad. Jazyk aplikácie neurčuje, ktoré pravidlá sa vás týkajú.')],
-    [phrase('Záver'),phrase('Ako ste sa rozhodli?'),phrase('Zaznamenajte záver prevádzkovateľa a jeho dôvody. Ak na rozhodnutie chýbajú podklady, ponechajte ho otvorené.')]
+    [phrase('Záver'),say('Potrebujete DPIA?','Do you need a DPIA?'),say('Najprv si pozrite, čo vyplýva z vašich odpovedí. Vlastný záver prevádzkovateľa zaznamenáte nižšie.','Start with the guidance based on your answers. Record the controller’s own conclusion below.')]
   ].map((row,i)=>row.map((v,j)=>msg('stage.'+(i+1)+'.'+j,v)));
 });
 const path=i=>'screening/'+i;
@@ -39,24 +42,16 @@ export function screenPanel(ctx) {
   const gaps=s ? screenIssues(p) : [];
   return div('guided-box screen-panel',
     h('h3',{},msg('panelTitle',phrase('Potreba DPIA'))),
-    para(s && s.outcome ? outcomeLabels[s.outcome] : msg('panelLead',phrase('Prejdite kritériá, pravidlá GDPR a zoznamy príslušných úradov. Záver môžete stiahnuť samostatne.'))),
+    s ? para(say('Odporúčanie AgentDPIA','AgentDPIA guidance')+' · '+guidanceFor(p).title,'screen-short-advice') : null,
+    para(s && s.outcome ? say('Záver prevádzkovateľa','Controller’s conclusion')+' · '+outcomeLabels[s.outcome]+(s.recheck?say(' · preveriť po zmene',' · review after changes'):'') : msg('panelLead',phrase('Prejdite kritériá, pravidlá GDPR a zoznamy príslušných úradov. Záver môžete stiahnuť samostatne.'))),
     s && gaps.length ? para(gaps[0].message,'hint') : null,
     div('actions',jump(s ? msg('panelResume',phrase('Upraviť screening')) : msg('panelStart',phrase('Otvoriť screening')),path(gaps[0]?.step || 1),'link-button soft','list'),
     s ? jump(msg('panelReport',phrase('Výsledok screeningu')),path(6),'textlink','doc') : null));
 }
 
-function output(ctx) {
-  const {p,s,guarded,flush,backup}=ctx;
-  const errors=screenIssues(p);
-  const items=stages.flatMap(([label],i)=>{
-    const issues=errors.filter(x=>x.step===i+1);
-    if (!issues.length) return [];
-    return [fold(label+' · '+issues.length,
-      h('ul',{},issues.map(x=>h('li',{},x.message))),jump(phrase('Upraviť krok'),path(i+1),'textlink','edit'))];
-  });
-  const doc=()=>exportMarkdown(p,s,'screening');
-  const convert=action(msg('continue',phrase('Pokračovať do úplnej DPIA')),guarded(async()=>{
-    const say = (sk,en) => t.locale === 'en' ? en : sk;
+function continueAction(ctx) {
+  const {p,guarded,flush}=ctx;
+  return action(msg('continue',phrase('Pokračovať do úplnej DPIA')),guarded(async()=>{
     const items = [
       ['F01',say('Prevádzkovateľ','Controller'),p.screening.controller],
       ['F03',say('Názov operácie z názvu záznamu','Operation name from the record title'),p.name],
@@ -85,12 +80,27 @@ function output(ctx) {
     ctx.changed();
     location.hash='simple/1';
   }),'primary','arrow');
+}
+
+function output(ctx) {
+  const {p,s,guarded,flush,backup}=ctx;
+  const errors=screenIssues(p);
+  const items=stages.flatMap(([label],i)=>{
+    const issues=errors.filter(x=>x.step===i+1);
+    if (!issues.length) return [];
+    return [fold(label+' · '+issues.length,
+      h('ul',{},issues.map(x=>h('li',{},x.message))),jump(phrase('Upraviť krok'),path(i+1),'textlink','edit'))];
+  });
+  const doc=()=>exportMarkdown(p,s,'screening');
   const view=div('doc-view screen-result',
     div('no-print',head(msg('result',phrase('Výsledok screeningu')),msg('resultHelp',phrase('Tento záznam vysvetľuje rozhodnutie o potrebe DPIA. Úplná DPIA má vlastný výstup.'))),
       languageSettings(ctx.chooseLanguage),
-      div('screen-verdict',div('',para(msg('recorded',phrase('Zaznamenaný záver')),'kicker'),
-        h('h2',{},p.screening.outcome ? outcomeLabels[p.screening.outcome] : msg('noConclusion',phrase('Záver zatiaľ chýba')))),
-        p.screenOnly?convert:jump(msg('return',phrase('Späť k DPIA')),p.guide?.simpleStep ? 'simple/5' : 'guide/F09','link-button primary','back')),
+      adviceCard(p,stages,{record:true,continueAction:p.screenOnly?continueAction(ctx):null}),
+      div('screen-verdict',div('',para(say('Záver prevádzkovateľa','Controller’s conclusion'),'kicker'),
+        h('h2',{},p.screening.outcome ? outcomeLabels[p.screening.outcome] : say('Čaká na rozhodnutie prevádzkovateľa','Awaiting the controller’s decision'))),
+        p.screenOnly?jump(say('Upraviť záver','Edit conclusion'),path(5),'textlink','edit'):jump(msg('return',phrase('Späť k DPIA')),p.guide?.simpleStep ? 'simple/5' : 'guide/F09','link-button primary','back')),
+      p.screening.recheck ? callout(say('Podklady sa zmenili. Zaznamenaný záver treba znovu posúdiť.',
+        'The underlying answers changed. The recorded conclusion needs a fresh review.'),true) : null,
       errors.length ? div('screen-review',callout(msg('incomplete',phrase('Záznam je rozpracovaný. Môžete si ho stiahnuť aj s otvorenými bodmi.')),true),items) :
         callout(msg('ready',phrase('Polia sú vyplnené. Vecnú správnosť a podklady ešte skontrolujte.'))),
       callout(t.locale === 'en' ?
@@ -104,9 +114,9 @@ function output(ctx) {
   return view;
 }
 
-function question(group,key,i,row,changed) {
+function question(group,key,i,row,changed,s) {
   const policy=group==='legal';
-  const label=(policy?legalLabels:criteriaLabels)[key];
+  const label=(policy && remainingQuestion(s,key)) || (policy?legalLabels:criteriaLabels)[key];
   const hint=(policy?legalHints:criteriaHints)[key];
   const prefix=group+'-'+key;
   const details=div('screen-answer');
@@ -130,7 +140,7 @@ function question(group,key,i,row,changed) {
   paint();
   return h('fieldset',{class:'screen-item','data-question':prefix},
     h('legend',{},h('span',{class:'screen-number'},String(i+1).padStart(2,'0')),label),
-    para(hint,'hint'),answers,details);
+    policy?previousFacts(s,key):null,para(hint,'hint'),answers,details);
 }
 
 function countryForm(s,changed) {
@@ -241,9 +251,11 @@ export function screenView(ctx,id) {
   const form=div('screen-body',para(msg('position',phrase('Krok {i} z 5 · {label}'),{i:step,label}),'kicker'),h('h1',{},title),para(lead,'lead'));
   const footer=div('screen-feedback');
   let updateLaw=()=>{};
+  let updateDecision=()=>{};
   const projected=p.screening?p:{...p,screening:s};
   function paint() {
     updateLaw();
+    updateDecision();
     const gaps=screenIssues(projected);
     const pending=new Set(gaps.map(x=>x.step));
     markers.forEach((marker,i)=>{
@@ -258,6 +270,9 @@ export function screenView(ctx,id) {
       callout(phrase('V tomto kroku ste vyplnili všetky požadované polia.')));
   }
   function touch() {
+    if(step<5 && s.outcome && s.outcome!=='open') s.recheck=true;
+    if(step===1) delete s.shared;
+    if(!s.outcome || s.outcome==='open') delete s.recheck;
     p.screening=s;
     if(p.fields.F09.status!=='na') p.fields.F09.status=screenIssues(p).length?'working':'answered';
     paint();
@@ -275,13 +290,22 @@ export function screenView(ctx,id) {
   if(step===2 || step===3) {
     const group=step===2?'criteria':'legal';
     const cards={};
-    if(step===2) form.append(para(phrase('Dve kritériá spravidla svedčia pre DPIA. Niekedy môže stačiť aj jedno. Záver je na vás.'),'guide-tip'));
-    // Use the canonical key order even if a JSON import orders the properties differently.
-    Object.keys(step===2?criteriaLabels:legalLabels).forEach((key,i)=>{
-      const card=question(group,key,i,s[group][key],touch);
-      cards[key]=card;form.append(card);
+    if(step===2) form.append(para(say('Dva signály spravidla poukazujú na potrebu DPIA. Aj jeden môže stačiť. Presné dôvody a ďalší krok uvidíte v závere.',
+      'Two indicators usually point towards a DPIA. One can be enough. At the end you will see the reasons and a suggested next step.'),'guide-tip'));
+    const order=step===2 ? Object.keys(criteriaLabels) : ['a','b','c','law','prior','extra','previous','high'];
+    order.forEach((key,i)=>{
+      cards[key]=question(group,key,i,s[group][key],()=>{
+        if(step===2) forgetSource(s,key);
+        touch();
+      },s);
     });
+    if(step===2) form.append(...Object.values(cards));
     if(step===3) {
+      const helper=div('risk-assessment-help');
+      form.append(sharedPanel(s,cards,touch),cards.a,cards.b,cards.c,
+        h('h2',{class:'screen-subtitle'},say('Predpisy a skoršie posúdenia','Laws and earlier assessments')),
+        cards.law,cards.prior,cards.extra,cards.previous,
+        h('h2',{class:'screen-subtitle'},say('Celkové riziko pre ľudí','Overall risk to people')),helper,cards.high);
       const clear=button(phrase('Vymazať nadväzujúce odpovede k výnimke'),async()=>{
         if(!await confirmAction(phrase('Vymazať dve nadväzujúce odpovede?'), phrase('Zmažú sa aj ich odôvodnenia a podklady k čl. 35 ods. 10.'),phrase('Vymazať odpovede'))) return;
         for(const key of ['prior','extra']) Object.assign(s.legal[key],{answer:'',reason:'',source:''});
@@ -292,19 +316,36 @@ export function screenView(ctx,id) {
         const applicable=s.legal.law.answer==='yes';
         clear.hidden=applicable || !['prior','extra'].some(key=>hasContent(s.legal[key]));
         cards.prior.hidden=cards.extra.hidden=!applicable && clear.hidden;
-        Object.values(cards).filter(card => !card.hidden).forEach((card, i) => {
-          card.querySelector('.screen-number').textContent = String(i + 1).padStart(2, '0');
-        });
+        renumber(cards);
+        helper.replaceChildren(highHelp(s));
       };
     }
   }
   if(step===4) form.append(countryForm(s,touch));
   if(step===5) {
-    const open=screenIssues(projected).filter(x=>x.step!==5);
-    const steps=[...new Set(open.map(x=>x.step))];
-    if(steps.length) form.append(callout(div('',para(phrase('Pred rozhodnutím ešte preverte tieto časti.')),
-      div('actions',steps.map(i=>jump(stages[i-1][0],path(i))))),true));
-    form.append(input('outcome',phrase('Záver prevádzkovateľa'),{options:outcomeLabels}),
+    const view=adviceCard(projected,stages,{continueAction:p.screenOnly?continueAction(ctx):null});
+    const warning=view.querySelector('.advice-warning');
+    const review=div('decision-recheck',callout(say('Podklady sa zmenili. Skontrolujte aj pôvodné odôvodnenie a dátum.',
+      'The underlying answers changed. Review the original reasons and the date.'),true),
+      action(say('Potvrdiť po kontrole','Confirm after review'),()=>{
+        delete s.recheck;
+        touch();
+        document.querySelector('#screen-outcome').focus();
+      },'soft','check'));
+    let previous;
+    updateDecision=()=>{
+      review.hidden=!s.recheck;
+      if(previous===s.outcome) return;
+      previous=s.outcome;
+      const a=guidanceFor(projected);
+      warning.hidden=!a.warning;
+      warning.setAttribute('role','status');
+      warning.querySelector('p').textContent=a.warning;
+    };
+    form.append(view,h('h2',{class:'screen-subtitle'},say('Vlastné rozhodnutie','Your decision')),
+      para(say('Odporúčanie vychádza z označených možností. Text ani odkazy aplikácia nevyhodnocuje. O povinnosti rozhoduje prevádzkovateľ.',
+        'Guidance uses your selections. The app does not analyse written answers or links. The controller makes the decision.'),'hint'),
+      input('outcome',phrase('Záver prevádzkovateľa'),{options:outcomeLabels}),warning,review,
       input('reason',phrase('Z čoho záver vyplýva?'),{rows:4,attrs:{placeholder:phrase('Zohľadnite kritériá, rozsah, príslušné zoznamy, výnimky aj neistoty.')}}),
       input('dpo',phrase('Čo odporučila zodpovedná osoba (DPO) alebo prečo rada chýba?'),{rows:3}),
       div('screen-pair',input('author',phrase('Kto záznam pripravil?'),{small:true}),input('date',phrase('Dátum záznamu'),day)),

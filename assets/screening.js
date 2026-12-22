@@ -2,6 +2,8 @@ import {phrase, bindLabels, materialRoot, t, tr, calendarDate} from './i18n.js';
 // Canonical screening answers for the short record, F09 and the K02 worksheet.
 // These labels and consistency checks are editorial aids. They never decide for the controller.
 import {answerStates} from './definitions.js';
+import {effectiveScreening,validateLinks} from './screen-links.js';
+import {screenAdvice,adviceConflict} from './screen-advice.js';
 
 // WP248 rev.01, III.B.a, pp. 9–11. Keep order and keys stable across languages.
 let criteria;
@@ -122,7 +124,8 @@ const validDate = date => {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === date;
 };
 
-export function validateScreening(p, {keys, str, list, invalid}) {
+export function validateScreening(p, api) {
+  const {keys, str, list, invalid}=api;
   if (!Object.hasOwn(p,'screening')) return;
   const s = p.screening;
   const checkChoice = (value, labels, path) => {
@@ -134,7 +137,7 @@ export function validateScreening(p, {keys, str, list, invalid}) {
     if (value && !validDate(value)) invalid(path);
   };
   const template = freshScreening();
-  keys(s,Object.keys(template),'screening');
+  keys(s,[...Object.keys(template),...['shared','recheck'].filter(k=>Object.hasOwn(s,k))],'screening');
   for (const [k,v] of Object.entries(template))
     if (typeof v === 'string') str(s[k],'screening.'+k);
   checkChoice(s.outcome,outcomes,'screening.outcome');
@@ -150,6 +153,7 @@ export function validateScreening(p, {keys, str, list, invalid}) {
       str(row.source,rowPath+'.source');
     }
   }
+  validateLinks(s,api);
   list(s.countries,'screening.countries',30);
   for (const [i,c] of s.countries.entries()) {
     const path = 'screening.countries.' + i;
@@ -173,7 +177,7 @@ const reviewTasks = p => (p.guide?.tasks || []).filter(task=>task.field==='F09' 
 // Only compare explicit selections. A free-text explanation is never parsed as evidence
 // that a condition applies, or that a country, supervisory authority or list was checked.
 export function screenIssues(p, translate = t) {
-  const s = p.screening;
+  const s = effectiveScreening(p.screening,translate.locale);
   if (!s) return [];
   const issues = [];
   function flag(step, key, fallback, args) {
@@ -202,6 +206,8 @@ export function screenIssues(p, translate = t) {
   }
   checkRows('criteria', translate === t ? criteriaLabels : dictionary('criteria',criteria,0,translate), 2);
   checkRows('legal', translate === t ? legalLabels : dictionary('legal',legal,0,translate), 3);
+  const conflict=adviceConflict(s,translate.locale);
+  if (conflict) issues.push({step:3,message:conflict});
   if (!s.countries.length) flag(4,'country',phrase('Pridajte príslušný štát a overte zoznamy dozorného orgánu.'));
   for (const [i,c] of s.countries.entries()) {
     const place = c.country.trim() || translate('screening.country',phrase('Štát č. {n}'),{n:i+1});
@@ -215,6 +221,9 @@ export function screenIssues(p, translate = t) {
     if (c.required === 'yes' && c.excluded === 'yes')
       flag(4,'listConflict',phrase('{place} · Operácia je označená na oboch zoznamoch. Porovnajte ich podmienky a odlíšte jednotlivé operácie.'),{place});
   }
+  if (s.recheck) issues.push({step:5,message:translate.locale==='en'
+    ?'The underlying answers changed. Review the recorded conclusion again.'
+    :'Podklady sa zmenili. Znovu skontrolujte zaznamenaný záver.'});
   if (unresolved(s.outcome)) flag(5,'outcome',phrase('Záver o potrebe DPIA zostáva otvorený.'));
   if (!present(s.reason)) flag(5,'reason',phrase('Odôvodnite záver vzhľadom na konkrétne spracúvanie.'));
   if (!present(s.author) || !validDate(s.date)) flag(5,'author',phrase('Uveďte autora a dátum posúdenia.'));
@@ -229,7 +238,7 @@ export function screenIssues(p, translate = t) {
   if (s.outcome === 'exempt' && !(hasExceptionBranch(s) && selected(s,'prior') && s.legal.extra.answer === 'no'))
     flag(5,'exception',phrase('Pre zvolenú výnimku podľa čl. 35 ods. 10 chýba potvrdenie všetkých súčasne požadovaných podmienok.'));
   if (['unnecessary','voluntary'].includes(s.outcome) &&
-      (['high','a','b','c'].some(key=>selected(s,key)) || s.countries.some(c=>c.required === 'yes')))
+      (['high','a','b','c'].some(key=>selected(s,key)) || s.countries.some(c=>c.required === 'yes') || ['law','prior','extra'].every(key=>selected(s,key))))
     flag(5,'conflict',phrase('Záver sa rozchádza s uvedeným vysokým rizikom alebo prípadom povinnej DPIA. Preverte rozsah a prípadnú výnimku.'));
   return issues;
 }
@@ -294,8 +303,18 @@ function countryRows(s,translate) {
 }
 
 // Derive K02 on read. Do not copy answers into, or overwrite, manually recorded evidence.
+// The proposal is computed in the chosen language and never stored as an answer.
+export function guidanceFor(p,translate=t,gaps=screenIssues(p,translate)) {
+  return screenAdvice(effectiveScreening(p.screening,translate.locale),translate.locale,gaps);
+}
+
+function adviceText(p,translate) {
+  const advice=guidanceFor(p,translate);
+  return (translate.locale==='en'?'AgentDPIA guidance':'Odporúčanie AgentDPIA')+' · '+advice.title;
+}
+
 export function screenPrompts(p, translate = t) {
-  const s = p.screening;
+  const s = effectiveScreening(p.screening,translate.locale);
   if (!s) return {v0:'',v1:'',v2:'',v3:'',v4:'',v5:'',v6:'',v7:''};
   const law = decisionRows(s,'legal',translate);
   return {
@@ -306,7 +325,7 @@ export function screenPrompts(p, translate = t) {
     v4:join(law.law,law.prior,law.extra),
     v5:join(...Object.values(decisionRows(s,'criteria',translate))),
     v6:law.previous,
-    v7:conclusion(s,translate)
+    v7:join(conclusion(s,translate),adviceText(p,translate))
   };
 }
 
@@ -336,7 +355,7 @@ export function screenText(p, translate = t) {
       phrase('čl. 35 ods. 5 – ')+valueOf(choices,c.excluded,translate),calendarDate(c.date,translate)
     ].filter(Boolean).join(' · ');
   });
-  return join(context(s,translate),conclusion(s,translate),
+  return join(context(s,translate),conclusion(s,translate),adviceText(p,translate),
     line(translate('screening.positive',phrase('Označené kritériá WP248')),noted.join(', ')),
     line(translate('screening.articles',phrase('Kladné odpovede podľa článku 35 ods. 1 a 3')),articles.join(', ')),
     ...states,
@@ -367,6 +386,20 @@ export function screenReport(p,schema,esc) {
     tr('screening.report.filled',phrase('Záznam je vyplnený. Záver podlieha odbornej kontrole.'))) + '**');
   plain(tr('screening.report.limit',phrase('Tento záznam zachytáva odôvodnenie potreby DPIA. Nenahrádza úplnú DPIA ani rozhodnutie o spustení spracúvania.')));
   plain(context(s,tr));
+  const advice=guidanceFor(p,tr,issues);
+  const en=tr.locale==='en';
+  blocks.push('## '+(en?'AgentDPIA guidance':'Odporúčanie AgentDPIA'));
+  plain(advice.title);
+  plain(advice.summary);
+  if(advice.reasons.length) plain(advice.reasons.map(r=>'• '+r).join('\n'));
+  if(advice.checks.length) {
+    plain(en?'Check before deciding':'Čo ešte preveriť');
+    plain(advice.checks.map(r=>'• '+r.text).join('\n'));
+  }
+  plain(advice.next);
+  plain(advice.warning);
+  plain(en?'Based on your selections under GDPR Article 35 and WP248 rev.01, III.B.a. The controller records a separate conclusion.'
+    :'Vychádza z vašich volieb podľa čl. 35 GDPR a WP248 rev.01, časť III.B.a. Prevádzkovateľ zaznamená vlastný záver samostatne.');
   heading('conclusion',phrase('Záver a zodpovednosť'));
   plain(conclusion(s,tr));
   if (issues.length) {
@@ -380,7 +413,7 @@ export function screenReport(p,schema,esc) {
   plain(tr('screening.report.noThreshold',phrase('Hodnotí sa súvislosť kritérií s konkrétnou operáciou. Samotný počet neurčuje výsledok.')));
   for (const row of Object.values(decisionRows(s,'criteria',tr))) plain(row);
   heading('legal',phrase('Článok 35 GDPR a využitie skorších posúdení'));
-  for (const row of Object.values(decisionRows(s,'legal',tr))) plain(row);
+  for (const row of Object.values(decisionRows(effectiveScreening(s,tr.locale),'legal',tr))) plain(row);
   heading('countries',phrase('Zoznamy príslušných dozorných orgánov'));
   if (!s.countries.length) plain(tr('screening.report.noCountry',phrase('Príslušný štát zatiaľ chýba.')));
   for (const country of countryRows(s,tr)) plain(country);

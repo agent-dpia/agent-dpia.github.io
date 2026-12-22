@@ -126,6 +126,9 @@ test('Výslovný prípad podľa čl. 35 ods. 3 vyvolá kontrolu rozporného záv
   assert.ok(screenIssues(p).some(i=>i.step===5 && i.message.includes('rozchádza')));
   assert.equal(p.screening.outcome,'unnecessary');
   p.screening.outcome='required';
+  assert.ok(screenIssues(p).some(i=>i.step===3));
+  p.screening.criteria.scoring.answer='yes';
+  p.screening.legal.high.answer='yes';
   assert.deepEqual(screenIssues(p),[]);
   p.screening.legal.previous.answer='yes';
   p.screening.legal.previous.source='';

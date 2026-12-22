@@ -49,9 +49,11 @@ Ak ešte posudzujete, či má organizácia vykonať DPIA, na úvodnej stránke v
 
 1. Opíšte, kto a na čo bude údaje spracúvať a koho sa to týka.
 2. Vyhodnoťte deväť kritérií [WP248 rev.01](https://ec.europa.eu/newsroom/article29/items/611236/en/). Pri každom uveďte dôvod alebo ho ponechajte na preverenie.
-3. Posúďte jednotlivé prípady podľa článku 35 GDPR, osobitné podmienky výnimky a použiteľnosť skoršieho posúdenia.
+3. Skontrolujte dôvody podľa [článku 35 GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/slk). Ak už dôvod na vylúčenie niektorého prípadu podľa ods. 3 vyplýva z vašich odpovedí, môžete ho potvrdiť spolu s ostatnými alebo posúdiť osobitne. Kliknutím na príslušnú odpoveď zobrazíte pôvodné odôvodnenie. Ak zmeníte pôvodný podklad, závislý bod sa znovu otvorí. Skontrolujte aj celkové riziko pre ľudí, podmienky výnimky a využitie staršej DPIA.
 4. Pridajte každý príslušný štát alebo dozorný orgán. Zaznamenajte konkrétny zdroj, dátum a výsledok kontroly. Aplikácia sama nevyhľadáva vnútroštátne zoznamy.
-5. Zapíšte záver, odôvodnenie, radu zodpovednej osoby alebo vysvetlenie, zodpovednosť a revíziu. Záver určuje prevádzkovateľ. Počet kritérií ho automaticky neurčí.
+5. Pozrite si **Odporúčanie AgentDPIA** a dôvody. Pri označenom zákonnom dôvode uvidíte, prečo môže byť DPIA povinná. Súbeh signálov môže viesť k odporúčaniu vykonať DPIA aj bez potvrdenej povinnosti. Ak chýbajú dôležité fakty alebo si odporujú, aplikácia ukáže, čo treba preveriť. Stav bez zisteného dôvodu povinnosti sám osebe neoprávňuje začať spracúvanie.
+
+Odporúčanie je autorská pomôcka podľa čl. 35 GDPR a WP248 rev.01, časť III.B.a–b. Vychádza z označených možností, nie z rozboru voľného textu, obsahu príloh alebo overenia právnych zdrojov. Dva signály spravidla hovoria v prospech DPIA. Aj jediný môže stačiť. Prípadnú výnimku podľa čl. 35 ods. 10 alebo presný rozsah zoznamu podľa ods. 5 posúďte osobitne. Vlastný záver prevádzkovateľa, dôvody, radu zodpovednej osoby alebo vysvetlenie, zodpovednosť a revíziu zapíšte samostatne. Po zmene odpovedí skontrolujte aj skoršie rozhodnutie.
 
 **Výsledok** môžete vytlačiť, uložiť ako PDF alebo stiahnuť ako Markdown aj s otvorenými bodmi. Záloha JSON slúži na ďalšiu prácu. **Pokračovať do úplnej DPIA** rozšíri tento istý záznam. Sami si vyberiete, ktoré údaje prenesiete do rozpracovaných odpovedí. Nič nie je vopred zaškrtnuté. V sprievodcovi môžete porovnať označenie prevádzkovateľa so screeningom a vysvetliť rozdiel. Ak chcete uchovať pôvodný stav, najprv ho zálohujte alebo duplikujte. Odpovede ostanú v časti o potrebe DPIA aj v odbornej karte K02. Výsledok screeningu zostáva dostupný aj z dokumentu úplnej DPIA. Sprievodca rozlišuje úplnosť záznamu, právny záver o potrebe DPIA a rozhodnutie o spustení spracúvania.
 
@@ -93,7 +95,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 
 - Jednu DPIA zálohujete cez **Dokument → Záloha JSON**. Všetky cez **Moje DPIA → Zálohovať všetky DPIA**.
 - Na obnovenie zvoľte **Obnoviť zo zálohy**. Aplikácia súbor najskôr skontroluje a po potvrdení vytvorí nové kópie. Platí limit 100 posúdení a 20 MiB na súbor. Väčšiu spoločnú zálohu stiahnite a obnovte po všetkých ponúknutých častiach.
-- Import podporuje kompatibilné zálohy vo formátoch 2 až 6 s rovnakou metodikou a identitou otázok. Záloha so screeningom, samostatnými účelmi alebo podrobnosťami úkonov používa formát 6. Na jej otvorenie potrebujete AgentDPIA 2.2 alebo kompatibilnú novšiu verziu. Pred aktualizáciou si odložte aj pôvodnú zálohu.
+- Import podporuje kompatibilné zálohy vo formátoch 2 až 6 s rovnakou metodikou a identitou otázok. Záloha so screeningom, samostatnými účelmi alebo podrobnosťami úkonov používa formát 6. Na obnovu záznamov s prepojenými odpoveďami v screeningu alebo príznakom opätovnej kontroly použite AgentDPIA 2.11 alebo kompatibilnú novšiu verziu. Pred aktualizáciou si odložte aj pôvodnú zálohu.
 - Pri chybe ukladania **neotvárajte ďalšiu kópiu a nezatvárajte kartu**, kým návrh neuložíte alebo nevyexportujete. Pri konflikte dvoch kariet sa zmeny automaticky nezlúčia. Núdzový export pôvodných nekompatibilných alebo nadlimitných údajov slúži na samostatnú obnovu s technickou pomocou.
 - Viaceré stránky na rovnakej doméne môžu mať prístup k rovnakému úložisku. Samotné oddelenie ciest nestačí na bezpečnostnú izoláciu. Pri citlivých údajoch skontrolujte celý pôvod webu, jeho správcov a rozšírenia prehliadača.
 
@@ -103,7 +105,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 2.10.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 2.11.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

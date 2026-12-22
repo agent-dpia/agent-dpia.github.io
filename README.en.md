@@ -49,9 +49,11 @@ If you are still deciding whether your organisation needs a DPIA, choose **Do I 
 
 1. Describe who will process the data, why and who will be affected.
 2. Consider all nine [WP248 rev.01](https://ec.europa.eu/newsroom/article29/items/611236/en/) criteria. Give a reason for each answer or leave it open for review.
-3. Consider the individual cases in Article 35 GDPR, the specific conditions for an exception and whether an earlier assessment applies.
+3. Check [Article 35 GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng). If earlier facts rule out a specific case under paragraph 3, open the supporting answer to see your reasoning. Confirm the proposed links together or review each separately. A change to a linked fact reopens the affected case. Consider the overall risk to people, the conditions for any exception and whether an earlier assessment covers your operation.
 4. Add each relevant country or supervisory authority. Record the exact source, date and result of your check. The app does not look up national lists for you.
-5. Record the conclusion, reasons, advice from the data protection officer (DPO) or an explanation, responsibility and review arrangements. The controller reaches the conclusion. Counting criteria alone cannot determine it.
+5. Read **AgentDPIA guidance** and the reasons. A specific legal ground can indicate a mandatory DPIA. A combination of risk indicators may warrant a DPIA even without a confirmed duty. Missing or conflicting facts lead to targeted checks. A finding that no mandatory ground has been identified does not authorise processing.
+
+The guidance is an editorial aid based on Article 35 GDPR and WP248 rev.01, sections III.B.a–b. It uses selected answers. It does not interpret free text, inspect attachments or verify legal sources. Two indicators usually point towards a DPIA. One alone may be enough. Review any Article 35(10) exception and the scope of any Article 35(5) list separately. Record the controller’s own conclusion, reasoning, advice from the data protection officer (DPO) or an explanation, responsibility and review arrangements. Revisit the conclusion if the underlying facts change.
 
 Print the **Result**, save it as PDF or download it as Markdown, including any open items. Save a JSON backup to continue working later. **Continue to full DPIA** expands the same record. Choose which details to copy into draft answers. Nothing is selected in advance. You can compare the controller details with screening and explain a difference in the guide. To retain the original state, back it up or duplicate it first. Your answers remain in the section on the need for a DPIA and in expert worksheet K02. You can also access the screening result from the full DPIA document. The guide distinguishes completeness of the record, the legal conclusion on whether a DPIA is needed and the decision to begin processing.
 
@@ -93,7 +95,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 
 - For one DPIA, choose **Document → JSON backup**. For all assessments, choose **My DPIAs → Back up all DPIAs**.
 - Choose **Restore from backup** to restore your work. The app checks the file and creates new copies after you confirm. The limit is 100 assessments and 20 MiB per file. For a larger backup, download and restore all offered parts.
-- Import supports compatible backup formats 2–6 that use the same methodology and question identifiers. Backups with screening, individual purposes or action details use format 6 and require AgentDPIA 2.2 or a compatible later version. Keep an original backup before updating.
+- Import supports compatible backup formats 2–6 that use the same methodology and question identifiers. Backups with screening, individual purposes or action details use format 6. Restore records containing linked screening responses or a pending conclusion review with AgentDPIA 2.11 or a compatible later version. Keep an original backup before updating.
 - If saving fails, **keep the tab open and avoid opening another copy** until you save or export the draft. Changes in conflicting tabs are not merged automatically. The emergency export of an incompatible or oversized original record supports separate recovery with technical assistance.
 - Pages on the same origin may share access to storage. Separate paths alone cannot isolate sensitive information. Check the entire web origin, who administers it and your browser extensions.
 
@@ -103,7 +105,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 2.10.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 2.11.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

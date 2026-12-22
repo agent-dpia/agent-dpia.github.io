@@ -68,6 +68,8 @@ def journey(browser, lang):
     scoring.get_by_role('radio', name=tr('No', 'Nie'), exact=True).check()
     scoring.locator('#criteria-scoring-reason').fill(reason)
     next_step()
+    expect(loc('[data-offer-case=a]')).to_be_visible()
+    loc('[data-manual-cases]').click()
     expect(loc('.screen-number:visible')).to_have_text([f'{i:02}' for i in range(1, 7)])
     next_step()
     country = tr('Ireland', 'Slovensko')
