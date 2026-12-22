@@ -1,3 +1,4 @@
+import {verificationFields} from './reuse-editor.js';
 import {t} from './i18n.js';
 import {h, field, confirmAction} from './ui.js';
 import {action, choice, div, icon, jump, para, fold} from './components.js';
@@ -180,6 +181,7 @@ function controlBody(ctx,c,update) {
     band(input('owner',say('Kto zodpovedá za zavedenie?','Who will implement it?')),input('deadline',say('Dokedy?','By when?'))),
     input('critical',say('Je opatrenie nevyhnutné pred spustením?','Is this essential before launch?'),controlEnums.critical),
     h('h4',{},say('Skúška účinnosti','Effectiveness test')),
+    verificationFields(p,c,change),
     c.sourceId && fold(say('Návrh skúšky z katalógu','Suggested catalogue test'),para(trial(c.sourceId)),method.button),
     input('method',say('Ako ochranu vyskúšate?','How will you test the safeguard?')),
     input('criterion',say('Čo presne má skúška potvrdiť?','What must the test confirm?')),
@@ -241,8 +243,7 @@ export function inlineRisk(ctx,n,onUpdate) {
       say('Vyberte ochranu alebo pridajte vlastnú','Choose a safeguard or add your own')),source),tip,add);
 
   function update() {
-    onUpdate?.();
-    ctx.changed();
+    (onUpdate || ctx.changed)();
     showProgress();
   }
   function showProgress(){

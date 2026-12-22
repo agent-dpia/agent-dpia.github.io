@@ -6,15 +6,18 @@ import {controlState} from './assessment.js';
 import {testGap} from './action-details.js';
 import {questions, complete} from './guide.js';
 import {decisionGap, hasDecisionResponse} from './decision-gap.js';
-import {answerNote, decisionAdvice, decisionLabel, sameText, openQuestions, openCounts, openFields} from './report-progress.js';
+import {answerNote, decisionAdvice, decisionLabel, sameText, openQuestions} from './report-progress.js';
 import {outcomeLabels} from './screening.js';
 import {changeMessage} from './defaults.js';
 import {firstFollowUp} from './adaptive-report.js';
+import {worklist} from './worklist.js';
 
 const label = (sk, en) => t.locale === 'en' ? en : sk;
 const join = (...values) => values.filter(Boolean).join(' · ');
 const unassigned = () => label('Treba určiť zodpovednú osobu', 'Assign an owner');
 const missingDate = () => label('Termín neurčený', 'No due date set');
+const workCounts = groups => join(...groups.map(group=>join(group.label,String(group.items.length))));
+const verifyPlan = (p,c) => p.guide?.reuse?.plans?.[c.id];
 const dueOrder = (a, b) => (a.due || '9999').localeCompare(b.due || '9999');
 const gateOpen = gate => ['blocked', 'unproven'].includes(gate.result) || gate.applicability === 'uncertain';
 const gateLabel = gate => join(gateEnums.result[gate.result], gate.applicability === 'uncertain' &&
@@ -90,6 +93,7 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
   const risk = high[0] || p.risks.find(r => priority?.riskIds?.includes(r.id) || priority?.path.startsWith('risks.'+r.id+'.')) ||
     projected[0] || p.risks[0];
   const pending = tasks.slice().sort(dueOrder);
+  const work=worklist(p,tr.locale,follow.items);
   const blocked = open.filter(g => p.gates[g.id].result === 'blocked');
   const focus = blocked[0] || open[0];
 
@@ -172,6 +176,8 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
     note.commitments,
     control && join(clean(control.owner) || unassigned(),
       clean(control.deadline) && join(label('Zavedenie','Implementation'),control.deadline),
+      clean(control.verifier) && join(label('Kontroluje','Verifier'),control.verifier),
+      clean(verifyPlan(p,control)?.due) && join(label('Termín skúšky','Test due'),verifyPlan(p,control).due),
       control.remediation, control.retest, testAction(control)),
     focus && join(focus.title,clean(p.gates[focus.id].owner) || unassigned(),p.gates[focus.id].condition),
     !focus && !control && !pending.length && !note.commitments && issues.length &&
@@ -181,9 +187,7 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
       task.question)),
     !pending.length && (note.commitments || note.safeguard || note.decision || d.conditions.trim()) &&
       label('Overte, či má každý záväzok zodpovednú osobu a termín.', 'Check that each commitment has an owner and due date.'),
-    join(pending.length && label('Otvorené úlohy', 'Open tasks') + ' · ' + pending.length,
-      openCounts(openFields(p,s))),
-    follow.counts,
+    workCounts(work),
     !focus && !priority && !control && !pending.length && firstFollowUp(follow));
   block(label('Ďalšia kontrola', 'Next review'),
     note.review || label('Zatiaľ neurčená.', 'Not yet specified.'));
@@ -207,6 +211,12 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
   add(label('Interný plán. Pred zdieľaním skontrolujte údaje a vyberte len úlohy určené konkrétnemu príjemcovi.',
     'Internal plan. Before sharing, check the content and select only the tasks intended for the recipient.'));
   const note = notes(p,s);
+  const work = worklist(p,tr.locale,follow.items);
+  const byKind = kind=>work.find(group=>group.kind===kind).items;
+  const checkControls = new Set(byKind('tests').map(item=>item.controlId));
+  const sections=new Map(s.nodes.flatMap(node=>node.fields.map(id=>[id,node.id])));
+  const taskSections=new Map(byKind('tasks').map(({taskId,ids})=>
+    [taskId,[...new Set(ids.map(id=>sections.get(id)).filter(Boolean))].join(', ')]));
   add('**' + label('Rozhodnutie prevádzkovateľa','Controller’s decision') + '** · ' + esc(join(decisionLabel(p),d.actor,d.date)));
   for (const text of [d.scope, d.conditions, note.decision, note.conditions, entry(label('Ďalšia kontrola','Next review'),note.review)]) if (text) add(esc(text));
   const pendingNotes = [note.risk,note.safeguard,note.commitments].filter(Boolean);
@@ -224,17 +234,35 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
     add('## ' + label('Najskôr preverte','Review first'));
     add([...new Set(caution.map(x=>x.message))].map(x=>'- '+esc(x)).join('\n'));
   }
+  // Start with the same four queues as the review. Tasks and safeguards
+  // appear once below under their owners. Topic counts describe areas,
+  // while the detailed outline at the end counts methodological questions.
+  add('## '+label('Prehľad ďalšej práce','Work overview'));
+  add(esc(workCounts(work)));
+  add(label('Čísla pri oblastiach označujú kroky sprievodcu. Oblasť môže vyžadovať údaje aj posúdenie. Úlohy a opatrenia počítame jednotlivo.',
+    'Numbers next to areas refer to guide steps. An area can need both information and review. Tasks and safeguards are counted individually.'));
+  const areas = new Map();
+  for (const group of work) {
+    if (!['info','review'].includes(group.kind)) continue;
+    const operation=group.kind==='info'?label('Doplniť','Provide information'):label('Posúdiť','Review');
+    for (const item of group.items) {
+      const steps=[...new Set(item.links.map(link=>link.step))].sort((a,b)=>a-b);
+      areas.set(item.title,join(areas.get(item.title),operation+' '+steps.join(', ')));
+    }
+  }
+  if (areas.size) add([...areas].map(([title,steps])=>'- '+esc(join(title,steps))).join('\n'));
   for (const item of tasks) task(item.owner, item.question || label('Otvorená otázka','Open question'), [
     join(label('Úloha ','Task ')+(p.guide.tasks.indexOf(item)+1),due(calendarDate(item.due,tr))),
-    item.field && questions[item.field]?.[0],
+    entry(label('Časti posúdenia','Assessment sections'),taskSections.get(item.id)),
     entry(label('Prijatá odpoveď na kontrolu','Reply to review'), item.reply)
   ], 1, item.due);
 
   const outstanding = new Set(issues.filter(x=>x.severity && x.controlId).map(x=>x.controlId));
   for (const c of p.controls) {
-    const review = outstanding.has(c.id) || c.state !== 'implemented' || c.validation !== 'pass';
+    const review = outstanding.has(c.id) || checkControls.has(c.id);
     if (!review && ![c.retest,c.remediation,c.review].some(v=>v.trim())) continue;
     const risks = related(c.id).filter(r=>r.harm !== undefined).map(name);
+    const plan=verifyPlan(p,c);
     task(c.owner, join(label('Opatrenie','Safeguard'),name(c)), [
       join(controlState(c), c.critical === 'yes' && label('Kritické pre fázu','Essential for this phase')),
       c.deadline.trim() ? entry(label('Termín zavedenia','Implementation deadline'),c.deadline) :
@@ -242,11 +270,16 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
       sameText(c.method,c.criterion) ? entry(label('Postup a kritérium skúšky','Test method and criterion'),c.method) :
         entry(label('Postup skúšky','Test method'), c.method),
       !sameText(c.method,c.criterion) && entry(label('Kritérium','Test criterion'), c.criterion),
+      entry(label('Kontroluje','Verifier'),c.verifier),
+      entry(label('Plánovaný termín skúšky','Planned test date'),plan?.due),
+      entry(label('Očakávaný doklad','Expected evidence'),plan?.proof),
+      entry(label('Dátum vykonanej skúšky','Test performed on'),c.date),
       entry(label('Výsledok','Observed result'), c.results),
+      c.evidence.trim() && label('Podklad je v zázname opatrenia. Overte jeho rozsah a platnosť.',
+        'The safeguard record contains evidence information. Check its scope and validity.'),
       entry(label('Náprava, vlastník a termín','Remedy, owner and deadline'),c.remediation),
       entry(label('Opakovanie skúšky','Retest'),c.retest),
       entry(label('Kedy skúšku zopakovať','Retest triggers'),c.review),
-      entry(label('Kontroluje','Verifier'),c.verifier),
       review && testAction(c)
     ], review && (c.critical === 'yes' || c.validation === 'fail') ? 0 : 2);
   }
@@ -297,7 +330,7 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
       add(item.rows.map(esc).join('  \n'));
     }
   }
-  if (!groups.size && !pendingNotes.length && !note.decision && !d.conditions.trim() && !note.conditions)
+  if (!groups.size && !areas.size && !pendingNotes.length && !note.decision && !d.conditions.trim() && !note.conditions)
     add(label('Zatiaľ bez konkrétnych úloh.', 'No specific tasks recorded yet.'));
   const sheets = s.worksheets.filter(w=>issues.some(x=>x.path.startsWith('worksheets.'+w.id+'.') || x.path==='worksheets.'+w.id));
   const pending = s.risks.filter(r=>issues.some(x=>x.path.startsWith('dispositions.'+r.id)));

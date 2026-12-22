@@ -67,7 +67,7 @@ export function openCounts(missing) {
 
 // Each unresolved answer has one place in the checklist. The section number
 // points back to the original heading even if the answer was not started.
-export function openQuestions({p,s,follow,issues,tasks,add,esc}, {plan=false}={}) {
+export function openQuestions({p,s,follow,issues,tasks,add,esc}, {plan=false,combined=false}={}) {
   const missing = openFields(p,s);
   const refs = new Map(s.nodes.flatMap(node=>node.fields.map(id=>[id,node.id])));
   const gaps = new Map();
@@ -89,12 +89,10 @@ export function openQuestions({p,s,follow,issues,tasks,add,esc}, {plan=false}={}
   const withTasks=(id,line)=>{
     const rows=[line];
     for (const task of pending.get(id)?.values() || []) {
-      const owner=join(task.owner || label('Zodpovednosť neurčená','Owner not assigned'),
-        calendarDate(task.due,tr) || label('Termín neurčený','No due date set'));
       const first=!cited.has(task.id);
       cited.add(task.id);
       const ref=label('Úloha ','Task ')+numbers.get(task.id);
-      rows.push('  - '+esc(join(ref,plan || !first ? owner : taskText(task))));
+      rows.push('  - '+esc(join(ref,!plan && !combined && first && taskText(task))));
     }
     return rows.join('\n');
   };
@@ -108,7 +106,8 @@ export function openQuestions({p,s,follow,issues,tasks,add,esc}, {plan=false}={}
     add(label('Ak pri otázke nie je uvedená úloha, zodpovednosť ani termín k nej neboli priradené v zozname úloh.',
       'Where no task is shown, the task list assigns no owner or due date to that question.'));
     if (!plan && tasks.length) add('**'+label('Úlohy na overenie','Tasks to verify')+' · '+tasks.length+'** · '+
-      label('Úlohy sú uvedené pri príslušných bodoch.','Tasks are shown alongside the related items.'));
+      (combined?label('Znenie očíslovaných úloh je v auditnej prílohe.','See the audit annex for the numbered tasks.'):
+        label('Úlohy sú uvedené pri príslušných bodoch.','Tasks are shown alongside the related items.')));
     const main=[];
     for (const [id,n] of steps) {
       if (!missing.has(id)) continue;
@@ -122,7 +121,7 @@ export function openQuestions({p,s,follow,issues,tasks,add,esc}, {plan=false}={}
     if (main.length) add('**'+label('Hlavné kroky','Main steps')+'**\n\n'+main.join('\n'));
     followUpList({follow,refs,esc,add,withTasks});
   }
-  if (!plan) {
+  if (!plan && !combined) {
     const other=tasks.filter(task=>!cited.has(task.id));
     if (other.length) {
       add('**'+(missing.size ? label('Ďalšie úlohy','Other tasks') :

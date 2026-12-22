@@ -111,7 +111,7 @@ test('Exact copies of the three screening paragraphs are printed once. Independe
   assert.match(md,/Send message/);
 });
 
-test('Management and action views separate main steps from additional questions in both languages',()=>{
+test('Management sees topics and actions, while detailed outputs separate main steps from additional questions',()=>{
   const p=fixture();
   // Seven reasoned exclusions make the expected split independent of test records.
   for(const id of ['F01','F03','F13','F19','F32','F38','F41']) {
@@ -120,7 +120,10 @@ test('Management and action views separate main steps from additional questions 
   }
   for(const lang of ['sk','en']) {
     setLanguages(lang==='sk'?'en':'sk',lang);
-    for(const mode of ['brief','dpia','full','plan']) {
+    const brief=exportMarkdown(p,sk,'brief');
+    assert.match(brief,lang==='en'?/Areas needing information · \d+/:/Oblasti na doplnenie · \d+/);
+    assert.doesNotMatch(brief,/Open additional questions|Otvorené doplňujúce otázky/);
+    for(const mode of ['dpia','full','plan']) {
       const md=exportMarkdown(p,sk,mode);
       assert.match(md,lang==='en'?/Open main steps · 9 of 16 · Open additional questions · 41/:
         /Otvorené hlavné kroky · 9 z 16 · Otvorené doplňujúce otázky · 41/);

@@ -3,7 +3,7 @@ import {decisionBrief, actionPlan, reportDate} from './report-actions.js';
 import {progressLabel} from './answer-progress.js';
 import {kindLabel} from './adaptive.js';
 import {signalText} from './follow-ups.js';
-import {followUps, auditIntro, auditRoute, recordedCues} from './adaptive-report.js';
+import {followUps, auditIntro, auditRoute, recordedCues, reusedDetails} from './adaptive-report.js';
 import {decisionLabel, hasNote, openQuestions, provisional, sameText, taskText, decisionAdvice} from './report-progress.js';
 import {changeMessage} from './defaults.js';
 import {displayPrevious} from './consistency.js';
@@ -130,6 +130,7 @@ export function generateReport(p, s, mode, issues, esc) {
       'Účel, postup a dotknuté osoby sú opísané v častiach 1.1.b, 1.2 a 1.1.a.',
       'See sections 1.1.b, 1.2 and 1.1.a for the purpose, process and people affected.')}} : p;
   const follow=followUps(p);
+  const sections=new Map(s.nodes.flatMap(node=>node.fields.map(id=>[id,node.id])));
   const status=id=>{
     const row=follow.byId.get(id);
     if (row?.kind==='review' || (recordedCues(row) && !complete(p,id))) return kindLabel(row.kind,tr.locale);
@@ -137,12 +138,14 @@ export function generateReport(p, s, mode, issues, esc) {
   };
   const text = (id, summary = false) => {
     const a = p.fields[id],
-      item = f(id),
+      item = f(id), row=follow.byId.get(id),
       view = id === 'F14' ? purposeView :
         id === 'F09' && summary && mode === 'all' ? referenced :
         id === 'F09' && !summary && mode!=='all' ? bySection : p,
-      answer = [fieldText(view, item, tr), signalText(p,id,tr.locale),
-        !summary && recordedCues(follow.byId.get(id))].filter(Boolean).join('\n\n'),
+      original=fieldText(view,item,tr),
+      answer = [original, signalText(p,id,tr.locale),
+        !summary && recordedCues(row),
+        (!summary || mode==='summary') && reusedDetails(row,{p,sections,answer:original})].filter(Boolean).join('\n\n'),
       picks = selection(item, a, tr);
     if (!picks.length || a.status === 'na') {
       // If the user copied a guide answer verbatim into a record, print it once.
@@ -239,7 +242,8 @@ export function generateReport(p, s, mode, issues, esc) {
       !sameText(c.method,c.criterion) && detail(tr('report.criterion', phrase('Kritérium skúšky')), c.criterion),
       detail(tr('report.results', phrase('Zistenia zo skúšky')), c.results),
       detail(tr('report.limits', phrase('Čo zostalo neisté')), c.limits),
-      ...evidenceRows(c), ownerText(c), detail(tr('report.deadline', phrase('Termín')), c.deadline),
+      ...evidenceRows(c), ownerText(c), detail(label('Termín zavedenia','Implementation deadline'), c.deadline),
+      detail(controlFields.verifier,c.verifier),
       detail(controlFields.remediation, c.remediation), detail(controlFields.retest, c.retest)
     ]);
   };
@@ -324,7 +328,7 @@ export function generateReport(p, s, mode, issues, esc) {
     const extraRisk = presentFields(riskFields,['type','scope','phase','configuration','assumptions',
       'initialControls','critical','initialState','validation']);
     const extraResidual = presentFields(riskFields,['additionalControls','sideEffects','deadline','authority','decision','dpo','monitoring','refs']);
-    const extraControl = presentFields(controlFields,['scope','criticalReason','verifier','testBranch','configuration',
+    const extraControl = presentFields(controlFields,['scope','criticalReason','testBranch','configuration',
       'prerequisites','observability','testData','cases','repetitions','positive','negative','metric','horizon','date','review','refs']);
     const reference = record => {
       const src = (hasRisk(record) ? s.risks : s.controls).find(x=>x.id === record.sourceId);
@@ -353,9 +357,12 @@ export function generateReport(p, s, mode, issues, esc) {
             if (method) add(line(recordTitle(r),esc(method)));
           }
         }
-        if (id === 'F49' && p.controls.length)
-          add(p.controls.map(c=>'- '+recordTitle(c)+' · '+esc([ownerText(c) || label('Zodpovednosť neurčená','Owner not assigned'),
-            c.deadline || label('Termín neurčený','No due date set')].join(' · '))).join('\n'));
+        if (id === 'F49' && p.fields[id].status!=='na' && p.controls.length)
+          add(p.controls.map((c,i)=>'- '+controlLabel+' '+(i+1)+' · '+recordTitle(c)+' · '+esc([
+            ownerText(c) || label('Zodpovednosť neurčená','Owner not assigned'),
+            detail(label('Termín zavedenia','Implementation deadline'),c.deadline) || label('Termín neurčený','No due date set'),
+            detail(controlFields.verifier,c.verifier)
+          ].filter(Boolean).join(' · '))).join('\n'));
         if (id === 'F52')
           add(line(label('K stanovisku DPO v zázname rozhodnutia','DPO advice in the decision record'),
             readable(esc(decisionAdvice(p)))));
@@ -408,7 +415,7 @@ export function generateReport(p, s, mode, issues, esc) {
         }
       }
     }
-    openQuestions(compact);
+    openQuestions(compact,{combined:mode==='all'});
   }
   if (mode === 'audit' || mode === 'all') {
     add('## ' + tr('report.audit', phrase('Auditná príloha')));
@@ -433,7 +440,7 @@ export function generateReport(p, s, mode, issues, esc) {
       const warned = new Set(warnings.map(w => w.path));
       for (const issue of issues) {
         const [type, id] = issue.path.split('.');
-        if (type === 'fields' || warned.has(issue.path)) continue;
+        if (type === 'fields' || type === 'tasks' || warned.has(issue.path)) continue;
         const label = ({
           worksheets: phrase('Doplňujúce karty'),
           dispositions: phrase('Posúdenie scenárov'),
@@ -442,7 +449,6 @@ export function generateReport(p, s, mode, issues, esc) {
           evidence: phrase('Podklady'),
           gates: phrase('Podmienky rozhodnutia'),
           decision: phrase('Rozhodnutie'),
-          tasks: phrase('Úlohy'),
           changes: phrase('Zmeny')
         })[type] || phrase('Skontrolovať');
         if (!other.has(label)) other.set(label, new Set());

@@ -1,3 +1,4 @@
+import {projectReuse} from './reuse.js';
 import {complete, fieldGap, nameOf} from './guide.js';
 import {hasEntry} from './answer-progress.js';
 import {ruleFor,cueQuestion} from './adaptive-rules.js';
@@ -38,8 +39,11 @@ export function adaptiveItem(p,id,lang='sk') {
   const facts=hasEntry(p,id);
   const started=hasEntry(p,main) || !!p.guide?.signals?.[main] || p.fields[main].status==='waiting';
   const trigger=rule.cues.some(x=>x.answer);
-  const item={...rule,id,main,step,tasks,history,sources,base:rule.kind,basis:rule.reason,
-    prompt:rule.prompt||nameOf(id)};
+  const reuse=projectReuse(p,id,lang);
+  const tailored=rule.kind==='ask' && !rule.conflict && reuse.tailored;
+  const item={...rule,...reuse,id,main,step,tasks,history,sources,base:rule.kind,basis:rule.reason,
+    prompt:tailored||rule.prompt||nameOf(id)};
+  if(tailored) item.evidence=reuse.facts.map(f=>f.label+' · '+f.value).join('\n');
   if (complete(p,id)) {
     if (a.status==='na') return {...item,kind:'na',reason:a.reason};
     return {...item,kind:'done'};
@@ -48,6 +52,7 @@ export function adaptiveItem(p,id,lang='sk') {
     return {...item,kind:'waiting',reason:open.length ?
       say('Vyriešte súvisiacu úlohu a potom skontrolujte odpoveď.','Resolve the linked task, then review the answer.') : rule.reason};
   }
+  if(item.linked.some(r=>!r.valid)) return {...item,kind:'review',reason:fieldGap(p,id)||rule.reason};
   if(rule.conflict) return {...item,kind:'review'};
   if(uncertainCue(p,id)) return {...item,kind:'waiting'};
   if(stale(p,id) || a.status==='na' || a.status==='answered') {
@@ -62,7 +67,11 @@ export function adaptiveItem(p,id,lang='sk') {
     return {...item,kind:'ask'};
   if(rule.kind==='confirm' && fieldGap(p,id))
     return {...item,kind:'ask',prompt:fieldGap(p,id)};
-  if(item.kind==='ask' && item.evidence.trim()) item.kind='supplement';
+  if(item.kind==='ask' && reuse.ready && !fieldGap(p,id) && !a.text.trim())
+    return {...item,kind:'confirm',prompt:id==='F49'?
+      say('Je plán overenia pri každom opatrení správny? Výsledky skúšok sa posudzujú osobitne.','Is the verification plan correct for every safeguard? Test results are assessed separately.'):
+      say('Pokrývajú záznamy aj túto otázku? Skontrolujte rozsah a prípadné výnimky.','Do the records cover this question? Check their scope and any exceptions.')};
+  if(item.kind==='ask' && reuse.facts.length) item.kind='supplement';
   return item;
 }
 

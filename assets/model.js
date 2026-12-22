@@ -1,5 +1,6 @@
 import {cueFields} from './adaptive-rules.js';
-import {steps, stale, pendingFor} from './adaptive-state.js';
+import {prompts as sharedPrompts} from './reuse.js';
+import {steps, dependencies, stale, pendingFor} from './adaptive-state.js';
 import {signals,signalAnswers} from './follow-ups.js';
 import {canonicalSchema, schemaFor} from './editions.js';
 import {phrase, inReport, language} from './i18n.js';
@@ -293,7 +294,38 @@ function validateGuide(p, schema, path) {
   const g = p.guide;
   keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
     'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : []),
-    ...['signals','cues','routing'].filter(k=>Object.hasOwn(g,k))], path);
+    ...['signals','cues','routing','reuse'].filter(k=>Object.hasOwn(g,k))], path);
+  if (Object.hasOwn(g,'reuse')) {
+    const {reuse}=g;
+    keys(reuse,['values','plans','refs'],path);
+    for(const obj of Object.values(reuse)) record(obj,path);
+    for(const [key,value] of Object.entries(reuse.values)){
+      if(!Object.hasOwn(sharedPrompts,key)) invalid(path);
+      str(value,path);
+    }
+    const ids=new Set(p.controls.map(c=>c.id));
+    for(const [key,plan] of Object.entries(reuse.plans)){
+      if(!ids.has(key)) invalid(path);
+      keys(plan,['due','proof'],path);
+      str(plan.due,path);str(plan.proof,path);
+    }
+    for(const [id,refs] of Object.entries(reuse.refs)){
+      if(!steps.has(id)) invalid(path);
+      list(refs,path,500);
+      for(const ref of refs){
+        keys(ref,['key','source','value','start','whole','lang','scope','at','changed','covers'],path);
+        list(ref.covers,path,3);
+        unique(ref.covers,path);
+        if(ref.covers.some(k=>id!=='F17'||ref.source!=='F09'||!['people','duration','limits'].includes(k))) invalid(path);
+        str(ref.key,path,240);str(ref.value,path);str(ref.scope,path,1200);
+        if(!ref.key.trim() || !ref.value.trim() || !ref.scope.trim() || !dependencies[id].includes(ref.source) || ref.start+ref.value.length>30000 ||
+          !Number.isSafeInteger(ref.start) || ref.start<0 || typeof ref.whole!=='boolean' ||
+          ref.whole && ref.start!==0 || typeof ref.changed!=='boolean' || !['sk','en'].includes(ref.lang)) invalid(path);
+        timestamp(ref.at,path);
+      }
+      unique(refs.map(r=>r.key),path);
+    }
+  }
   if (Object.hasOwn(g,'cues')) {
     record(g.cues,path);
     for(const [key,value] of Object.entries(g.cues)) {
@@ -372,7 +404,7 @@ function validateGuide(p, schema, path) {
         str(event.version,path,32);
         if(!/^\d+\.\d+(?:\.\d+)?$/.test(event.version)) invalid(path);
         str(event.reason,path);
-        enumeration(event.action,{assess:1,exclude:1,change:1,reopen:1,link:1,unlink:1},path);
+        enumeration(event.action,{assess:1,exclude:1,change:1,reopen:1,link:1,unlink:1,cite:1,uncite:1},path);
         list(event.sources,path,57);
         if(event.sources.some(x=>!ids.has(x))) invalid(path);
         if(cue){

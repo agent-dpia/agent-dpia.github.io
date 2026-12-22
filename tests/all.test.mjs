@@ -26,3 +26,7 @@ import './progress27.test.mjs';
 import './adaptive-rules.test.mjs';
 import './adaptive.test.mjs';
 import './adaptive-report.test.mjs';
+import './known.test.mjs';
+import './reuse.test.mjs';
+import './worklist.test.mjs';
+import './work-report.test.mjs';

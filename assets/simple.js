@@ -12,6 +12,7 @@ import {complete, fieldGap, extraText, attachGuide, plainOption, nameOf, questio
 import {makeTask, changeWatcher} from './workspace.js';
 import {screenPanel} from './screen-editor.js';
 import {groups, stepInfo} from './simple-plan.js';
+import {extraInputs} from './reuse-editor.js';
 import {related} from './adaptive-guide.js';
 import {adaptiveItems,activeKinds} from './adaptive.js';
 import {pendingFor,tasksFor} from './adaptive-state.js';
@@ -309,13 +310,22 @@ function editor(ctx,id,main,onUpdate,advance) {
       const notify=()=>{
         if (a.status!=='waiting') a.status='working';
         error.replaceChildren();
+        ctx.changed();
         paint();
         onUpdate();
       };
-      const entry=id==='F57'?inlineDecision(ctx,()=>{notify();ctx.changed();}):inlineRisk(ctx,id==='F43'?11:12,notify);
+      const entry=id==='F57'?inlineDecision(ctx,notify):inlineRisk(ctx,id==='F43'?11:12,notify);
       if (a.text || a.choices.length) box.append(text,entry);
       else box.append(entry,text);
-    } else box.append(text);
+    } else {
+      const shared=!main && extraInputs(p,id,edit);
+      if(shared) box.append(shared);
+      if(shared || !main && id==='F49'){
+        text.querySelector('span').textContent=say('Čo ešte treba doplniť?','Anything else to add?');
+        text.querySelector('textarea').placeholder=say('Uveďte len rozdiely, výnimky alebo chýbajúce údaje.','Add only differences, exceptions or missing details.');
+      }
+      box.append(text);
+    }
     if (id==='F25') {
       const facts=g.facts || openFacts();
       const touch=()=>{g.facts=facts;edit();};

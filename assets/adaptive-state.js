@@ -1,9 +1,10 @@
 // The original question IDs and answers remain authoritative. No draft is
 // approved, no answer inferred and no exclusion created by a routing rule.
+import {initReuse,reuseInput,reuseGap} from './reuse.js';
 import {groups} from './simple-plan.js';
 import {ruleFor,cueFields} from './adaptive-rules.js';
 
-export const RULE_VERSION='2.8';
+export const RULE_VERSION='2.9';
 export const steps=new Map(groups.flatMap(([main,...ids],i)=>ids.map(id=>[id,{step:i+1,main}])));
 const inputs={
   F10:'F09 F14 F19 F13 F01 F20 F04 F05 F57', F15:'F14 F02 F20 F23 F25 F09 F43',
@@ -12,7 +13,7 @@ const inputs={
   F02:'F01 F19 F20 F21 F14 F34 F43 F47', F07:'F01 F43 F47 F51 F57 F09', F34:'F01 F02 F20 F21 F15 F14 F43 F47',
   F23:'F01 F19 F20 F21 F13 F43 F02 F47', F28:'F01 F20 F23 F13 F41 F02 F34 F14', F35:'F20 F02 F01 F21 F34 F16 F43',
   F26:'F25 F14 F41 F40 F42', F36:'F09 F25 F32 F14 F18', F42:'F41 F40 F14 F13 F17 F43 F47',
-  F40:'F41 F09 F13 F19 F14 F18', F31:'F32 F25 F13 F15 F20 F28 F33 F02',
+  F40:'F17 F41 F09 F13 F19 F14 F18', F31:'F14 F32 F25 F13 F15 F20 F28 F33 F02',
   F33:'F09 F32 F19 F16 F22 F14 F43', F29:'F32 F19 F43 F13 F09',
   F37:'F38 F22 F23 F28 F19 F20 F47', F39:'F38 F43 F47 F50',
   F44:'F43 F08', F45:'F43 F38 F37', F46:'F43 F44 F45 F40',
@@ -35,6 +36,8 @@ export const uncertainCue=(p,id)=>Object.entries(p.guide?.cues||{}).some(([k,v])
 
 export function routingGap(p,id,lang='sk'){
   if(!steps.has(id)) return '';
+  const invalid=reuseGap(p,id,lang);
+  if(invalid) return invalid;
   const rule=ruleFor(p,id,lang);
   if(rule.conflict) return rule.reason;
   if(p.fields[id].status==='na' && rule.kind!=='exclude' && rule.cues.some(c=>c.answer==='yes'))
@@ -51,6 +54,19 @@ function state(p,id){
 function remember(p,id,action,reason='',sources=[],extra={}){
   const row=state(p,id);
   row.history.push({at:new Date().toISOString(),version:RULE_VERSION,action,reason,sources,...extra});
+}
+export function cite(p,id,ref,remove=false) {
+  if(!steps.has(id)||!dependencies[id].includes(ref.source)) return;
+  const all=initReuse(p).refs;
+  const list=all[id]||[];
+  const previous=list.find(x=>x.key===ref.key);
+  if(previous) remember(p,id,'uncite',[previous.scope,previous.value].filter(Boolean).join(' · ').slice(0,30000),[previous.source]);
+  all[id]=list.filter(x=>x.key!==ref.key);
+  if(!remove) {
+    all[id].push(ref);
+    remember(p,id,'cite',[ref.scope,ref.value].filter(Boolean).join(' · ').slice(0,30000),[ref.source]);
+  }
+  if(!all[id].length) delete all[id];
 }
 export function linkTask(p,id,t,linked=true) {
   if (!steps.has(id) || t.field===id || !p.guide.tasks.includes(t)) return;
@@ -85,7 +101,7 @@ function snapshot(p) {
     F01:g.controller, F09:[p.screening,p.worksheets?.k02], F14:[p.purposes,g.purpose],
     F19:[p.system,g.send,g.recipient,g.detail,g.checks], F20:g.facts?.flows,
     F25:[p.purposes,g.facts?.law,g.facts?.link], F27:g.facts?.sensitive,
-    F43:[p.risks,p.dispositions], F47:[p.controls,g.links,p.evidence], F55:p.gates, F57:p.decision
+    F43:[p.risks,p.dispositions], F47:[p.controls.map(({verifier,...rest})=>rest),g.links,p.evidence], F55:p.gates, F57:p.decision
   };
   const cues={}, tasks={};
   for(const [key,value] of Object.entries(g.cues||{})) (cues[cueFields[key]]??=[]).push(key+'='+value);
@@ -93,6 +109,8 @@ function snapshot(p) {
     (tasks[id]??=[]).push([task.id,task.done,task.done?task.reply:'']);
   return Object.fromEntries(Object.entries(p.fields).map(([id,a])=>[id,{
     status:a.status,reason:a.reason,choices:JSON.stringify(a.status==='na'?[]:a.choices),
+    verification:id==='F47'?JSON.stringify(p.controls.map(c=>[c.id,c.verifier])):undefined,
+    reuse:JSON.stringify(reuseInput(p,id)),
     fact:JSON.stringify([a.text,a.choices,a.refs,a.reason,a.status==='na',g.signals?.[id],native[id]]),
     cues:cues[id]?.sort().join(','), tasks:JSON.stringify(tasks[id])
   }]));
@@ -101,19 +119,32 @@ export function watchAdaptive(p) {
   let previous=snapshot(p);
   return ()=>{
     if (!p.guide) return;
+    const storage=p.guide.reuse;
+    if(storage){
+      for(const key of Object.keys(storage.plans)) if(!p.controls.some(c=>c.id===key)) delete storage.plans[key];
+    }
     const now=snapshot(p);
     for(const [id,row] of Object.entries(p.guide.routing||{})){
       for(const key of row.taskIds) if(!p.guide.tasks.some(task=>task.id===key)) remember(p,id,'unlink','',[id]);
       row.taskIds=row.taskIds.filter(key=>p.guide.tasks.some(task=>task.id===key));
     }
-    const different=k=>now[k].fact!==previous[k].fact || now[k].cues!==previous[k].cues;
+    const different=k=>now[k].fact!==previous[k].fact || now[k].reuse!==previous[k].reuse || now[k].cues!==previous[k].cues;
     for(const id of steps.keys()){
       const a=p.fields[id], before=previous[id];
       const related=dependencies[id].filter(k=>{
+        // The assessment author does not own the safeguard's test schedule.
+        if(id==='F49' && k==='F07') return now[k].fact!==previous[k].fact;
+        if(k==='F47' && ['F49','F07','F55'].includes(id) && now[k].verification!==previous[k].verification) return true;
         if(id==='F02' && k==='F34') return now[k].cues!==previous[k].cues || now[k].choices!==previous[k].choices;
         return different(k) || ['F02','F53','F25'].includes(k) && (now[k].status==='answered')!==(previous[k].status==='answered');
       });
-      if(id==='F55' && different(id) && before.status===a.status) related.push(id);
+      const refs=storage?.refs[id]||[];
+      for(const ref of refs) {
+        if(!ref.changed && related.includes(ref.source) && ref.key==='field:'+ref.source && now[ref.source].fact!==previous[ref.source].fact)
+          ref.changed=true;
+      }
+      if(refs.length) now[id].reuse=JSON.stringify(reuseInput(p,id));
+      if((id==='F55' && different(id) && before.status===a.status) || now[id].reuse!==before.reuse) related.push(id);
       const cueChange=now[id].cues!==before.cues, taskChange=now[id].tasks!==before.tasks;
       if(cueChange || taskChange) related.push(id);
       const wasAssessed=before.status==='answered' || before.status==='na' && !!before.reason.trim();

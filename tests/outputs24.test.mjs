@@ -58,7 +58,7 @@ test('an essential failed check and its effect are visible before reading the au
   }
   const brief=exportMarkdown(p,en,'brief');
   for(const entry of ['Decision brief','Revise or abandon','Director','Synthetic orders only.','QA-17','Projection','Medium',
-    'IT lead','2027-01-08','8 January 2027','Procurement','Open tasks · 2']) assert.ok(brief.includes(entry),entry);
+    'IT lead','2027-01-08','8 January 2027','Procurement','Open team tasks · 2']) assert.ok(brief.includes(entry),entry);
   assert.doesNotMatch(brief,/Synthetic test transcript|Completed task/);
   assert.match(brief,/9 January 2027/);
   assert.match(exportMarkdown(p,en,'plan'),/12 January 2027/);

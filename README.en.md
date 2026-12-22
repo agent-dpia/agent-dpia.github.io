@@ -15,6 +15,14 @@ Each of the 16 steps can highlight one relevant follow-up below the main questio
 - A suggested exclusion takes effect when you confirm it with a reason. Changes to supporting information reopen related conclusions for review. The audit and backup preserve the history.
 - **Review DPIA** groups all 41 follow-ups by status, including deferred items. The main step count only measures progress through the guide.
 
+## Reuse existing information
+
+Where records already exist, check the source. Select **Use this entry** to link the whole entry or a selected excerpt. Choose or enter its scope. For scale estimates from screening, tick only the details actually covered by the excerpt. Fill any gaps. Revisit affected assessments after a source changes. The audit keeps the earlier excerpt even after you unlink it.
+
+Enter the verifier, planned test date and expected record on the specific safeguard in step 12. Record actual results and evidence after testing. The verifier also appears in the list of roles in step 4.
+
+The final review groups work into missing information, team tasks, professional review and safeguards to verify. The first and third counts are topics. The same topic can require both information and review. Each task or safeguard appears once in its respective list. Expand **Follow-up questions by status** for all items, including deferred ones.
+
 ## Prepare a DPIA with your own AI
 
 1. [Open the interview page](https://agent-dpia.github.io/?lang=en#ai). Select **Copy prompt** and paste it into a new chat in an approved tool. If the assistant cannot open the public link, attach the [English guide](ai/guide-en.md). It includes field mappings and source references.
@@ -86,7 +94,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 2.8.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 2.9.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

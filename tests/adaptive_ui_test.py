@@ -57,6 +57,9 @@ def journey(browser, lang):
 
     def review_item(key):
         check_review()
+        index = loc('details.review-index')
+        if index.count() and not index.evaluate('d=>d.open'):
+            index.locator(':scope > summary').click()
         link = loc(f'.review-item[data-field="{key}"]')
         group = loc('details.review-group').filter(has=link)
         if not group.evaluate('d=>d.open'):
@@ -137,11 +140,17 @@ def journey(browser, lang):
         cue('processor','yes')
         contract.locator('.adaptive-link > summary').click()
         contract.locator('.adaptive-link select').select_option(index=1)
-        contract.locator('.adaptive-link-task').click()
+        extend=contract.locator('.reuse-extend')
+        extend.click()
+        button('Cancel','Zrušiť').click()
+        expect(contract).not_to_have_attribute('data-kind','waiting')
+        extend.click()
+        button('Add and link','Doplniť a prepojiť').click()
         expect(contract).to_have_attribute('data-kind','waiting')
         contract.locator('.adaptive-task a').click()
         task = loc('.sheet.task').first
         expect(task.locator('a[href="#simple/4/F34"]')).to_be_visible()
+        assert tr('Compare the contract','Porovnať zmluvu') in task.locator('textarea').first.input_value()
         task.locator('textarea').nth(1).fill(response)
         task.get_by_role('button', name=tr('Mark as completed','Označiť ako vybavené')).click()
         saved()
@@ -149,6 +158,29 @@ def journey(browser, lang):
         expect(contract).to_have_attribute('data-kind','review')
         expect(contract.locator('.adaptive-task')).to_contain_text(response)
         expect(loc('#simple-F34')).to_have_value('')
+        layout()
+
+        # A change in the original text reopens only the linked conclusion.
+        step(2,'F16')
+        excerpt = tr('The adviser sends the reply.', 'Odpoveď odosiela pracovník.')
+        original = excerpt + ' ' + tr('No other tools.', 'Žiadne ďalšie nástroje.')
+        loc('#simple-text').fill(original)
+        row = panel('F16')
+        row.locator('[data-fact="field:F19"] .reuse-select').click()
+        loc('#reuse-text').evaluate('(node,end)=>node.setSelectionRange(0,end)', len(excerpt))
+        button('Use selection','Použiť označenú časť').click()
+        button('Link information','Prepojiť údaj').click()
+        expect(loc('#reuse-scope')).to_be_visible()
+        loc('#reuse-scope').fill('Pilot 42')
+        button('Link information','Prepojiť údaj').click()
+        expect(row.locator('.is-linked .prose')).to_have_text(excerpt)
+        expect(loc('#simple-F16')).to_have_value('')
+        loc('#simple-F16').fill(tr('The adviser can edit or discard the draft.', 'Pracovník môže návrh zmeniť alebo odmietnuť.'))
+        row.locator('.simple-confirm').click()
+        expect(row).to_have_attribute('data-kind','done')
+        loc('#simple-text').fill(tr('Direct sending enabled.', 'Zapnuté priame odosielanie.'))
+        expect(row).to_have_attribute('data-kind','review')
+        expect(row.locator('.needs-check .prose')).to_have_text(excerpt)
         layout()
         loc('.simple-side a[href="#simple/review"]').click()
         check_review()
@@ -158,6 +190,8 @@ def journey(browser, lang):
         expect(loc('#print-document.mode-audit')).to_contain_text(first_reason)
         project, = json.loads(download('JSON backup','Záloha JSON'))['projects']
         guide = project['guide']
+        assert guide['reuse']['refs']['F16'][0]['value']==excerpt
+        assert guide['reuse']['refs']['F16'][0]['changed']
         assert guide['cues']=={'hosting':'yes','processor':'yes'}
         assert guide['routing']['F34']['stale'] and guide['tasks'][0]['done']
         assert guide['routing']['F34']['taskIds']==[guide['tasks'][0]['id']]

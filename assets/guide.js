@@ -1,3 +1,4 @@
+import {readyRecord} from './reuse.js';
 import {pendingFor,stale,uncertainCue,routingGap} from './adaptive-state.js';
 import {decisionGap,decisionConflict,hasDecisionResponse} from './decision-gap.js';
 import {recordGap} from './record-gap.js';
@@ -277,6 +278,7 @@ export function fieldGap(p, id) {
     if (data.every(k => Number(k.slice(-2)) >= 7)) return '';
     return phrase('Spresnite obsah údajov pre vybranú skupinu ľudí.');
   }
+  if(!a.text.trim() && readyRecord(p,id)) return '';
   if (!a.text.trim()) return a.choices.length ? phrase('Doplňte, ako vybrané možnosti platia vo vašom prípade.') : nameOf(id);
   return '';
 }

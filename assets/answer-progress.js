@@ -1,3 +1,4 @@
+import {keysFor} from './reuse.js';
 import {pendingFor,uncertainCue,stale} from './adaptive-state.js';
 import {complete, extraText} from './guide.js';
 import {t} from './i18n.js';
@@ -16,6 +17,8 @@ const names = {
 export const stateLabel = (code,lang=t.locale) => names[code][lang==='en'?1:0];
 export function hasEntry(p,id) {
   const a=p.fields[id];
+  const reuse=p.guide?.reuse;
+  if (reuse?.refs[id]?.length || keysFor(id).some(key=>reuse?.values[key]?.trim())) return true;
   if (a.text.trim() || a.choices.length || a.refs.trim() || a.reason.trim()) return true;
   if (id==='F09' && p.screening || p.guide?.signals?.[id]) return true;
   if (id==='F52' && hasDecisionResponse(p) ||

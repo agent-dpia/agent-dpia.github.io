@@ -2,6 +2,8 @@ import {h,field,modal} from './ui.js';
 import {action,choice,div,fold,icon,jump,para,callout} from './components.js';
 import {language} from './i18n.js';
 import {nameOf,questions,fieldGap} from './guide.js';
+import {factsBlock} from './reuse-editor.js';
+import {coveredBy} from './reuse.js';
 import {focusFor} from './simple-plan.js';
 import {signalAnswers} from './follow-ups.js';
 import {adaptiveItem,activeKinds,kindLabel} from './adaptive.js';
@@ -116,13 +118,37 @@ function taskLinks(ctx,item) {
       linkTask(p,id,task);ctx.changed();navigate(ctx,id);
     },'soft adaptive-link-task');
     button.disabled=true;
+    const extend=id==='F34' && action(say('Rozšíriť úlohu o kontrolu zmluvy','Add a contract check to the task'),async()=>{
+      const task=available.find(t=>t.id===select.value);
+      if(!task) return;
+      const proposal=say('Porovnať zmluvu so skutočnými tokmi údajov. Kto overí pokyny, ďalších sprostredkovateľov, pomoc a výmaz a kde bude výsledok?',
+        'Compare the contract with actual data flows. Who will check instructions, sub-processors, assistance and erasure, and where will the findings be recorded?');
+      const draft={note:task.question.includes(proposal)?'':proposal};
+      const issue=h('div',{role:'alert'});
+      const body=div('adaptive-dialog',h('strong',{},task.owner),para(task.question,'prose'),
+        field(say('Čo doplniť k existujúcej úlohe?','What should be added to the existing task?'),
+          draft,'note',()=>issue.replaceChildren(),{rows:4}),issue);
+      const accepted=await modal(say('Rozšíriť a prepojiť úlohu','Extend and link this task'),body,finish=>[
+        action(say('Zrušiť','Cancel'),()=>finish(false)),
+        action(say('Doplniť a prepojiť','Add and link'),()=>{
+          if(!draft.note.trim()||task.question.includes(draft.note.trim())||draft.note.trim().length+task.question.length+2>30000){
+            issue.textContent=say('Uveďte krátke nové zadanie.','Enter a short, new request.');return;
+          }
+          finish(true);
+        },'primary')]);
+      if(!accepted) return;
+      task.question+='\n\n'+draft.note.trim();
+      linkTask(p,id,task);ctx.changed();navigate(ctx,id);
+    },'textlink reuse-extend');
+    if(extend) extend.hidden=true;
     const hint=para('','hint');
     select.onchange=()=>{
       const task=available.find(t=>t.id===select.value);
       hint.textContent=task?[task.question,task.owner,task.due].filter(Boolean).join(' · '):'';
       button.disabled=!task;
+      if(extend) extend.hidden=!task;
     };
-    const panel=fold(say('Prepojiť s existujúcou úlohou','Link an existing task'),select,hint,button);
+    const panel=fold(say('Prepojiť s existujúcou úlohou','Link an existing task'),select,hint,div('reuse-links',button,extend));
     panel.classList.add('adaptive-link');
     body.append(panel);
   }
@@ -153,11 +179,11 @@ function makeRow(ctx,id,update,editor) {
       ['ask','supplement','confirm'].includes(kind)?prompt:nameOf(id);
     const resolved=kind==='done'||kind==='na', draft=!!(a.text.trim()||a.choices.length||a.reason.trim());
     const full=expanded || draft || ['done','confirm','ask','supplement','review'].includes(kind) || base==='ask' && kind==='waiting';
-    const compact=kind==='confirm' && !expanded && !draft && !a.refs.trim();
+    const compact=kind==='confirm' && !expanded && !draft && !a.refs.trim() && !item.shared.some(f=>f.source===id) && !extra.box.contains(document.activeElement);
     const blocked=a.status==='na';
     const pending=item.tasks.some(t=>!t.done);
     const allow=base==='exclude' && !pending && !resolved && (!draft || blocked);
-    const stamp=JSON.stringify([kind,base,reason,prompt,item.evidence,allow,blocked,full,pending,compact]);
+    const stamp=JSON.stringify([kind,base,reason,prompt,item.evidence,item.shared,item.linked,item.facts,allow,blocked,full,pending,compact]);
     if(stamp!==last) {
       last=stamp;
       const why=explain(ctx,item);
@@ -174,11 +200,21 @@ function makeRow(ctx,id,update,editor) {
         action(say('Skontrolovať vylúčenie','Review exclusion'),()=>proposeExclusion(ctx,id),'soft adaptive-exclude','check'));
       if(!blocked && !resolved && !['ask','supplement','confirm'].includes(kind) && !item.cues.some(c=>c.question===prompt) && prompt!==reason)
         notices.append(para(prompt,'hint'));
-      if(item.evidence && !blocked){
-        const snippet=para(item.evidence,'prose');
-        evidence.replaceChildren(h('strong',{},say('Z vašich záznamov','From your records')),snippet);
-      }else evidence.replaceChildren();
-      evidence.hidden=!item.evidence || blocked;
+      const relevant=item.facts.length || item.linked.length || item.shared.some(f=>f.source!==id);
+      const hasData=item.evidence || relevant;
+      if(hasData && !blocked) {
+        const expanded=evidence.querySelector('details')?.open;
+        const contents=relevant?factsBlock(ctx,item,update):para(item.evidence,'prose');
+        evidence.replaceChildren(h('strong',{},say('Z vašich záznamov','From your records')),contents);
+        if(expanded && evidence.querySelector('details')) evidence.querySelector('details').open=true;
+      } else evidence.replaceChildren();
+      evidence.hidden=!hasData || blocked;
+      for(const field of extra.box.querySelectorAll('[data-shared]'))
+        field.closest('label').hidden=!field.value && coveredBy(item.linked,field.dataset.shared);
+      const hint=extra.box.querySelector('.simple-suggestions');
+      if(hint) hint.hidden=!!relevant;
+      if(item.mode==='judgment' && !blocked && !resolved && kind!=='waiting')
+        notices.append(para(say('Podklady sú už uvedené. Doplňte vlastný záver a jeho dôvod.','The source details are available above. Add your own assessment and reasons.'),'hint'));
       extra.box.hidden=blocked || !full;
       extra.box.classList.toggle('adaptive-compact',compact);
       const confirm=extra.box.querySelector('.simple-confirm');

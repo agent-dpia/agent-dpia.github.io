@@ -1,3 +1,4 @@
+import {worklist} from './worklist.js';
 import {progressCode,stateLabel} from './answer-progress.js';
 import {t,calendarDate} from './i18n.js';
 import {h} from './ui.js';
@@ -70,8 +71,7 @@ function reviewDetails(items) {
     if (!grouped.has(item.kind)) grouped.set(item.kind,[]);
     grouped.get(item.kind).push(item);
   }
-  const panel = div('review-panel review-adaptive',
-    h('h2',{},say('Doplňujúce otázky','Follow-up questions')),
+  const panel = div('review-adaptive',
     para(say('Rozbaľte skupinu a vyberte otázku. Otvorí sa priamo v príslušnom kroku.',
       'Expand a group and choose a question to open it in the guide.'),'hint'));
   panel.dataset.total = items.length;
@@ -97,6 +97,85 @@ function reviewDetails(items) {
   return panel;
 }
 
+function topicLinks(item) {
+  return h('details',{class:'work-topic'},
+    h('summary',{},h('span',{},item.title),icon('down')),
+    item.links.map(link=>{
+      const state=link.main?stateLabel(link.state,t.locale):kindLabel(link.state,t.locale);
+      return jump([div('',h('small',{},stepLabel(link.step),' · ',state),
+        h('strong',{},link.title)),icon('chevron')],link.route,'review-field work-link');
+    }));
+}
+
+function taskLink(item) {
+  const who=item.owner?.trim() || say('Zatiaľ nepriradené','Unassigned');
+  const due=calendarDate(item.due) || say('Termín neurčený','No due date');
+  const count=item.ids.length;
+  return jump([div('',h('small',{},who,' · ',due),
+    h('strong',{},item.title || say('Skontrolujte zadanie úlohy','Review the task')),
+    count>1 && para(say('Súvisiace otázky · ','Related questions · ')+count,'hint')),
+    icon('chevron')],item.route,'review-field work-link');
+}
+
+function controlLink(item) {
+  const label={
+    failed:say('Skúška zlyhala','Test failed'), conflict:say('Rozpor v záznamoch','Conflicting records'),
+    pending:say('Chýba výsledok','Awaiting results'), outdated:say('Overte aktuálnosť','Check validity'),
+    unverified:say('Overte dôkazy','Check evidence')
+  }[item.kind];
+  return jump([div('',h('small',{},[item.critical && say('Kritické opatrenie','Critical safeguard'),label]
+    .filter(Boolean).join(' · ')),
+    h('strong',{},item.title),
+    para([item.verifier?.trim()?say('Overí · ','Verifier · ')+item.verifier:
+      say('Určte, kto overí výsledok.','Assign a verifier.'),
+      item.due && say('Plán overenia · ','Verification planned · ')+calendarDate(item.due)].filter(Boolean).join(' · '),'hint')),
+    icon('chevron')],item.route,'review-field work-link'+(item.kind==='failed'?' work-failure':''));
+}
+
+// The work list is a set of shortcuts. Opening a topic never applies its
+// answers to a different purpose, person or record.
+function actionPanel(queues) {
+  const icons={info:'edit', tasks:'person', review:'search', tests:'shield'};
+  const help={
+    info:say('Vyberte oblasť a doplňte len chýbajúce údaje. Otázky priradené k úlohám nájdete pri úlohách.',
+      'Choose a topic and fill only the gaps. Questions linked to an open task are listed under team tasks.'),
+    tasks:say('Každú úlohu vidíte raz aj vtedy, keď pomôže s viacerými otázkami. Po jej uzavretí skontrolujte odpovede.',
+      'Each task appears once, even if it helps answer several questions. Review the answers when the task closes.'),
+    review:say('Skontrolujte podklady a posúďte každú otázku osobitne. Skoršie závery na nové posúdenie sú na začiatku.',
+      'Check the supporting information and assess each question individually. Earlier conclusions to revisit come first.'),
+    tests:say('Každé opatrenie je v zozname raz. Overte aj to, na ktoré riziká a nastavenia sa výsledok vzťahuje.',
+      'Each safeguard appears once. Check which risks and configurations the results cover.')
+  };
+  const views=div('work-queues');
+  const panel=h('section',{class:'work-detail',hidden:true,id:'work-detail'});
+  const buttons=[];
+  const describe=q=>q.kind==='tasks'?taskLink:q.kind==='tests'?controlLink:topicLinks;
+  for (const q of queues) {
+    const button=h('button',{type:'button',class:'work-switch','data-work':q.kind,
+      id:'work-'+q.kind,'aria-expanded':'false','aria-controls':panel.id,disabled:!q.items.length},
+      h('strong',{},q.items.length),icon(icons[q.kind]),h('span',{},q.label),icon('down'));
+    buttons.push(button);
+    views.append(button);
+    button.addEventListener('click',()=>{
+      const open=button.getAttribute('aria-expanded')!=='true';
+      for(const entry of buttons) entry.setAttribute('aria-expanded',String(open && entry===button));
+      panel.hidden=!open;
+      if (!open) {
+        panel.replaceChildren();
+        panel.removeAttribute('aria-labelledby');
+        return;
+      }
+      panel.setAttribute('aria-labelledby',button.id);
+      panel.replaceChildren(para(help[q.kind],'hint'), ...q.items.map(describe(q)));
+    });
+  }
+  return div('review-panel work-panel',
+    h('h2',{},say('Vyberte, čomu sa chcete venovať','Choose what to work on')),
+    para(say('V jednej oblasti môžu chýbať údaje aj odborné posúdenie. Každú úlohu a každé opatrenie počítame iba raz.',
+      'An area may need both more information and a review. Each task and safeguard is counted once.'),'hint'),
+    views,panel);
+}
+
 // The summary projects existing checks. A completed interview never closes a
 // separate record, accepts an exclusion or changes a controller's decision.
 export function simpleReview({p, s}) {
@@ -115,6 +194,7 @@ export function simpleReview({p, s}) {
   const gates = byType('gates');
   const decision = byType('decision');
   const changes = byType('changes');
+  const unmatched = issues.filter(x=>x.source==='action' && x.kind && !x.controlId);
   const pendingEvidence = p.evidence.filter(e => !['verified', 'na'].includes(e.status));
   const firstTask = facts.pending[0];
   const taskRoute = firstTask ? 'todo/task/' + firstTask.id : 'todo';
@@ -198,18 +278,19 @@ export function simpleReview({p, s}) {
       div('review-next', para(urgent ? say('Prednostne overte', 'Check this first') : say('Ďalší krok', 'Next step'), 'kicker'),
         h('strong', {}, action.message),
         jump([say('Pokračovať', 'Continue'), icon('arrow')], action.route, 'link-button primary'))),
-    div('review-grid',
-      reviewDetails(details),
-      div('review-records',
+    actionPanel(worklist(p,t.locale,details)),
+    div('review-grid review-records',
         div('review-panel',
           h('h2', {}, say('Odpovede a podklady', 'Answers and records')),
           row(say('Otvorené hlavné otázky', 'Open key questions'), left.length, next ? 'simple/' + n : 'simple/list'),
           showSteps('empty'),showSteps('waiting'),showSteps('ready'),
-          row(say('Úlohy pre kolegov', 'Open team tasks'), facts.pending.length, taskRoute),
           changes.length ? row(say('Zmeny na kontrolu', 'Changes to review'), changes.length, 'todo') : null,
           row(say('Neuzavreté odborné karty', 'Open worksheets'), new Set(sheets.map(x => x.route)).size,
             sheets[0]?.route || 'worksheets'),
-          records('evidence', say('Dôkazy', 'Evidence'), pendingEvidence)),
+          records('evidence', say('Dôkazy', 'Evidence'), pendingEvidence),
+          h('details',{class:'review-index'},
+            h('summary',{},icon('list'),h('span',{},say('Doplňujúce otázky podľa stavu','Follow-up questions by status')),icon('down')),
+            reviewDetails(details))),
         div('review-panel',
           h('h2', {}, say('Riziká a rozhodnutie', 'Risks and decision')),
           critical.length ? row(say('Kritické upozornenia', 'Critical alerts'), critical.length, 'todo', true) : null,
@@ -218,7 +299,9 @@ export function simpleReview({p, s}) {
           row(say('Situácie na posúdenie', 'Scenarios to assess'), facts.unresolved.length, scenarios[0]?.route || 'risks'),
           records('risks', say('Riziká pre ľudí', 'Risks to people'), facts.risks),
           records('controls', say('Opatrenia a skúšky', 'Safeguards and tests'), facts.tests),
+          unmatched.length ? row(say('Otvorené skúšky bez priradeného opatrenia','Open tests without a linked safeguard'),
+            unmatched.length,unmatched[0].route,true) : null,
           row(say('Neuzavreté podmienky', 'Open decision checks'), new Set(gates.map(x => x.path.split('.')[1]).filter(id => p.gates[id])).size, 'gates'),
           row(say('Rozhodnutie', 'Decision'), recorded, 'simple/16', !!decision.length, ' review-decision'),
-          decision.length ? para(say('Doplňte alebo overte záznam rozhodnutia.', 'Complete or review the decision record.'), 'hint') : null))));
+          decision.length ? para(say('Doplňte alebo overte záznam rozhodnutia.', 'Complete or review the decision record.'), 'hint') : null)));
 }

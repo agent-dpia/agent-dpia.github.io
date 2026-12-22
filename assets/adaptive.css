@@ -53,3 +53,27 @@
 .simple-step .adaptive-compact > :not(.simple-actions,.simple-links,.simple-error) {display:none}
 .simple-step .adaptive-more .hint {margin:0}
 
+
+.reuse-list, .reuse-fact, .reuse-coverage, .reuse-edit-plans, .reuse-dialog {display:grid;min-width:0;gap:8px}
+.reuse-fact {padding-block:10px 2px;gap:3px;overflow-wrap:anywhere;border-top:1px solid #cde2dc}
+.reuse-fact:first-child {border-top:0}
+.reuse-fact .textlink,.reuse-links .textlink {font-size:.87rem;min-height:32px}
+.reuse-fact .hint,.reuse-fact .prose,.reuse-plan .hint {margin:0;white-space:pre-line}
+.reuse-fact.is-linked {padding:10px;border:1px solid #b2d8ca;border-radius:8px;background:#fff}
+.reuse-fact.needs-check {padding:10px;border-radius:8px;background:#fff3dc}
+.reuse-links {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 14px}
+.reuse-list .fold {margin:0}
+.reuse-list summary {overflow-wrap:anywhere;white-space:normal}
+.reuse-inputs,.reuse-plan {padding:12px 15px;border-radius:12px;background:#f3f7fa;margin:10px 0}
+.reuse-inputs .field,.reuse-plan .field {margin:8px 0}
+.reuse-dialog .prose {white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:9em;overflow:auto}
+.reuse-dialog .kicker {margin:0}
+.reuse-dialog textarea {font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#f6fafb}
+.reuse-dialog [role=alert] {color:#85321a}
+.reuse-dialog .textlink,.reuse-list .textlink {white-space:normal;overflow-wrap:anywhere}
+.reuse-inputs label[hidden] {display:none}
+@media (max-width:660px) {.reuse-inputs,.reuse-plan{padding:9px}.reuse-fact .textlink{min-height:40px}}
+
+.reuse-scopes {display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.reuse-scopes .soft {font-size:.875rem;white-space:normal;overflow-wrap:anywhere;min-height:36px}
+.reuse-links [hidden] {display:none}

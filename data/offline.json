@@ -1,5 +1,5 @@
 {
-  "version": "v2-0cc5ab10f941e713",
+  "version": "v2-39c170e36f5a41fa",
   "core": [
     "./",
     "./index.html",
@@ -48,6 +48,7 @@
     "./assets/inline-risk.js",
     "./assets/interview.css",
     "./assets/interview.js",
+    "./assets/known.js",
     "./assets/language-controls.js",
     "./assets/locales/en-messages.js",
     "./assets/locales/en.js",
@@ -70,6 +71,8 @@
     "./assets/report-progress.js",
     "./assets/report.js",
     "./assets/requests.js",
+    "./assets/reuse-editor.js",
+    "./assets/reuse.js",
     "./assets/risk-overview.js",
     "./assets/screen-editor.js",
     "./assets/screen.css",
@@ -87,6 +90,7 @@
     "./assets/ui.js",
     "./assets/vendor/marked.LICENSE.md",
     "./assets/vendor/marked.esm.js",
+    "./assets/worklist.js",
     "./assets/workspace.css",
     "./assets/workspace.js",
     "./ai/example-en.json",

@@ -8,6 +8,7 @@ import {setLanguages} from '../assets/i18n.js';
 import {renderMarkdown} from '../assets/markdown.js';
 import {adaptiveItems, kindLabel, RULE_VERSION, openKinds} from '../assets/adaptive.js';
 import {watchAdaptive, linkTask} from '../assets/adaptive-state.js';
+import {worklist} from '../assets/worklist.js';
 
 const read=file=>JSON.parse(readFileSync(new URL('../data/'+file,import.meta.url)));
 const {sk,en}=registerEditions(read('schema.json'), read('schema.en.json'));
@@ -50,7 +51,7 @@ test('The same next action, pending exclusions and open counts reach the plan, D
   const p=fixture(), changed=watchAdaptive(p);
   Object.assign(p.fields.F19,{text:'Draft replies for support staff.',status:'answered'});
   changed();
-  for(const [tools,kind] of [['','verify'],['yes','ask'],['unsure','waiting'],['no','exclude']]) {
+  for(const [tools,kind] of [['','verify'],['yes','supplement'],['unsure','waiting'],['no','exclude']]) {
     p.guide.cues=tools?{tools}:{};
     changed();
     assert.equal(complete(p,'F22'),false);
@@ -65,9 +66,11 @@ test('The same next action, pending exclusions and open counts reach the plan, D
         if(!count) continue;
         const title=kindLabel(group,lang);
         for(const mode of ['plan','dpia','full']) assert.ok(output[mode].includes('**'+title+' · '+count+'**'),mode+' '+group);
-        for(const mode of ['brief','summary']) assert.ok(renderMarkdown(output[mode]).includes(title+' ('+count+')'),mode+' '+group);
+        assert.ok(renderMarkdown(output.summary).includes(title+' ('+count+')'),'summary '+group);
       }
-      const next=kind==='verify'?item.cues[0].question:kind==='ask'?item.prompt:item.reason;
+      for (const group of worklist(p,lang))
+        assert.ok(output.brief.includes(group.label+' · '+group.items.length),group.kind);
+      const next=kind==='verify'?item.cues[0].question:kind==='supplement'?item.prompt:item.reason;
       assert.ok(output.plan.includes(next),next);
       assert.ok(output.dpia.includes(next),next);
       if(kind==='verify') assert.ok(!output.plan.includes(item.prompt));
