@@ -1,3 +1,4 @@
+import {watchAdaptive} from './adaptive-state.js';
 import {fieldStates} from './answer-progress.js';
 import {simpleView, resumePath, returnLink} from './simple.js';
 import {simpleReview} from './simple-review.js';
@@ -223,6 +224,7 @@ function savedState() {
   }
 }
 
+const combineWatchers=(...watches)=>()=>{for(const watch of watches) watch();};
 const reviewWatches = new WeakMap();
 function changed() {
   reviewWatches.get(active)?.();
@@ -1157,7 +1159,7 @@ function context() {
 function render() {
   const version = ++renderVersion;
   if (active && !active.screenOnly && !reviewWatches.has(active))
-    reviewWatches.set(active, watchRiskReview(active));
+    reviewWatches.set(active, combineWatchers(watchRiskReview(active),watchAdaptive(active)));
   // Do not open a confidential assessment implicitly after a reload.
   if (!active && location.hash && !['projects','example','settings','library','ai'].includes(route().split('/')[0]))
     history.replaceState(null, '', '#projects');
@@ -1186,7 +1188,7 @@ function render() {
       const guide = attachGuide(active);
       if (guide.simpleStep !== 17) { guide.simpleStep = 17; changed(); }
       view = simpleReview(ctx);
-    } else view = simpleView(ctx, id);
+    } else view = simpleView(ctx, id, sub);
   }
   else if (name === 'guide' && order.includes(id || active.guide?.last) && !questions[id || active.guide?.last]) view = recordsView(ctx,
     id || active.guide.last);

@@ -9,6 +9,7 @@ import {decisionGap, hasDecisionResponse} from './decision-gap.js';
 import {answerNote, decisionAdvice, decisionLabel, sameText, openQuestions, openCounts, openFields} from './report-progress.js';
 import {outcomeLabels} from './screening.js';
 import {changeMessage} from './defaults.js';
+import {firstFollowUp} from './adaptive-report.js';
 
 const label = (sk, en) => t.locale === 'en' ? en : sk;
 const join = (...values) => values.filter(Boolean).join(' · ');
@@ -65,7 +66,7 @@ export const reportDate = value => formatDate(value,'report',{dateStyle:'long'})
 
 // A brief selects records, never fragments of a decision. A restriction or
 // objection at the end of a long entry can reverse its meaning.
-export function decisionBrief({p, s, issues, warnings, tasks, name, add, esc}) {
+export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add, esc}) {
   const d = p.decision;
   const clean = value => value?.trim().replace(/\s+/gu, ' ') || '';
   const missing = label('Bez záznamu', 'Not recorded');
@@ -181,7 +182,9 @@ export function decisionBrief({p, s, issues, warnings, tasks, name, add, esc}) {
     !pending.length && (note.commitments || note.safeguard || note.decision || d.conditions.trim()) &&
       label('Overte, či má každý záväzok zodpovednú osobu a termín.', 'Check that each commitment has an owner and due date.'),
     join(pending.length && label('Otvorené úlohy', 'Open tasks') + ' · ' + pending.length,
-      openCounts(openFields(p,s))));
+      openCounts(openFields(p,s))),
+    follow.counts,
+    !focus && !priority && !control && !pending.length && firstFollowUp(follow));
   block(label('Ďalšia kontrola', 'Next review'),
     note.review || label('Zatiaľ neurčená.', 'Not yet specified.'));
   add(label('Výber zo záznamov. Úplné dôvody a podmienky overte v DPIA s prílohami a v akčnom pláne.',
@@ -190,7 +193,7 @@ export function decisionBrief({p, s, issues, warnings, tasks, name, add, esc}) {
 
 // Work is grouped by the owner entered on each record. Never infer an owner
 // from free text or convert a test date into a corrective-action deadline.
-export function actionPlan({p, s, issues, warnings, tasks, name, related, add, esc}) {
+export function actionPlan({p, s, follow, issues, warnings, tasks, name, related, add, esc}) {
   const groups = new Map();
   const task = (owner, title, rows, priority = 1, due = '') => {
     const who = owner?.trim() || '';
@@ -222,7 +225,7 @@ export function actionPlan({p, s, issues, warnings, tasks, name, related, add, e
     add([...new Set(caution.map(x=>x.message))].map(x=>'- '+esc(x)).join('\n'));
   }
   for (const item of tasks) task(item.owner, item.question || label('Otvorená otázka','Open question'), [
-    due(calendarDate(item.due,tr)),
+    join(label('Úloha ','Task ')+(p.guide.tasks.indexOf(item)+1),due(calendarDate(item.due,tr))),
     item.field && questions[item.field]?.[0],
     entry(label('Prijatá odpoveď na kontrolu','Reply to review'), item.reply)
   ], 1, item.due);
@@ -299,10 +302,10 @@ export function actionPlan({p, s, issues, warnings, tasks, name, related, add, e
   const sheets = s.worksheets.filter(w=>issues.some(x=>x.path.startsWith('worksheets.'+w.id+'.') || x.path==='worksheets.'+w.id));
   const pending = s.risks.filter(r=>issues.some(x=>x.path.startsWith('dispositions.'+r.id)));
   add('## ' + label('Čo ešte doplniť','Remaining documentation'));
-  openQuestions({p,s,issues,tasks,add,esc},{plan:true});
+  openQuestions({p,s,follow,issues,tasks,add,esc},{plan:true});
   for (const [title, rows] of [[label('Prílohy na overenie','Schedules to check'), sheets], [label('Scenáre na overenie','Scenarios to check'),pending]]) {
     add('**' + title + '** · ' + rows.length);
-    if (rows.length) add(rows.map(x=>esc(x.id+' '+(questions[x.id]?.[0] || x.title))).join('  \n'));
+    if (rows.length) add(rows.map(x=>esc(rows===sheets ? x.title : x.id+' '+x.title)).join('  \n'));
   }
   add(label('Podrobný zoznam kontrol a zdroje sú v auditnej prílohe.',
     'See the audit annex for the detailed checks and sources.'));

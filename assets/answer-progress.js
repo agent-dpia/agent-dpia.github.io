@@ -1,3 +1,4 @@
+import {pendingFor,uncertainCue,stale} from './adaptive-state.js';
 import {complete, extraText} from './guide.js';
 import {t} from './i18n.js';
 import {hasDecisionResponse} from './decision-gap.js';
@@ -28,7 +29,8 @@ export function hasEntry(p,id) {
 }
 export function progressCode(p,id) {
   const a=p.fields[id];
-  if (p.guide?.tasks.some(x=>x.field===id && !x.done)) return 'waiting';
+  if (pendingFor(p,id) || uncertainCue(p,id)) return 'waiting';
+  if(stale(p,id)) return 'ready';
   if (complete(p,id)) return a.status==='na'?'na':'assessed';
   if (a.status==='waiting' || signalOpen(p,id)) return 'waiting';
   if (!hasEntry(p,id)) return 'empty';

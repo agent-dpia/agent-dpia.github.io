@@ -1,3 +1,4 @@
+import {taskFields} from './adaptive-state.js';
 import {syncDecisionChoice} from './decision-gap.js';
 import {phrase, bindLabels, t, lower} from './i18n.js';
 import {recordTitle} from './catalog-names.js';
@@ -839,7 +840,7 @@ function gateLinks(p, issues, gate) {
     if (gate==='G04' && x.riskIds?.length) add(x.route,x.message);
   }
   for (const task of p.guide.tasks) {
-    if (task.done || !(relevant.has(task.field) || (!task.field && gate === 'G05'))) continue;
+    if (task.done || !(taskFields(p,task).some(id=>relevant.has(id)) || (!task.field && gate === 'G05'))) continue;
     add('todo/task/' + task.id, [task.owner, task.question || nameOf(task.field), task.due].filter(Boolean).join(' · '));
   }
   for (const x of issues) {

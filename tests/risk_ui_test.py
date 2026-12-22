@@ -96,7 +96,12 @@ with sync_playwright() as pw:
     checkbox.check()
     layout()
     visit('gates/G01', '.gate-gaps')
-    expect(page.locator('.gate-gaps a[href="#guide/F27"]')).to_have_count(1)
+    gap = page.locator('.gate-gaps a[href="#simple/3/F27"]')
+    expect(gap).to_have_count(1)
+    if not gap.is_visible():
+        gap.locator('xpath=ancestor::details[1]').locator('summary').first.click()
+    gap.click()
+    expect(page.locator('.simple-extra[data-field="F27"][open]')).to_be_visible()
     layout()
     assert not errors, errors
     print('PASS explicit scale choice and unknown values, visible estimates, catalogue counters, risk links and decision context')

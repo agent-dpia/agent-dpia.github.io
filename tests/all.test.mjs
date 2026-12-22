@@ -22,3 +22,7 @@ import './inline-risk.test.mjs';
 import './inline-decision.test.mjs';
 import './report27.test.mjs';
 import './progress27.test.mjs';
+
+import './adaptive-rules.test.mjs';
+import './adaptive.test.mjs';
+import './adaptive-report.test.mjs';

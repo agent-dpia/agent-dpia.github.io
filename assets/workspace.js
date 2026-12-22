@@ -1,3 +1,4 @@
+import {steps,taskFields,pendingFor,stale} from './adaptive-state.js';
 import {progressLabel} from './answer-progress.js';
 import {displayPrevious} from './consistency.js';
 import {overview, firstPass} from './overview.js';
@@ -508,7 +509,7 @@ export function guideView(ctx, id, ret, sub) {
   assessInput.id='guide-assessed';
   function paint() {
     assessInput.checked=complete(p,id);
-    assessInput.disabled=g.tasks.some(item=>!item.done && item.field===id);
+    assessInput.disabled=!!pendingFor(p,id);
     lawPanel.hidden = !a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
     purposeCheck?.update();
     const gap = fieldGap(p, id);
@@ -873,6 +874,8 @@ export function guideView(ctx, id, ret, sub) {
       if (await makeTask(ctx, id, '', '', 'stay')) render()
     }, 'textlink'), para(t('flow.taskNext',
       phrase('Ak chcete po uložení úlohy prejsť ďalej, zvoľte „Zatiaľ neviem“.')), 'hint'));
+  if(steps.has(id) && (stale(p,id)||pendingFor(p,id)||p.guide.cues))
+    fieldMain.append(jump(say('Skontrolovať súvislosti a dôvody','Review context and reasons'),'simple/'+steps.get(id).step+'/'+id,'textlink','back'));
   if (!na && id!=='F09') fieldMain.append(assessment);
   fieldMain.append(error, div('decision-row', na ? null : later, naButton, button(phrase('Preskočiť'), atNext, 'subtle')), div('actions next-row',
     short && position > 0 ? jump(phrase('Späť'), 'guide/' + firstPass[position - 1] + '/start', 'textlink', 'back') : index ? jump(phrase('Späť'), dest(
@@ -1023,6 +1026,9 @@ export function tasksView(ctx, taskId) {
 
   function taskBlock(t) {
     const body = div('sheet task');
+    const linked=taskFields(p,t).filter(id=>id!==t.field);
+    if(linked.length) body.append(div('actions',h('strong',{},say('Súvisiace doplnenia','Linked details')),
+      linked.map(id=>jump(nameOf(id),'simple/'+steps.get(id).step+'/'+id,'textlink','list'))));
     if (t.id === taskId) requestAnimationFrame(() => body.querySelector('textarea')?.focus());
     if (t.field) {
       const current = fieldText(p, s.fields.find(x => x.id === t.field));

@@ -1,3 +1,4 @@
+import {pendingFor,stale,uncertainCue,routingGap} from './adaptive-state.js';
 import {decisionGap,decisionConflict,hasDecisionResponse} from './decision-gap.js';
 import {recordGap} from './record-gap.js';
 import {signalOpen} from './follow-ups.js';
@@ -183,7 +184,7 @@ export function selection(f, a, translate = t) {
 }
 export function fieldText(p, f, translate = t) {
   const a = p.fields[f.id];
-  if (a.status==='na' && (purposeApplies(p,f.id) || (f.id==='F09' && p.screening))) return [
+  if (a.status==='na' && (stale(p,f.id) || uncertainCue(p,f.id) || routingGap(p,f.id,t.locale) || purposeApplies(p,f.id) || (f.id==='F09' && p.screening))) return [
     phrase('Preverte vylúčenie otázky pri súčasnom zázname.'),a.reason.trim(),extraText(p,f.id,translate)
   ].filter(Boolean).join('\n\n');
   if (a.status === 'na') return a.reason.trim() ? phrase('Netýka sa tohto prípadu. ') + a.reason.trim() : '';
@@ -202,6 +203,9 @@ export function fieldGap(p, id) {
     g = p.guide;
   if (id === 'F09' && p.screening) return screeningGap(p);
   const en=t.locale==='en';
+  if (uncertainCue(p,id)) return en?'Clarify the uncertain answer first.':'Najprv overte odpoveď označenú „Neviem“.';
+  const blocked=routingGap(p,id,t.locale);
+  if(blocked) return blocked;
   if (id==='F57' && decisionConflict(p)) return decisionGap(p,t.locale);
   if (a.status==='na' && (id==='F43' && p.risks.length || id==='F47' && p.controls.length))
     return en?'Review the exclusion against the linked records.':'Preverte vylúčenie vzhľadom na existujúce záznamy.';
@@ -283,7 +287,7 @@ function generic(s) {
 }
 export function complete(p, id) {
   const a = p.fields[id];
-  return a.status!=='waiting' && (a.status === 'answered' || a.status === 'na' || (id === 'F09' && !!p.screening)) && !fieldGap(p, id) && !p.guide?.tasks.some(t => t.field === id && !t.done);
+  return !stale(p,id) && a.status!=='waiting' && (a.status === 'answered' || a.status === 'na' || (id === 'F09' && !!p.screening)) && !fieldGap(p, id) && !pendingFor(p,id);
 }
 export function checks(p) {
   const list = [],

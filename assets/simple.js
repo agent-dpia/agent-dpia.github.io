@@ -11,14 +11,17 @@ import {openFacts} from './assessment.js';
 import {complete, fieldGap, extraText, attachGuide, plainOption, nameOf, questions} from './guide.js';
 import {makeTask, changeWatcher} from './workspace.js';
 import {screenPanel} from './screen-editor.js';
-import {groups, stepInfo, focusFor} from './simple-plan.js';
+import {groups, stepInfo} from './simple-plan.js';
+import {related} from './adaptive-guide.js';
+import {adaptiveItems,activeKinds} from './adaptive.js';
+import {pendingFor,tasksFor} from './adaptive-state.js';
 import {suggestions} from './simple-reuse.js';
 
 const say = (sk, en) => language.ui === 'en' ? en : sk;
 const tagged = (id, node) => { node.id = id; return node; };
 const route = n => 'simple/' + (n > groups.length ? 'review' : n);
 const detail = id => 'guide/' + id + '/all';
-const outstanding = (p,id) => p.guide?.tasks.find(t => t.field === id && !t.done);
+const outstanding=pendingFor;
 const info = n => stepInfo(n,language.ui);
 const progress = n => say('Krok '+n+' zo 16','Step '+n+' of 16');
 export const resumePath = p => route(p.guide?.simpleStep || 1);
@@ -67,6 +70,7 @@ function sourceRecord(p,id) {
 }
 
 function stepMap(p) {
+  const follow=adaptiveItems(p,language.ui);
   const done = groups.filter(([id]) => complete(p,id)).length;
   return div('simple-map',head(say('Prehľad krokov','Step overview'), p.name),
     div('simple-bar',h('strong',{},say('Posúdené alebo odôvodnene vylúčené','Assessed or excluded with reasons')+' · '+done+' / 16'),
@@ -74,9 +78,10 @@ function stepMap(p) {
     para(say('Vyberte ľubovoľný krok. Počet sa týka hlavných otázok. Pri kontrole uvidíte aj všetky chýbajúce doplnenia a podklady.',
       'Start anywhere. The count covers the key questions. The review also shows outstanding details and evidence.'),'hint'),
     div('simple-index',groups.map(([id,...rest],i)=>{
-      const priority = rest.some(k=>!complete(p,k) && focusFor(p,k,language.ui));
+      const count=follow.filter(item=>item.step===i+1 && activeKinds.includes(item.kind)).length;
+      const waiting=follow.filter(item=>item.step===i+1 && item.kind==='waiting').length;
       const link = jump([h('span',{class:'simple-number'},i+1),div('', h('strong',{},info(i+1).title),
-        h('small',{},status(p,id),priority ? say(' · Doplniť podrobnosti',' · Follow up') : '')),icon('chevron')],route(i+1),'simple-row');
+        h('small',{},status(p,id),count?say(' · Na kontrolu ',' · To review ')+count:'',waiting?say(' · Čaká ',' · Waiting ')+waiting:'')),icon('chevron')],route(i+1),'simple-row');
       link.dataset.progress=progressCode(p,id);
       if (complete(p,id)) link.classList.add('addressed');
       return link;
@@ -109,7 +114,7 @@ function toolsFor(n,full) {
 function reusePanel(ctx,id,insert) {
   const {p} = ctx;
   const items = suggestions(p,id,language.ui);
-  const task = p.guide.tasks.find(t=>t.field===id && t.done && t.reply?.trim() && !p.fields[id].text.includes(t.reply.trim()));
+  const task = tasksFor(p,id).find(t=>t.done && t.reply?.trim() && !p.fields[id].text.includes(t.reply.trim()));
   if (task && !items.some(x=>x.text===task.reply.trim()))
     items.unshift({label:say('Výsledok overenia','Task result'),from:'task',text:task.reply.trim()});
   if (!items.length) return null;
@@ -253,7 +258,7 @@ function editor(ctx,id,main,onUpdate,advance) {
       else {paint();onUpdate();ctx.render();}
     }
   },'','clock');
-  if (pending) box.append(div('simple-pending',para(pending.question),jump(say('Prejsť na otvorenú úlohu','View open task'),'todo','textlink','clock')));
+  if (pending && main) box.append(div('simple-pending',para(pending.question),jump(say('Prejsť na otvorenú úlohu','View open task'),'todo','textlink','clock')));
   if (na) box.append(callout([say('Vylúčené s odôvodnením','Excluded with reason'),para(a.reason,'prose')]));
   else if (id==='F09') {
     box.append(screenPanel(ctx));
@@ -347,58 +352,15 @@ function editor(ctx,id,main,onUpdate,advance) {
   if (!na && !native && id!=='F09') links.append(jump(say('Netýka sa nás · uviesť dôvod','Not applicable · give a reason'),'guide/'+id+'/exclude','textlink'));
 
   if (!main) {
-    if (!na) box.append(div('simple-actions',action(say('Potvrdiť doplnenie','Confirm detail'),confirm,'soft simple-confirm','check'),task));
+    if (!na) box.append(div('simple-actions',action(say('Potvrdiť doplnenie','Confirm detail'),confirm,'soft simple-confirm','check'),
+      pending ? jump(say('Prejsť na úlohu','Go to task'),'todo/task/'+pending.id,'textlink','clock') : task));
     box.append(links);
   }
   box.append(error);
-  return {box,links,confirm,task,state};
+  return {box,links,confirm,task,state,paint};
 }
 
-function related(ctx,ids) {
-  const {p}=ctx;
-  const block=div('simple-related');
-  const title=h('span');
-  const body=fold(title);
-  const list=body.querySelector('.fold-body');
-  const priority=div('simple-priority');
-  const rows=[];
-  const update=()=>{
-    for (const {id,element,reason} of rows) {
-      const text=focusFor(p,id,language.ui);
-      reason.textContent=text;
-      const active=!!text && !complete(p,id);
-      element.classList.toggle('is-focus',active);
-      const dest=active ? priority : list;
-      // Preserve focus and expansion while editing a detail.
-      if (dest!==element.parentElement && !element.open) {
-        const focused=element.contains(document.activeElement);
-        dest.append(element);
-        if (focused) element.querySelector('summary').focus({preventScroll:true});
-      }
-    }
-    const count=rows.filter(r=>r.element.parentElement===list && !complete(p,r.id)).length;
-    title.textContent=say('Ďalšie otázky k téme','More questions on this topic') + ' · ' + say('otvorené ','open ')+count;
-    body.hidden=!list.children.length;
-    priority.hidden=!priority.children.length;
-  };
-  for (const id of ids) {
-    const extra=editor(ctx,id,false,update);
-    const reason=para('','simple-reason');
-    const element=h('details',{class:'simple-extra','data-field':id},
-      h('summary',{},div('',h('strong',{},nameOf(id)),reason),extra.state,icon('down')),
-      div('simple-inner',para(questions[id][1],'hint'),extra.box));
-    element.addEventListener('toggle',()=>{
-      if (element.open) extra.box.dispatchEvent(new Event('refreshsuggestions'));
-      update();
-    });
-    rows.push({id,element,reason});
-  }
-  update();
-  block.append(body);
-  return {block,priority,update};
-}
-
-export function simpleView(ctx,id) {
+export function simpleView(ctx,id,selected) {
   const {p}=ctx, g=attachGuide(p);
   if (id==='list') return stepMap(p);
   const n=Number.isInteger(+id) && +id>=1 && +id<=groups.length ? +id : 1;
@@ -411,7 +373,7 @@ export function simpleView(ctx,id) {
   }
   const step=info(n);
   const advance=()=>{location.hash=route(n+1);};
-  const extras=related(ctx,others);
+  const extras=related(ctx,others,selected,editor);
   const main=editor(ctx,key,true,extras.update,advance);
   const last=n===groups.length;
   const next=tagged('simple-next',action([last?say('Prejsť na kontrolu','Go to review'):say('Pokračovať','Continue'),icon('arrow')],main.confirm,'primary'));

@@ -176,7 +176,11 @@ def journey(browser, lang):
                 assert answer in fields[key]['text'], (lang, key, fields[key])
         assert fields['F13']['choices'] == ['F13-06']
         assert fields['F20']['text'].count(answers[1][1]) == 1
-        assert fields['F27']['status'] == 'answered' and fields['F27']['text'] == extra
+        # People/data and flows changed after confirming the special-data check.
+        assert fields['F27']['status'] == 'working' and fields['F27']['text'] == extra
+        trace = project['guide']['routing']['F27']
+        assert trace['stale'] and trace['history'][0]['action']=='assess'
+        assert any(e['action']=='change' and 'F13' in e['sources'] for e in trace['history'])
         assert project['guide']['facts']['sensitive'] == 'reviewed'
         assert fields['F09']['status'] in ('', 'working') and not fields['F09']['text']
         assert (project.get('screening') or {}).get('outcome') in (None, '', 'open')
@@ -184,7 +188,7 @@ def journey(browser, lang):
         assert not any(gate['result'] for gate in project['gates'].values())
         assert not project['risks'] and not project['controls'] and not project['evidence']
         assert not any(a['status'] == 'na' for a in fields.values())
-        assert sum(a['status'] == 'answered' for a in fields.values()) == 5
+        assert sum(a['status'] == 'answered' for a in fields.values()) == 4
         assert {k for k,v in fields.items() if v['status']=='waiting'} == {'F25','F51','F56'}
 
         loc('.output-grid a[href="#document/audit"]').click()

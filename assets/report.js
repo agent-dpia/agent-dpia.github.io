@@ -1,7 +1,9 @@
 import {phrase, bindLabels, materialRoot, t, tr} from './i18n.js';
 import {decisionBrief, actionPlan, reportDate} from './report-actions.js';
 import {progressLabel} from './answer-progress.js';
+import {kindLabel} from './adaptive.js';
 import {signalText} from './follow-ups.js';
+import {followUps, auditIntro, auditRoute, recordedCues} from './adaptive-report.js';
 import {decisionLabel, hasNote, openQuestions, provisional, sameText, taskText, decisionAdvice} from './report-progress.js';
 import {changeMessage} from './defaults.js';
 import {displayPrevious} from './consistency.js';
@@ -56,7 +58,6 @@ export const recordName = (x, s, translate = t) => localTitle(x)?.trim() || (x.s
   s.controls.find(c => c.id === x.sourceId)?.title || s.risks.find(r => r.id === x.sourceId)?.title ||
   x.content?.trim() || translate('report.unnamed', phrase('Záznam bez názvu'));
 const pin = (path, label = phrase('Zdroj')) => '[' + label + '](' + materialRoot() + path + ')';
-const status = (p, id) => complete(p,id) && p.fields[id].status !== 'na' ? '' : progressLabel(p,id,tr.locale);
 const base = 'dpia-agenticka-ai/';
 const line = (label, val) => val ? '**' + label + '**\n\n' + val + '\n\n' : '';
 
@@ -128,13 +129,20 @@ export function generateReport(p, s, mode, issues, esc) {
     operation === separate.join('\n\n') ? {...p,screening:{...p.screening,operation:label(
       'Účel, postup a dotknuté osoby sú opísané v častiach 1.1.b, 1.2 a 1.1.a.',
       'See sections 1.1.b, 1.2 and 1.1.a for the purpose, process and people affected.')}} : p;
+  const follow=followUps(p);
+  const status=id=>{
+    const row=follow.byId.get(id);
+    if (row?.kind==='review' || (recordedCues(row) && !complete(p,id))) return kindLabel(row.kind,tr.locale);
+    return complete(p,id) && p.fields[id].status !== 'na' ? '' : progressLabel(p,id,tr.locale);
+  };
   const text = (id, summary = false) => {
     const a = p.fields[id],
       item = f(id),
       view = id === 'F14' ? purposeView :
         id === 'F09' && summary && mode === 'all' ? referenced :
         id === 'F09' && !summary && mode!=='all' ? bySection : p,
-      answer = [fieldText(view, item, tr), signalText(p,id,tr.locale)].filter(Boolean).join('\n\n'),
+      answer = [fieldText(view, item, tr), signalText(p,id,tr.locale),
+        !summary && recordedCues(follow.byId.get(id))].filter(Boolean).join('\n\n'),
       picks = selection(item, a, tr);
     if (!picks.length || a.status === 'na') {
       // If the user copied a guide answer verbatim into a record, print it once.
@@ -170,7 +178,7 @@ export function generateReport(p, s, mode, issues, esc) {
     if (value?.trim()) parts.push(value.trim())
   };
   const finish = () => parts.join('\n\n') + '\n';
-  const compact = {p, s, issues, warnings, tasks, name, related, add, esc};
+  const compact = {p, s, follow, issues, warnings, tasks, name, related, add, esc};
   const redaction = () => {
     if (p.fields.F12.choices.includes('F12-05')) add(line(tr('report.unredacted', phrase('Export bez automatickej redakcie')),
       tr('report.redactionWarning', phrase('Voľba redakcie zaznamenáva zámer. Citlivé údaje môžu v dokumente zostať. Pred odoslaním skontrolujte celý súbor.'))));
@@ -184,7 +192,7 @@ export function generateReport(p, s, mode, issues, esc) {
     const a = text(id, true);
     const gap = factsGap(p, id);
     const caution = gap && p.fields[id].status !== 'na' ? gap : '';
-    const st = status(p,id);
+    const st = status(id);
     if (a) add(line((provisional(p,id) || title) + (st ? ' · ' + st : ''),
       [readable(esc(a)), caution].filter(Boolean).join('\n\n')));
   };
@@ -301,7 +309,10 @@ export function generateReport(p, s, mode, issues, esc) {
     add(line(tr('report.advice', phrase('Rada zodpovednej osoby a reakcia prevádzkovateľa')), esc(decisionAdvice(p))));
     add(line(tr('report.conditions', phrase('Podmienky a termíny')), esc(p.decision.conditions)));
     add(line(tr('report.nextReview', phrase('Ďalšia kontrola')), esc(p.decision.review)));
-    if (mode === 'summary') addTasks();
+    if (mode === 'summary') {
+      addTasks();
+      if (follow.counts) add(line(label('Otvorené doplnenia','Open follow-ups'),esc(follow.counts)));
+    }
     const open = topics.filter(t => t.ids.some(id => questions[id] && !complete(p, id))).map(t => t.name);
     if (open.length) add('**' + tr('report.openTopics', phrase('Rozpracované témy')) + '** · ' + open.join(', ') + '.');
     if (issues.length) add(tr('report.reviewOpen',
@@ -320,13 +331,13 @@ export function generateReport(p, s, mode, issues, esc) {
       if (src) add(pin(src.source,src.id) + (src.testId ? ' · ' + pin(src.source.split('#')[0] + '#' + src.testId.toLowerCase(),src.testId) : ''));
     };
     if (s.fields.some(f=>!complete(p,f.id))) add(label(
-      'Otvorené otázky vrátane prázdnych častí nájdete za záverom v časti 6. Sú zoradené podľa témy.',
-      'Open questions, including the ones in empty sections, are grouped by topic after the conclusion in section 6.'));
+      'Otvorené kroky a doplnenia podľa ďalšieho postupu nájdete za záverom v časti 6.',
+      'Open steps and follow-ups grouped by next action appear after the conclusion in section 6.'));
     for (const node of s.nodes) {
       add('#'.repeat(node.level) + ' ' + node.title);
       for (const id of node.fields) {
         const val = text(id),
-          st = status(p, id);
+          st = status(id);
         if (val) add(line((provisional(p,id) || plainTitle(f(id), tr)) + (st ? ' · ' + st : ''), readable(esc(val))));
         if (substantive && id === 'F09' && p.screening)
           add(label('Jednotlivé kritériá, zoznamy a podklady sú v prílohe K02.', 'See schedule K02 for the criteria, lists and supporting evidence.'));
@@ -441,13 +452,14 @@ export function generateReport(p, s, mode, issues, esc) {
       for (const warning of warnings)
         if (!['tasks', 'changes'].includes(warning.path.split('.')[0])) add(phrase('**Preveriť** · ') + esc(warning.message));
     } else add(phrase('Kontrola vyplnenia nenašla medzery. Výsledok nepotvrdzuje súlad ani povolenie začať.'));
-    for (const t of g?.tasks || []) add(line(t.done ? phrase('Vybavená úloha') : phrase('Otvorená úloha'), esc([t.field, t.question, t.owner, t.due, t
+    for (const [i,t] of (g?.tasks || []).entries()) add(line((t.done ? phrase('Vybavená úloha') : phrase('Otvorená úloha'))+' '+(i+1), esc([t.field, t.question, t.owner, t.due, t
       .reply
     ].filter(Boolean).join(' · '))));
     for (const x of g?.changes || []) add(line(phrase('Zmena · ') + x.field + ' · ' + x.date, esc([changeMessage(x), phrase('Pred zmenou'), displayPrevious(x), x
       .resolution ? phrase('Výsledok kontroly · ') + x.resolution : phrase('Na nové posúdenie')
     ].join('\n\n'))));
     add(phrase('### Odpovede a zdroje'));
+    add(auditIntro(follow));
     for (const item of s.fields) {
       const a = p.fields[item.id];
       const screeningStatus = item.id === 'F09' && p.screening && complete(p,item.id) ?
@@ -457,6 +469,7 @@ export function generateReport(p, s, mode, issues, esc) {
           ', '));
       add(questions[item.id][0]);
       add(esc(signalText(p,item.id,tr.locale)));
+      add(auditRoute(follow.byId.get(item.id),{p,esc,pin,f}));
       add(line(phrase('Vybrané pomôcky'), a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
       add(line(phrase('Údaje zo sprievodcu'), esc(extraText(mode === 'all' && item.id === 'F09' ? referenced : p, item.id, tr))));
       if (item.id === 'F19' && g?.send === 'unknown') add(phrase('Oprávnenie na odoslanie · zatiaľ neznáme.'));

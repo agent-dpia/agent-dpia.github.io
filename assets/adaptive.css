@@ -1,0 +1,55 @@
+/* Keep the current question and its related records in the same reading order. */
+.simple-step .simple-priority {margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.adaptive-title {display:flex;align-items:center;gap:8px;color:var(--deep);margin-bottom:10px;font-size:1rem}
+.adaptive-title >span {display:grid;place-items:center;min-width:24px;height:24px;border-radius:20px;background:var(--mint);font-size:.84rem;font-weight:650}
+.adaptive-title .ico {color:var(--green)}
+.adaptive-foot {margin:10px 0 0;font-size:.86rem;color:var(--dim)}
+.adaptive-active,.simple-inner,.adaptive-cues,.adaptive-head,.adaptive-tools,.adaptive-task {min-width:0}
+.simple-step .simple-extra {overflow-wrap:anywhere;border-radius:12px;background:white;margin:8px 0}
+.simple-step .simple-extra.is-focus {border:1px solid #c5dcd6;background:#f8fbfa}
+.simple-step .simple-extra[open] {background:white;border-color:#84b6ac;box-shadow:0 2px 6px #164c4210}
+.simple-step .simple-extra[data-kind=review],.simple-step .simple-extra[data-kind=waiting] {border-color:#e3cda9}
+.simple-step .simple-extra>summary {padding:14px 15px;gap:10px;justify-content:space-between;font-size:.95rem;line-height:1.42}
+.simple-step .simple-extra>summary strong {font-weight:600}
+.simple-step .simple-extra>summary .ico {width:17px;height:17px;color:var(--green)}
+.simple-step .simple-extra>summary>div {min-width:0}
+.simple-step .simple-extra {scroll-margin-top:155px}
+.adaptive-tag {background:#e5f3ed;color:#165649;padding:4px 8px;border-radius:8px;font-size:.79rem;line-height:1.4;font-weight:600;max-width:38%}
+[data-kind=verify] .adaptive-tag,[data-kind=confirm] .adaptive-tag {background:#e7f0f8;color:#284f71}
+[data-kind=waiting] .adaptive-tag,[data-kind=review] .adaptive-tag {background:#fff0d6;color:#754408}
+[data-kind=later] .adaptive-tag,[data-kind=exclude] .adaptive-tag,[data-kind=na] .adaptive-tag {background:#edf0f3;color:#4f5c69}
+.simple-step .adaptive-why {border:0;border-radius:0;background:transparent;margin:0 0 8px}
+.simple-step .adaptive-why>summary {color:var(--green);display:flex;justify-content:flex-start;gap:8px;min-height:32px;padding:2px 0;font-size:.87rem;font-weight:600}
+.adaptive-why .fold-body {padding:4px 0 8px;font-size:.94rem}
+.adaptive-sources {display:grid;gap:2px}
+.adaptive-why p,.adaptive-notice p,.adaptive-dialog p,.adaptive-task p {margin:4px 0 10px}
+.adaptive-evidence {border-left:3px solid #44998a;background:#edf7f3;padding:11px 15px;border-radius:0 10px 10px 0;margin:10px 0 15px;overflow-wrap:anywhere}
+.adaptive-evidence strong {color:var(--deep);font-size:.85rem}
+.adaptive-evidence p {font-size:.92rem;margin:5px 0 0;white-space:pre-line}
+.adaptive-cues .simple-signal {margin:14px 0}
+.adaptive-task {padding:10px 14px;background:#fff8e9;border-radius:10px;margin:9px 0;display:grid;gap:5px}
+.adaptive-task .textlink {white-space:normal;overflow-wrap:anywhere}
+.adaptive-link select {max-width:100%;width:100%;min-width:0}
+.adaptive-link .hint {overflow-wrap:anywhere}
+.adaptive-more {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.adaptive-notice:not(:empty),.adaptive-more:not(:empty) {margin:12px 0}
+.simple-step .simple-extra .simple-editor .simple-actions button,.simple-step .simple-inner .textlink {white-space:normal;overflow-wrap:anywhere}
+@media (max-width:660px),(min-width:851px) and (max-width:1050px) {
+  .simple-step .simple-extra>summary {flex-wrap:wrap;gap:8px 10px;padding:12px}
+  .simple-step .simple-extra>summary>div {flex:1 1 100%}
+  .simple-step .adaptive-tag {max-width:84%}
+  .simple-step .simple-extra .pick {padding:8px}
+  .simple-step .simple-extra .simple-actions {gap:8px}
+  .adaptive-task,.adaptive-evidence {padding:10px}
+  .simple-step .simple-extra {scroll-margin-top:100px}
+}
+
+.simple-step .adaptive-rest {margin-top:8px;border:0;background:transparent}
+.simple-step .adaptive-rest>summary {padding:8px 0;color:var(--green);font-weight:600;justify-content:flex-start;gap:6px}
+.simple-step .adaptive-rest>.fold-body {padding:0}
+.simple-step .adaptive-rest .simple-extra {margin-top:0}
+
+
+.simple-step .adaptive-compact > :not(.simple-actions,.simple-links,.simple-error) {display:none}
+.simple-step .adaptive-more .hint {margin:0}
+

@@ -2,7 +2,8 @@
 // hint can inform a decision. Only the controller's record states its outcome.
 import {t, tr, calendarDate} from './i18n.js';
 import {decisionEnums} from './definitions.js';
-import {topics, questions, complete, selection} from './guide.js';
+import {questions, complete, selection} from './guide.js';
+import {followUpList} from './adaptive-report.js';
 import {groups} from './simple-plan.js';
 import {progressLabel, progressCode} from './answer-progress.js';
 
@@ -42,7 +43,8 @@ export const provisional = (p,id) => id==='F57' && hasNote(p,id) ?
 export function answerNote(p,s,id) {
   const a = p.fields[id];
   const picks = selection(s.fields.find(f=>f.id===id), a, tr);
-  const text = join(a.status === 'na' && label('Nevzťahuje sa', 'Not applicable'), clean(a.text), clean(a.reason),
+  const text = join(a.status === 'na' && (complete(p,id) ? label('Nevzťahuje sa', 'Not applicable') :
+    label('Vylúčenie na preverenie','Exclusion to review')), clean(a.text), clean(a.reason),
     a.status !== 'na' && picks.length && join(id==='F57' ? label('Voľba v sprievodcovi','Guide selection') :
       label('Vybrané možnosti','Selected options'), picks.join(' · ')));
   if (!text) return '';
@@ -65,7 +67,7 @@ export function openCounts(missing) {
 
 // Each unresolved answer has one place in the checklist. The section number
 // points back to the original heading even if the answer was not started.
-export function openQuestions({p,s,issues,tasks,add,esc}, {plan=false}={}) {
+export function openQuestions({p,s,follow,issues,tasks,add,esc}, {plan=false}={}) {
   const missing = openFields(p,s);
   const refs = new Map(s.nodes.flatMap(node=>node.fields.map(id=>[id,node.id])));
   const gaps = new Map();
@@ -74,44 +76,58 @@ export function openQuestions({p,s,issues,tasks,add,esc}, {plan=false}={}) {
     if (type==='fields' && !gaps.has(id) && sub!=='status') gaps.set(id,issue.message);
   }
   const pending = new Map();
-  for (const task of tasks) {
-    if (!pending.has(task.field)) pending.set(task.field,[]);
-    pending.get(task.field).push(task);
-  }
+  const attach=(id,task)=>{
+    if (!pending.has(id)) pending.set(id,new Map());
+    pending.get(id).set(task.id,task);
+  };
+  for (const task of tasks) attach(task.field,task);
+  for (const row of follow.items) for (const task of row.tasks) if (!task.done) attach(row.id,task);
+  // One task can cover several questions. Include its text once, then refer
+  // to the same position in the task list used by the plan and audit.
+  const numbers=new Map((p.guide?.tasks || []).map((task,i)=>[task.id,i+1]));
+  const cited=new Set();
+  const withTasks=(id,line)=>{
+    const rows=[line];
+    for (const task of pending.get(id)?.values() || []) {
+      const owner=join(task.owner || label('Zodpovednosť neurčená','Owner not assigned'),
+        calendarDate(task.due,tr) || label('Termín neurčený','No due date set'));
+      const first=!cited.has(task.id);
+      cited.add(task.id);
+      const ref=label('Úloha ','Task ')+numbers.get(task.id);
+      rows.push('  - '+esc(join(ref,plan || !first ? owner : taskText(task))));
+    }
+    return rows.join('\n');
+  };
   if (missing.size) {
     if (!plan) add('---');
     add('**'+(plan ? label('Otvorené body posúdenia','Open assessment items') :
       label('Doplniť pred uzavretím posúdenia','Open questions before completing the assessment'))+' · '+missing.size+'**');
     add(openCounts(missing));
-    add(label('Čísla na začiatku riadkov odkazujú na časti posúdenia. Pri každej otázke overte, či sa vás týka. Prípadné vylúčenie odôvodnite.',
-      'The first number in each row refers to a section of the assessment. Check which questions apply and explain any exclusions.'));
+    add(label('Prvé číslo v riadku odkazuje na časť posúdenia. Doplnenia sú zoradené podľa ďalšieho kroku. Navrhnuté vylúčenia treba skontrolovať a odôvodniť.',
+      'The first number in a row refers to the assessment section. Follow-ups are grouped by next action. Review any proposed exclusions and give reasons.'));
     add(label('Ak pri otázke nie je uvedená úloha, zodpovednosť ani termín k nej neboli priradené v zozname úloh.',
       'Where no task is shown, the task list assigns no owner or due date to that question.'));
-    if (!plan && tasks.length) add('**'+label('Úlohy na overenie','Tasks to verify')+' · '+tasks.length+'**');
-    for (const topic of topics) {
-      const rows = [];
-      for (const id of topic.ids.filter(id=>missing.has(id))) {
-        const question=questions[id][0];
-        const gap=gaps.get(id);
-        const state=progressCode(p,id);
-        const detail=gap && !sameText(gap,question) ? gap : '';
-        const step=steps.has(id) && label('Krok ','Step ')+steps.get(id);
-        const item=join(refs.get(id),step,state!=='empty' && progressLabel(p,id,tr.locale),question,detail);
-        rows.push('- '+esc(item));
-        for (const task of pending.get(id) || []) {
-          const note = plan ? join(task.owner || label('Zodpovednosť neurčená','Owner not assigned'),calendarDate(task.due,tr) || label('Termín neurčený','No due date set')) : taskText(task);
-          if (note) rows.push('  - '+esc(note));
-        }
-      }
-      if (rows.length) add('**'+topic.name+'**\n\n'+rows.join('\n'));
+    if (!plan && tasks.length) add('**'+label('Úlohy na overenie','Tasks to verify')+' · '+tasks.length+'** · '+
+      label('Úlohy sú uvedené pri príslušných bodoch.','Tasks are shown alongside the related items.'));
+    const main=[];
+    for (const [id,n] of steps) {
+      if (!missing.has(id)) continue;
+      const question=questions[id][0];
+      const gap=gaps.get(id);
+      const state=progressCode(p,id);
+      const detail=gap && !sameText(gap,question) ? gap : '';
+      const item=join(refs.get(id),label('Krok ','Step ')+n,state!=='empty' && progressLabel(p,id,tr.locale),question,detail);
+      main.push(withTasks(id,'- '+esc(item)));
     }
+    if (main.length) add('**'+label('Hlavné kroky','Main steps')+'**\n\n'+main.join('\n'));
+    followUpList({follow,refs,esc,add,withTasks});
   }
   if (!plan) {
-    const other=tasks.filter(task=>!missing.has(task.field));
+    const other=tasks.filter(task=>!cited.has(task.id));
     if (other.length) {
       add('**'+(missing.size ? label('Ďalšie úlohy','Other tasks') :
         label('Úlohy na overenie','Tasks to verify')+' · '+tasks.length)+'**');
-      add(other.map(task=>'- '+esc(taskText(task))).join('\n'));
+      add(other.map(task=>'- '+esc(join(label('Úloha ','Task ')+numbers.get(task.id),taskText(task)))).join('\n'));
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "version": "v2-1cd64ebe944d318c",
+  "version": "v2-0cc5ab10f941e713",
   "core": [
     "./",
     "./index.html",
@@ -15,6 +15,12 @@
     "./licencia.html",
     "./licenses/CC-BY-4.0.txt",
     "./assets/action-details.js",
+    "./assets/adaptive-guide.js",
+    "./assets/adaptive-report.js",
+    "./assets/adaptive-rules.js",
+    "./assets/adaptive-state.js",
+    "./assets/adaptive.css",
+    "./assets/adaptive.js",
     "./assets/ai-view.js",
     "./assets/answer-progress.js",
     "./assets/app.js",

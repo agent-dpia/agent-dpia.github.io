@@ -1,3 +1,5 @@
+import {cueFields} from './adaptive-rules.js';
+import {steps, stale, pendingFor} from './adaptive-state.js';
 import {signals,signalAnswers} from './follow-ups.js';
 import {canonicalSchema, schemaFor} from './editions.js';
 import {phrase, inReport, language} from './i18n.js';
@@ -291,7 +293,14 @@ function validateGuide(p, schema, path) {
   const g = p.guide;
   keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
     'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : []),
-    ...(Object.hasOwn(g, 'signals') ? ['signals'] : [])], path);
+    ...['signals','cues','routing'].filter(k=>Object.hasOwn(g,k))], path);
+  if (Object.hasOwn(g,'cues')) {
+    record(g.cues,path);
+    for(const [key,value] of Object.entries(g.cues)) {
+      if(!Object.hasOwn(cueFields,key)) invalid(path);
+      enumeration(value,signalAnswers,path+'.cues.'+key);
+    }
+  }
   if (Object.hasOwn(g, 'signals')) {
     if (!g.signals || typeof g.signals !== 'object' || Array.isArray(g.signals)) invalid(path);
     for (const [id,value] of Object.entries(g.signals)) {
@@ -343,6 +352,36 @@ function validateGuide(p, schema, path) {
     if ((t.field !== '' && !ids.has(t.field)) || typeof t.done !== 'boolean' || (t.done && !t.reply?.trim?.())) invalid(path);
     for (const k of ['question', 'owner', 'due', 'reply']) str(t[k], path);
     if (t.due && !/^\d{4}-\d{2}-\d{2}$/.test(t.due)) invalid(path);
+  }
+  if (Object.hasOwn(g,'routing')) {
+    record(g.routing,path);
+    const tasks=new Map(g.tasks.map(t=>[t.id,t.field]));
+    for(const [id,row] of Object.entries(g.routing)){
+      if(!steps.has(id)) invalid(path);
+      keys(row,['taskIds','history','stale'],path);
+      if(typeof row.stale!=='boolean') invalid(path);
+      list(row.taskIds,path);
+      unique(row.taskIds,path);
+      for(const key of row.taskIds) if(!tasks.has(key)||tasks.get(key)===id) invalid(path);
+      list(row.history,path,20000);
+      for (const event of row.history) {
+        record(event,path);
+        const cue=Object.hasOwn(event,'cue');
+        keys(event,['action','at','version','reason','sources',...(cue?['cue','value']:[])],path);
+        timestamp(event.at,path);
+        str(event.version,path,32);
+        if(!/^\d+\.\d+(?:\.\d+)?$/.test(event.version)) invalid(path);
+        str(event.reason,path);
+        enumeration(event.action,{assess:1,exclude:1,change:1,reopen:1,link:1,unlink:1},path);
+        list(event.sources,path,57);
+        if(event.sources.some(x=>!ids.has(x))) invalid(path);
+        if(cue){
+          str(event.cue,path,50);
+          if(cueFields[event.cue]!==id || event.action!=='change') invalid(path);
+          enumeration(event.value,{'':'',...signalAnswers},path);
+        }
+      }
+    }
   }
   for (const change of g.changes) {
     keys(change, ['id', 'field', 'message', 'previous', 'date', 'resolution'], path);
@@ -530,8 +569,10 @@ export function checkProject(p, schema) {
   for (const f of schema.fields) {
     const a = p.fields[f.id],
       gap = fieldGap(p, f.id),
-      route = 'guide/' + f.id;
-    if (gap) add('fields.' + f.id + (a.status === 'na' ? '.reason' : ''), gap, route);
+      route = steps.has(f.id)?'simple/'+steps.get(f.id).step+'/'+f.id:'guide/'+f.id;
+    if(stale(p,f.id)) add('fields.'+f.id+'.status',language.ui==='en'?'Review changed information.':'Preverte zmenené podklady.',route);
+    else if (pendingFor(p,f.id) && steps.has(f.id)) add('fields.'+f.id+'.status',language.ui==='en'?'Open task.':'Otvorená úloha.',route);
+    else if (gap) add('fields.' + f.id + (a.status === 'na' ? '.reason' : ''), gap, route);
     else if (a.status==='waiting') add('fields.'+f.id+'.status', language.ui==='en'?'Waiting for information.':'Čakáme na informáciu.',route);
     else if (!(f.id==='F09' && p.screening) && !['answered', 'na'].includes(a.status)) add('fields.' + f.id + '.status', phrase('Potvrďte odpoveď alebo ju nechajte otvorenú.'),
       route);

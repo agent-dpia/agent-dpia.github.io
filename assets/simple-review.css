@@ -1,6 +1,16 @@
 .simple-review {
   --review-space: clamp(16px, 2.4vw, 24px);
 }
+.simple-review .review-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.simple-review .review-heading .page-title {flex: 1 1 480px}
+.simple-review .review-heading .actions {margin: 0; gap: 8px}
+.simple-review .review-heading .lead {margin: 6px 0 0}
 .simple-review .review-start,
 .simple-review .review-panel {
   background: var(--white);
@@ -48,10 +58,7 @@
   border-radius: 0 18px 18px 0;
 }
 .simple-review .review-next strong {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  max-width: 100%;
   line-height: 1.4;
   font-size: 1.07rem;
 }
@@ -68,8 +75,90 @@
   align-items: start;
 }
 .simple-review .review-panel {padding: var(--review-space)}
+.simple-review .review-records {display: grid; min-width: 0; gap: 16px}
 .simple-review h2 {margin: 0 0 12px; font-size: 1.42rem}
 .simple-review .review-panel > .hint {margin-top: 10px}
+.simple-review .review-adaptive h2 {margin-bottom: 5px}
+.simple-review .review-adaptive > .hint {margin: 0}
+.simple-review .review-adaptive > .textlink {margin-top: 12px}
+.simple-review .review-set {margin-top: 18px}
+.simple-review .review-set h3 {
+  margin: 0;
+  padding: 8px 12px;
+  font: 660 .89rem/1.5 var(--sans);
+  color: var(--deep);
+  background: var(--mint);
+  border-radius: 9px;
+}
+.simple-review .review-set[data-set=deferred] h3 {
+  background: var(--amber);
+  color: var(--warn);
+}
+.simple-review .review-set[data-set=resolved] h3 {
+  background: var(--soft);
+  color: var(--text);
+}
+.simple-review .review-set .review-group > summary {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  grid-template-columns: auto minmax(0,1fr) auto auto;
+  list-style: none;
+  padding: 10px;
+  min-height: 48px;
+  border: 0;
+  color: var(--ink);
+}
+.simple-review .review-group + .review-group {border-top: 1px solid var(--line)}
+.simple-review .review-group > summary::-webkit-details-marker {display: none}
+.simple-review .review-group[open] > summary > .ico:last-child {transform: rotate(180deg)}
+.simple-review .review-count {
+  min-width: 2em;
+  padding: 2px 6px;
+  border-radius: 7px;
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: var(--soft);
+  color: var(--deep);
+}
+.simple-review [data-set=deferred] summary .ico:first-child {color: var(--warn)}
+.simple-review [data-kind=review] summary .ico:first-child {color: var(--bad)}
+.simple-review .review-items {padding-inline: 8px}
+.simple-review .review-filter {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 5px;
+  padding: 4px 4px 14px;
+  font-size: .83rem;
+  font-weight: 580;
+  color: var(--dim);
+}
+.simple-review .review-filter select {
+  contain: paint;
+  font-size: .94rem;
+  text-overflow: ellipsis;
+}
+.simple-review .review-items .review-item {
+  padding: 12px 4px;
+  line-height: 1.4;
+  gap: 12px;
+}
+.simple-review .review-item small,
+.simple-review .review-item strong {display: block}
+.simple-review .review-item small {
+  margin-bottom: 3px;
+  color: var(--green);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.simple-review .review-item .review-assignment {
+  margin-top: 6px;
+  color: var(--warn);
+  font-size: .85rem;
+  font-weight: 560;
+}
+.simple-review .review-items .review-item:focus-visible {outline-offset: 0}
 .simple-review .review-row,
 .simple-review .review-field {
   display: grid;
@@ -118,5 +207,11 @@
     gap: 4px 16px;
   }
   .simple-review .review-score strong {font-size: 1.6rem; text-align: right}
+  .simple-review .review-score .hint,
+  .simple-review .review-score progress {grid-column: 1 / -1}
+  .simple-review .review-heading .actions {width: 100%}
   .simple-review .actions > a {flex: 1 1 180px}
+}
+@media (max-width: 380px) {
+  .simple-review .review-set .review-group > summary {padding-inline: 2px; gap: 6px}
 }

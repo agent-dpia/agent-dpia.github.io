@@ -6,6 +6,15 @@ AgentDPIA guides you through a data protection impact assessment (DPIA) under th
 
 For the English interface, append `?lang=en` to the app address, for example `https://example.org/agentdpia/?lang=en`. Select the interface language in **Settings**. The document follows the interface language by default. You can choose a different document language in **Settings** or **Document**. Switching language leaves your own answers, evidence and project names unchanged. JSON backups retain the original Slovak template wording as internal metadata to verify the identity of questions and choices. For an English document, use Markdown or print to PDF.
 
+## How follow-up questions work
+
+Each of the 16 steps can highlight one relevant follow-up below the main question. Expand **More related questions** to see the rest. Each item explains why it appears and links to the underlying material. The rules use your choices and records locally. Review the wording yourself.
+
+- Check existing information before confirming it. The guide never confirms it for you.
+- If you are unsure, you can link one task to several questions. Review each answer when your colleague replies.
+- A suggested exclusion takes effect when you confirm it with a reason. Changes to supporting information reopen related conclusions for review. The audit and backup preserve the history.
+- **Review DPIA** groups all 41 follow-ups by status, including deferred items. The main step count only measures progress through the guide.
+
 ## Prepare a DPIA with your own AI
 
 1. [Open the interview page](https://agent-dpia.github.io/?lang=en#ai). Select **Copy prompt** and paste it into a new chat in an approved tool. If the assistant cannot open the public link, attach the [English guide](ai/guide-en.md). It includes field mappings and source references.
@@ -77,7 +86,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 2.7.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 2.8.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.
