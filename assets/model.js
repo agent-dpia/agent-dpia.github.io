@@ -8,6 +8,7 @@ import {phrase, inReport, language} from './i18n.js';
 import {freshScreening, validateScreening, screenIssues, screenReport} from './screening.js';
 import {validatePurposes} from './purposes.js';
 import {validateActionDetails} from './system.js';
+import {reportNotes} from './scope.js';
 import {validateContext,reviewSources,stepNumber} from './context-ledger.js';
 import {validateDrafting} from './context-state.js';
 import {projectedSheet, usesNewFormat} from './projections.js';
@@ -759,9 +760,9 @@ export function dpiaModule(schema) {
       if ((mode === 'screening' || p.screenOnly) && !p.screening)
         throw Error(phrase('Najprv vyplňte posúdenie potreby DPIA.'));
       const edition = schemaFor(schema, language.report);
-      return inReport(() => mode === 'screening' || p.screenOnly
+      return inReport(() => (mode === 'screening' || p.screenOnly
         ? screenReport(p, edition, escapeMarkdown)
-        : renderDpia(localisedRecords(p), edition, mode));
+        : renderDpia(localisedRecords(p), edition, mode)).trimEnd()+'\n\n'+reportNotes(p,mode,language.report)+'\n');
     }
   };
 }

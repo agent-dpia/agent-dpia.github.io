@@ -21,6 +21,29 @@ export function rememberProposal(p,offer,lang='sk') {
 // Within each use, order is for presentation only. It is not a risk score.
 // Every entry has a person and a consequence, separate from the failure.
 const purposes={
+  hiring:{
+    R04:[
+      scenario('Vyradenie uchádzača bez účinnej ľudskej kontroly',
+        'Systém prehliadne časť praxe a nízke skóre vedie k vyradeniu skôr, než môže náborár chybu opraviť.',
+        'Kvalifikovaný človek stratí možnosť ísť na pohovor. Kým sa dovolá nápravy, miesto môže byť obsadené.'),
+      scenario('Rejection without effective human review',
+        'The system overlooks relevant experience. The low score leads to rejection before a recruiter can correct the error.',
+        'A qualified applicant loses an interview opportunity. By the time the decision is reviewed, the job may be filled.')],
+    R05:[
+      scenario('Diskriminácia pri bodovaní životopisov',
+        'Pravidlá zvýhodňujú súvislú prax aj tam, kde prestávka v práci nesúvisí s požiadavkami na miesto.',
+        'Ľudia po rodičovskej dovolenke môžu mať pri rovnakej kvalifikácii menšiu šancu na pohovor.'),
+      scenario('Discrimination in CV scoring',
+        'The scoring rules favour uninterrupted work histories even when a career break is irrelevant to the job.',
+        'People returning from parental leave could have a lower chance of an interview despite equivalent qualifications.')],
+    R15:[
+      scenario('Nesprávne vyhodnotenie kvalifikácie',
+        'AI zamení názvy dvoch kvalifikácií alebo prehliadne doklad v prílohe.',
+        'Uchádzač musí dokladať prax opakovane a môže zmeškať uzávierku výberu.'),
+      scenario('Qualifications interpreted incorrectly',
+        'The AI confuses two qualifications or misses evidence in an attachment.',
+        'An applicant may have to resubmit evidence and miss the recruitment deadline.')]
+  },
   'F14-07':{
     R13:[
       scenario('Cudzia objednávka v odpovedi',
@@ -171,6 +194,13 @@ const purposes={
 // These optional examples depend on the stated facts or an explicit open
 // question. Text in a draft, a screening narrative or a filename is not a signal.
 const extra={
+  R05:[
+    scenario('Nerovnaké zaobchádzanie pri porovnateľných prípadoch',
+      'Hodnotenie zohľadňuje aj údaj nesúvisiaci s účelom, napríklad miesto bydliska.',
+      'Ľudia z niektorých oblastí môžu napriek splneniu rovnakých podmienok prísť o prístup k službe alebo príležitosti.'),
+    scenario('Unequal treatment of comparable cases',
+      'The assessment uses an irrelevant detail such as a person’s neighbourhood.',
+      'People in some areas may lose access to a service or opportunity despite meeting the same conditions.')],
   R01:[
     scenario('Personalizácia vytvorí nečakaný profil',
       'AI spojí históriu požiadaviek a odhadne osobné pomery človeka.',
@@ -237,6 +267,26 @@ const extra={
 };
 
 const specific={
+  hiring:{
+    R04:['C05',
+      safeguard('Zastaviť vyradenie až do kontroly náborárom',
+        'Pozastaviť automatické vyradenie. Náborárovi sprístupniť pôvodný životopis a dôvody skóre, dať mu čas a právomoc zmeniť výsledok pred odoslaním rozhodnutia.',
+        'Pri bežnej záťaži vložiť skúšobnú žiadosť s chybne nízkym skóre a doloženou praxou. Overiť aj postup pri chýbajúcom doklade a možnosť uchádzača spochybniť výsledok.',
+        'Bez kontroly sa žiadosť nevyradí. Náborár pred vyradením opraví chybný výsledok, pri neistote pozastaví rozhodnutie a zaznamená dôvody. Žiadosť o preskúmanie dostane poverený pracovník.'),
+      safeguard('Hold rejection until a recruiter has reviewed the application',
+        'Pause automatic rejection. Give the recruiter the original CV, the reasons for the score, time and authority to override the result before the decision is sent.',
+        'Under a normal workload, submit a synthetic application with a wrongly low score and documented experience. Test missing evidence and the applicant’s route to challenge a result.',
+        'No application is rejected without review. The recruiter corrects the error before rejection, pauses uncertain decisions and records reasons. An authorised person receives the challenge.')],
+    R05:['C04',
+      safeguard('Porovnať hodnotenie rovnako kvalifikovaných uchádzačov',
+        'Použiť len kritériá relevantné pre miesto. Pri neodôvodnených rozdieloch zastaviť výber, upraviť pravidlá a znovu posúdiť dotknuté žiadosti.',
+        'Porovnať skóre a postup na pohovor pri dvojiciach vymyslených životopisov s rovnakou kvalifikáciou a dĺžkou praxe. Meniť iba prestávku v práci bez významu pre miesto. Zahrnúť prípady okolo hranice postupu.',
+        'V skúšaných dvojiciach samotná prestávka nezníži skóre ani nezmení postup na pohovor. Overiť aj výsledok po oprave. Táto skúška nepokrýva všetky zdroje diskriminácie.'),
+      safeguard('Compare outcomes for equally qualified applicants',
+        'Use only job-related criteria. Pause selection if unexplained differences occur, correct the rules and reassess affected applications.',
+        'Compare scores and interview decisions for pairs of fictional CVs with equal qualifications and experience. Vary only a career break irrelevant to the job. Include borderline scores.',
+        'For the tested pairs the break alone neither lowers the score nor changes who gets an interview. Verify corrected outcomes too. This test cannot rule out every form of discrimination.')]
+  },
   'F14-07':{
     R13:['C08',
       safeguard('Povoliť iba objednávku prihláseného účtu',
@@ -450,6 +500,39 @@ const priority={
   R16:'C09',R17:'C03',R18:'C15',R20:'C14',R21:'C21',R22:'C22',R23:'C14',R24:'C08'
 };
 
+// Prioritise a review, not a finding. No inference from project names,
+// free text, unselected examples, or the absence of a criterion.
+export function selectionRisks(p,lang='sk') {
+  const say=(sk,en)=>pick(lang,sk,en);
+  const screen=p.fields.F09.status==='na'?null:p.screening;
+  const result=new Map();
+  function offer(id,reason,from='F09') {
+    if(result.has(id) || p.dispositions[id]?.status==='no') return;
+    if(from==='F09' && screen?.recheck)
+      reason+=' '+say('Skontrolujte aj zmenené podklady screeningu.','Review the changed screening information too.');
+    result.set(id,{reason,from});
+  }
+  if(screen?.criteria?.decision?.answer==='yes'||screen?.legal?.a?.answer==='yes')
+    offer('R04',say('V screeningu ste označili rozhodovanie s významným účinkom. Overte možnosť zásahu človeka.',
+      'The screening flags decisions with a significant effect. Check whether a person can intervene.'));
+  if(screen?.criteria?.scoring?.answer==='yes') {
+    offer('R05',say('V screeningu ste označili hodnotenie ľudí. Porovnajte výsledky pri rovnakých podmienkach.',
+      'The screening flags evaluation of people. Compare outcomes under equivalent conditions.'));
+    offer('R04',say('V screeningu ste označili hodnotenie ľudí. Zistite, kto môže výsledok zmeniť pred rozhodnutím.',
+      'The screening flags evaluation of people. Check who can change the result before the decision.'));
+  }
+  if(screen?.criteria?.access?.answer==='yes')
+    offer('R05',say('V screeningu ste označili možnú prekážku prístupu. Preverte rozdiely medzi skupinami.',
+      'The screening flags a possible barrier to access. Check for differences between groups.'));
+  if(p.fields.F14.status!=='na' && p.guide?.drafting?.hiring) {
+    offer('R04',say('Pri výbere ľudí overte, kto môže zmeniť chybný výsledok.',
+      'For selection decisions, check who can override a wrong outcome.'),'F14');
+    offer('R05',say('Pri hodnotení ľudí preverte rozdiely medzi porovnateľnými prípadmi.',
+      'When assessing people, check for differences between comparable cases.'),'F14');
+  }
+  return result;
+}
+
 export function scenariosFor(p,lang='sk') {
   if(p.fields.F43.status==='na') return [];
   const key=activeProfile(p)||'other';
@@ -468,6 +551,7 @@ export function scenariosFor(p,lang='sk') {
   const choice=(k,...ids)=>enabled(k) && ids.some(id=>p.fields[k].choices.includes(k+'-'+id));
   const purpose=key==='other'?say('Všeobecný príklad na úpravu','General example to adapt'):
     say('Vybrané použitie AI','Selected use of AI')+' · '+contextCopy(key,lang).title;
+  for(const [id,{reason,from}] of selectionRisks(p,lang)) add(id,reason,from);
   for(const id of Object.keys(lines)) add(id,purpose,key==='other'?'':'F14');
   if(signal('F01') || choice('F14','05') || choice('F02','04'))
     add('R08',say('V prípade vystupuje dodávateľ. Overte aj jeho ďalšie použitie údajov.',

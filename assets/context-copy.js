@@ -1,6 +1,60 @@
 // Fictional illustrations for the existing F14 choices and main questions.
 // No field defaults, decision rules, legal conclusions or service lookups.
 const profiles={
+  hiring:{
+    title:['Výber alebo hodnotenie ľudí','Selecting or assessing people'],
+    purpose:[
+      'Chceme vybrať uchádzačov na pohovor. AI porovná údaje zo životopisu s požiadavkami pracovného miesta a pridelí každému uchádzačovi skóre.',
+      'We want to shortlist candidates for interviews. The AI compares each CV with the job requirements and gives each candidate a score.'],
+    examples:{
+      F19:['Uchádzač nahrá životopis. AI pridelí skóre od 0 do 100. Pri skóre pod 40 systém automaticky zamietne žiadosť bez kontroly človekom.',
+        'An applicant uploads a CV. The AI gives it a score from 0 to 100. Below 40, the system rejects the application without human review.'],
+      F13:['Zo životopisu preberáme vzdelanie a prax. Pri každej žiadosti zaznamenáme skóre aj výsledok výberu.',
+        'We take education and work experience from the CV. We record the score and selection outcome for each application.'],
+      F01:['Príklad Nábor, s. r. o.\nZamestnávateľ určuje požiadavky a hranicu pre postup. Uchádzači môžu kontaktovať personálne oddelenie cez náborový portál.',
+        'Example Hiring Ltd\nThe employer sets the requirements and cut-off score. Applicants can reach HR through the recruitment portal.'],
+      F20:['Životopis putuje z portálu k dodávateľovi. Do náborového systému sa vráti skóre a dôvody hodnotenia. Dobu uchovávania kópií ešte overíme.',
+        'The portal sends a CV to the supplier. The score and reasons return to the recruitment system. We still need to check how long copies are kept.'],
+      F09:['Preveríme, ako skóre ovplyvňuje postup na pohovor a či môže náborár zmeniť výsledok pred zamietnutím.',
+        'We will check how the score affects interview selection and whether a recruiter can change the outcome before rejection.'],
+      F25:['Samostatne posúdime právny základ pre hodnotenie žiadostí a prípadné ponechanie životopisov pre ďalší nábor.',
+        'We will assess the legal basis for scoring applications separately from any retention of CVs for future vacancies.'],
+      F41:['Porovnáme bodovanie životopisov s ručným overením niekoľkých požiadaviek na dané miesto.',
+        'We will compare CV scoring with a manual check against a small set of job requirements.'],
+      F32:['Uchádzač môže upozorniť na nezapočítanú prax. Náborár preverí životopis a vráti žiadosť na nové posúdenie.',
+        'Applicants can flag experience left out of the score. A recruiter checks the CV and reopens the application for review.'],
+      F38:['Prístup k životopisom majú iba náborári danej pozície. Zmenu pravidiel bodovania zaznamenávame.',
+        'Only recruiters for the vacancy can open CVs. We log changes to scoring rules.'],
+      F43:['Ak systém zníži skóre za prestávku v práci, uchádzači po rodičovskej dovolenke môžu prísť o pohovor aj pri rovnakej kvalifikácii.',
+        'If a career break lowers the score, applicants returning from parental leave could lose an interview despite equivalent qualifications.'],
+      F47:['Na dvojiciach vymyslených životopisov s rovnakou kvalifikáciou porovnáme výsledky s prestávkou v práci a bez nej.',
+        'We will compare paired fictional CVs with the same qualifications, with and without a career break.'],
+      F51:['Zodpovednú osobu požiadame o posúdenie, či vie náborár odhaliť a opraviť chybu ešte pred vyradením uchádzača.',
+        'We will ask the DPO whether recruiters can identify and correct mistakes before candidates are screened out.'],
+      F03:['HireFast, triedenie životopisov, verzia 1.0, pravidlá pre pozíciu technika.',
+        'HireFast, CV screening, version 1.0, rules for the technician vacancy.'],
+      F56:['Po skúškach znovu posúdime riziko neoprávneného vyradenia uchádzačov a potrebu konzultácie s úradom.',
+        'After testing we will reassess the risk of unfair rejection and whether to consult the supervisory authority.'],
+      F57:['Vedúca náboru čaká na porovnanie výsledkov a skúšku zásahu náborára. O spustení zatiaľ nerozhodla.',
+        'The head of recruitment is waiting for the comparison and a test of recruiter intervention before deciding on launch.']
+    },
+    prompts:{
+      F13:['Čo preberáte zo životopisu a čo o uchádzačovi odhadne AI?',
+        'What comes from the CV and what does the AI infer about the applicant?'],
+      F20:['Kde po skončení výberu zostanú životopisy, skóre a dôvody vyradenia?',
+        'Where are CVs, scores and reasons for rejection kept after selection?'],
+      F41:['Dali by sa požiadavky na miesto overiť bez bodovania celého životopisu?',
+        'Could you check job requirements without scoring the entire CV?'],
+      F32:['Ako môže uchádzač napadnúť vyradenie ešte pred obsadením miesta?',
+        'How can an applicant challenge rejection before the job is filled?'],
+      F38:['Kto vidí životopisy a kto môže meniť hranicu pre postup?',
+        'Who can view CVs and who can change the cut-off score?'],
+      F43:['Kto môže pre chybu alebo skreslené hodnotenie prísť o pohovor?',
+        'Who could miss out on an interview because of a mistake or biased scoring?'],
+      F47:['Ako skúšate, či môže náborár zmeniť výsledok pred vyradením uchádzača?',
+        'How do you test whether the recruiter can change the outcome before rejection?']
+    }
+  },
   'F14-06': {
     title:['Interné vyhľadávanie','Internal search'],
     purpose:[

@@ -7,7 +7,7 @@ import {plainOption} from './guide.js';
 import {LIMITS} from './model.js';
 import {contextCopy} from './context-copy.js';
 import {flowRows,composeFlow} from './context-flow.js';
-import {profiles,activeProfile,chooseOther,selectProfile,profileKeys,secondaryUses,
+import {profiles,activeProfile,draftOnly,chooseDraftProfile,selectProfile,profileKeys,secondaryUses,
   singleChoice,draftLimit,draftFor,saveRow,clearDraft,flowCheck} from './context-state.js';
 
 const say=(sk,en)=>language.ui==='en'?en:sk;
@@ -81,8 +81,8 @@ export function purposePicker(ctx,f,edit,insert,update) {
     sample();
   }
   function toggle(id,on) {
-    if(id==='other') {
-      chooseOther(p,on);
+    if(draftOnly(id)) {
+      chooseDraftProfile(p,id,on);
       ctx.changed();
     } else {
       a.choices=on?[...a.choices,id]:a.choices.filter(x=>x!==id);
@@ -93,7 +93,7 @@ export function purposePicker(ctx,f,edit,insert,update) {
     else paintFurther();
   }
   const option=id=>choice(profileKeys.includes(id)?copy(id).title:options[id],
-    id==='other'?g.drafting?.other:a.choices.includes(id),on=>toggle(id,on),'checkbox','F14',id);
+    draftOnly(id)?g.drafting?.[id]:a.choices.includes(id),on=>toggle(id,on),'checkbox','F14',id);
   box.append(heading(say('Na čo AI používate?','What do you use AI for?')),
     para(say('Vyberte len to, čo platí. Účel môžete opísať aj rovno vlastnými slovami.',
       'Choose only what applies. You can also go straight to writing your own purpose.'),'hint'),

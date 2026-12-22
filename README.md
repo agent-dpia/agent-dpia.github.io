@@ -6,6 +6,10 @@ Slovenský a anglický sprievodca prípravou posúdenia vplyvu na ochranu osobn�
 
 Jazyk zmeníte v hlavičke aplikácie alebo v časti **Nastavenia**. Anglické rozhranie otvoríte aj pridaním `?lang=en` k adrese aplikácie. Jazyk dokumentu štandardne zodpovedá rozhraniu. Môžete ho nastaviť samostatne aj vo výsledku screeningu alebo v časti **Dokument**. Výber jazyka nemení obsah odpovedí, jurisdikciu ani rozhodnutie o potrebe DPIA. Vaše texty sa neprekladajú.
 
+AgentDPIA slúži na posúdenie podľa GDPR. Zákazy a klasifikáciu rizika podľa aktu o umelej inteligencii (EÚ) 2024/1689 overte samostatne. Ide o nezávislý projekt autora. Aplikácia ani jej výstupy nie sú nástrojom ani stanoviskom ÚOOÚ SR, EDPB či iného orgánu.
+
+[Nahlásiť chybu na GitHube](https://github.com/agent-dpia/agent-dpia.github.io/issues) · Verejne uveďte len verziu aplikácie, prehliadač a kroky s vymyslenými údajmi. Neprikladajte reálne záznamy, snímky osobných údajov ani zálohy.
+
 ## Ako prejsť šesť tém
 
 V **Prehľade** si vyberte tému alebo priamo jednu zo 16 hlavných otázok. Sprievodca prechádza od účelu a fungovania cez ľudí a údaje, zákonnosť a práva, riziká a ochranu až po konzultácie a rozhodnutie. Pôvodné čísla krokov sú pri pomôckach a v akčnom pláne. Cestu údajov riešite v druhej téme, dôvod posúdenia v tretej. Samostatný screening môžete vykonať už predtým.
@@ -70,6 +74,10 @@ Odporúčanie je autorská pomôcka podľa čl. 35 GDPR a WP248 rev.01, časť I
 
 **Výsledok** môžete vytlačiť, uložiť ako PDF alebo stiahnuť ako Markdown aj s otvorenými bodmi. Záloha JSON slúži na ďalšiu prácu. **Pokračovať do úplnej DPIA** rozšíri tento istý záznam. Sami si vyberiete, ktoré údaje prenesiete do rozpracovaných odpovedí. Nič nie je vopred zaškrtnuté. V sprievodcovi môžete porovnať označenie prevádzkovateľa so screeningom a vysvetliť rozdiel. Ak chcete uchovať pôvodný stav, najprv ho zálohujte alebo duplikujte. Odpovede ostanú v časti o potrebe DPIA aj v odbornej karte K02. Výsledok screeningu zostáva dostupný aj z dokumentu úplnej DPIA. Sprievodca rozlišuje úplnosť záznamu, právny záver o potrebe DPIA a rozhodnutie o spustení spracúvania.
 
+Pri deviatich odpovediach „Nie“ potvrďte porovnanie s opisom, aj keď otvárate starší záznam. Slovné upozornenia fungujú lokálne. Ich prítomnosť ani neprítomnosť neurčuje výsledok. Po zmene odpovede aktualizujte alebo potvrďte pôvodný dôvod. Ak chýbajú informácie, v kroku 5 úplnej DPIA môžete ponechať screening otvorený a pokračovať.
+
+Pri nábore skúste **Výber alebo hodnotenie ľudí**. Skontrolujte, či môže človek ovplyvniť rozhodnutie včas a či rôzne skupiny dostávajú porovnateľné výsledky. Navrhované scenáre a testy sú príklady autorov. Po zmene účelu, dotknutých osôb alebo postupu preverte pôvodný screening, súvisiace odpovede a podklad pre vedenie. Upozornenie nemení znenie starého posúdenia. Doplnok registra v časti **Zdroje** a auditnej prílohe oddeľuje národné zdroje od spoločnej metodiky.
+
 ## Prvé posúdenie
 
 1. Vyskúšajte **Pozrieť ukážku**. Na príklade reklamácie v e-shope si môžete porovnať, čo sa mení, keď správu odošle človek alebo agent. Príklad sa neukladá.
@@ -112,13 +120,17 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 - Pri chybe ukladania **neotvárajte ďalšiu kópiu a nezatvárajte kartu**, kým návrh neuložíte alebo nevyexportujete. Pri konflikte dvoch kariet sa zmeny automaticky nezlúčia. Núdzový export pôvodných nekompatibilných alebo nadlimitných údajov slúži na samostatnú obnovu s technickou pomocou.
 - Viaceré stránky na rovnakej doméne môžu mať prístup k rovnakému úložisku. Samotné oddelenie ciest nestačí na bezpečnostnú izoláciu. Pri citlivých údajoch skontrolujte celý pôvod webu, jeho správcov a rozšírenia prehliadača.
 
+Po obnovení stránky v tej istej karte sa obnoví rozpracovaný krok. Karta si pamätá identifikátor záznamu a cestu v aplikácii. Každý záznam má aj lokálny dátum poslednej žiadosti o stiahnutie zálohy JSON. Overte, či sa súbor uložil. Aplikácia to zistiť nevie. Po siedmich dňoch od vytvorenia alebo posledného exportu sa zobrazí pripomienka. Na obnovu záloh s náborovými návrhmi alebo novými kontrolami screeningu použite verziu 2.13.1 alebo novšiu.
+
+V Safari môžu miestne dáta po siedmich dňoch používania prehliadača bez interakcie s touto stránkou zmiznúť. Pre webovú aplikáciu na ploche platí osobitná výnimka z tohto obmedzenia. Pozrite si [pravidlá WebKitu](https://webkit.org/tracking-prevention/). Pred prestávkou aj aktualizáciou si odložte zálohu. Keď sa zobrazí oznam o novej verzii, dokončite úpravy aj v ostatných kartách a vyberte **Uložiť a aktualizovať**.
+
 ## GitHub Pages
 
 1. **Pred aktualizáciou** si na pôvodnej stránke uložte zálohu všetkých DPIA vo formáte JSON. Uchovajte ju mimo verejného repozitára. Ponechajte rovnakú adresu, cestu a profil prehliadača. Pred prechodom dokončite úpravy v ostatných kartách.
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 2.13.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 2.13.1** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

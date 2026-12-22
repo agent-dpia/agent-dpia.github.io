@@ -191,6 +191,7 @@ export function readOnlyContext(p,id) {
   const rows=[...facts,...open];
   if(rows.length) block.append(panelFold(say('Súvisiace odpovede','Related answers')+' · '+rows.length,
     rows.map(row=>div('assist-related',sourceLink(row.source),
+      row.key.startsWith('screen:')?h('strong',{},row.label):null,
       open.includes(row)?h('small',{},say('Na kontrolu','Needs review')):null,para(row.value,'prose')))));
   return block;
 }

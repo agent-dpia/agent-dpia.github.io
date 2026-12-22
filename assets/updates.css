@@ -1,0 +1,30 @@
+.update-bar,
+.backup-reminder,
+.safari-warning {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--mint);
+  color: var(--deep);
+  border: 1px solid var(--strong);
+  border-radius: 12px;
+  margin: 14px 0;
+  padding: 12px 18px;
+  font-size: .925rem;
+}
+.update-bar, .backup-reminder {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.update-bar div, .backup-reminder div { flex: 1 1 17rem }
+.safari-warning, .backup-reminder {
+  background: var(--amber);
+  color: var(--warn);
+  border-color: #e8c89f;
+}
+.site-scope { margin: 12px auto; font-size: .87rem; color: var(--dim); text-align: center; max-width: 88ch }
+.site-scope a { display: inline }
+.export-stamp.overdue { color: var(--warn); font-weight: 600 }
+@media print {
+ .update-bar, .backup-reminder, .safari-warning {display: none}
+}

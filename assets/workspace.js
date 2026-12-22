@@ -1,3 +1,4 @@
+import {employmentConsent,consentNote,relevantLinks} from './scope.js';
 import {steps,taskFields,pendingFor,stale} from './adaptive-state.js';
 import {supplierReply, supplierHint, commitmentPanel} from './supplier-editor.js';
 import {isLinked} from './supplier.js';
@@ -487,6 +488,10 @@ export function guideView(ctx, id, ret, sub) {
   const side = div('question-side', stepbar, div('question-block', para(positionLabel,'kicker'),
     heading, para(questions[id][1], 'lead'), fieldMain));
   const lawPanel = div('guided-box');
+  const consent=id==='F25' && !na?div('employment-consent',callout(consentNote(language.ui),true)):null;
+  if(consent) fieldMain.append(consent);
+  const legal=relevantLinks(id,language.ui);
+  if(legal) fieldMain.append(legal);
   let useController, explainController;
   const purposeCheck = id==='F25' && !na ? purposeReview(p,fieldMain,lawPanel) : null;
   const draftScreen = id==='F09' && canContinueScreening(p);
@@ -513,6 +518,7 @@ export function guideView(ctx, id, ret, sub) {
     assessInput.checked=complete(p,id);
     assessInput.disabled=!!pendingFor(p,id);
     lawPanel.hidden = !a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
+    if(consent) consent.hidden=!employmentConsent(p);
     purposeCheck?.update();
     const gap = fieldGap(p, id);
     const reportField = schemaFor(s,language.report).fields.find(item => item.id === id);

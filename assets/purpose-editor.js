@@ -1,3 +1,4 @@
+import {employmentConsent,consentNote,registerPanel} from './scope.js';
 import {phrase, bindLabels, t} from './i18n.js';
 import {h,field,button,confirmAction} from './ui.js';
 import {action,div,fold,jump,para,callout} from './components.js';
@@ -220,6 +221,9 @@ export function purposeEditor(p,refresh,fieldId) {
         legal.replaceChildren();
         const deferred=!row.basis && ![row.reason,row.conditions,row.source,row.result].some(Boolean);
         if (row.basis) legal.append(para(msg('tip.'+row.basis,basisTips[row.basis]),'purpose-tip'));
+        if(row.basis==='a' && employmentConsent(p,true))
+          legal.append(callout(consentNote(t.locale),true),registerPanel(t.locale,['CONSENT']));
+        if(row.basis==='f') legal.append(registerPanel(t.locale,['INTEREST','MODELS']));
         const fields=[edit('reason',phrase('Prečo sa zvolený základ hodí na tento účel?'),
           phrase('Opíšte okolnosti a splnenie podmienok alebo čo ešte potrebujete overiť.'))];
         if (row.basis==='f') fields.push(interestEditor(edit));

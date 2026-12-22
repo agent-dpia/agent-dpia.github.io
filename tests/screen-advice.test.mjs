@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {screenAdvice,adviceConflict} from '../assets/screen-advice.js';
+import {screenAdvice,adviceConflict,descriptionHint,allNegative} from '../assets/screen-advice.js';
 import {freshScreening,screenIssues} from '../assets/screening.js';
 
 const sample = () => {
@@ -194,5 +194,23 @@ test('Documented exceptions invite legal review without claiming that completed 
   assert.equal(screenAdvice(s,'sk',screenIssues({screening:s})).reviewOnly,true);
   s.legal.extra.source='';
   assert.equal(screenAdvice(s,'sk',screenIssues({screening:s})).reviewOnly,false);
+});
+
+test('Screening prompts work across languages, never inferring a positive signal from text',()=>{
+  const s=sample();
+  for(const description of [
+    'AI scores job applicants and automatically rejects applicants with a score under 40.',
+    'Skórujeme uchádzačov o prácu a automaticky zamietneme tých pod 40 bodov.'
+  ]) {
+    s.operation=description;
+    assert.ok(allNegative(s));
+    assert.match(descriptionHint(s,'sk'),/skórovanie.*automatizované.*zraniteľnom/);
+    assert.match(descriptionHint(s,'en'),/scoring.*automated.*vulnerable/);
+    assert.match(screenAdvice(s).title,/Z označených odpovedí/);
+    assert.match(screenAdvice(s,'en').title,/Your selections/);
+  }
+  for(const k of ['scoring','decision','vulnerable']) s.criteria[k].answer='yes';
+  assert.equal(descriptionHint(s,'en'),'');
+  assert.equal(allNegative(s),false);
 });
 

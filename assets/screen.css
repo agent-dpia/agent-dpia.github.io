@@ -122,6 +122,15 @@
 .screen-verdict{background:#f6f9fa;border:1px solid var(--line)}
 .screen-verdict h2{font-size:1.15rem}
 .screen-short-advice{font-weight:650;color:var(--deep)}
+.screen-language-hint,.reason-review{margin:12px 0;padding:12px 16px;border-radius:12px;background:#fff2dc;color:#713808;overflow-wrap:anywhere}
+.reason-review p,.screen-language-hint p{margin:0 0 8px}
+.screen-register>a{display:block;width:fit-content;overflow-wrap:anywhere;margin-top:8px}
+.screen-register>a[hidden]{display:none}
+.zero-review{display:grid;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);min-width:0}
+.zero-review .prose{max-height:12rem;overflow:auto;margin:0}
+.zero-review .pick{white-space:normal;overflow-wrap:anywhere}
+.zero-review .pick:has(:checked){background:var(--mint);color:var(--deep)}
+.zero-review .textlink{justify-self:start}
 @media(max-width:1060px){
   .case-row{display:grid;gap:6px}
   .case-row .textlink{justify-self:start}

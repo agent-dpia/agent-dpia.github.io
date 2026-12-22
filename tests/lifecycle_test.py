@@ -43,6 +43,9 @@ with tempfile.TemporaryDirectory(prefix='dpia-lifecycle-') as tmp:
             page.get_by_role('button',name='Otvoriť DPIA',exact=True).click();page.get_by_role('link',name='Odborný prehľad',exact=True).click();page.locator('a[href="#fields/0.1/F01"]').evaluate('(a)=>a.click()');page.locator('#field-F01').wait_for();assert page.locator('#field-F01 textarea[data-answer="text"]').input_value()=='Vlastné údaje prežijú aktualizáciu'
             foreign=page.evaluate("""async()=>{const c=await caches.open('foreign-test-cache');return await(await c.match(new URL('/outside.txt',location.href))).text()}""");assert foreign=='foreign kept'
             db_names=page.evaluate('async()=>(await indexedDB.databases()).map(x=>x.name)');assert 'foreign-test-db' in db_names
-            context.set_offline(True);page.reload();page.wait_for_load_state('networkidle');expect(page.get_by_role('heading',name='Moje DPIA v2',exact=True)).to_be_visible();browser.close()
+            context.set_offline(True);page.reload();page.wait_for_load_state('networkidle')
+            expect(page.locator('#field-F01 textarea[data-answer="text"]')).to_have_value('Vlastné údaje prežijú aktualizáciu')
+            page.locator('.brand').click()
+            expect(page.get_by_role('heading',name='Moje DPIA v2',exact=True)).to_be_visible();browser.close()
             print('PASS: /repo/ v1 -> waiting v2 -> explicit activation -> changed app + retained DPIA + foreign cache/DB + offline v2')
     finally:server.shutdown();server.server_close()

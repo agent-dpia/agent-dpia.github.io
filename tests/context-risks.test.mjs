@@ -2,15 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createProject,createRisk,createControl,serializeBackup,validateBackup} from '../assets/model.js';
-import {newGuide,matchedControls} from '../assets/guide.js';
-import {profileKeys,selectProfile} from '../assets/context-state.js';
+import {newGuide,matchedControls,suggested} from '../assets/guide.js';
+import {freshScreening} from '../assets/screening.js';
+import {profileKeys,selectProfile,chooseDraftProfile,saveRow,activeProfile,flowCheck} from '../assets/context-state.js';
 import {scenariosFor,safeguardsFor,rememberProposal} from '../assets/context-risks.js';
 
 const schema=lang=>JSON.parse(readFileSync(new URL('../data/schema'+(lang==='en'?'.en':'')+'.json',import.meta.url)));
 const sk=schema('sk');
 function demo(profile) {
   const p=Object.assign(createProject(sk,'Demo'),{guide:newGuide()});
-  if(profile && profile!=='other') p.fields.F14.choices=[profile];
+  if(profile==='hiring') chooseDraftProfile(p,'hiring',true);
+  else if(profile && profile!=='other') p.fields.F14.choices=[profile];
   return p;
 }
 const matches=(s,r)=>matchedControls(s.risks.find(x=>x.id===r.sourceId));
@@ -126,5 +128,76 @@ test('All catalogue risk classes have a matching proposed safeguard with a check
     const controls=safeguardsFor(p,r,matchedControls(item));
     assert.ok(controls.length,item.id);
     assert.ok(controls.every(c=>matchedControls(item).includes(c.id)),item.id);
+  }
+});
+
+test('HireFast prioritises human review and discrimination in both risk pickers, even without a profile',()=>{
+  const p=demo();
+  p.screening=freshScreening();
+  p.guide.signals={F01:'yes',F19:'yes'};
+  p.screening.operation='Automatically reject applicants with CV scores below 40.';
+  const first=(lang,n=2)=>scenariosFor(p,lang).slice(0,n).map(x=>x.id);
+  assert.deepEqual(first('en'),['R13','R15']);
+  const s=p.screening;
+  for (const [criterion,expected] of [
+    [s.criteria.scoring,['R05','R04']],[s.criteria.decision,['R04']],
+    [s.criteria.access,['R05']],[s.legal.a,['R04']]
+  ]) {
+    criterion.answer='yes';
+    for (const lang of ['sk','en']) assert.deepEqual(first(lang,expected.length),expected);
+    assert.deepEqual([...suggested(p).keys()].slice(0,expected.length),expected);
+    criterion.answer='no';
+  }
+  s.criteria.scoring.answer=s.criteria.decision.answer=s.legal.a.answer='yes';
+  assert.deepEqual(first('sk'),['R04','R05']);
+  const rows=scenariosFor(p);
+  assert.equal(new Set(rows.map(x=>x.id)).size,rows.length);
+  assert.ok(rows.slice(0,2).every(x=>x.from==='F09'));
+  s.recheck=true;
+  assert.match(scenariosFor(p,'en')[0].reason,/changed screening/);
+  p.dispositions.R04.status='no';
+  assert.deepEqual(first('en',1),['R05']);
+  assert.ok(!scenariosFor(p).some(x=>x.id==='R04'));
+  p.fields.F09.status='na';
+  assert.deepEqual(first('sk'),['R13','R15']);
+  assert.equal(p.risks.length+p.controls.length,0);
+});
+
+test('Hiring stays out of F14 schema choices and saves bilingual, linked proposals without results',()=>{
+  for(const lang of ['sk','en']) {
+    const p=demo('hiring');
+    assert.equal(activeProfile(p),'hiring');
+    assert.deepEqual(p.fields.F14.choices,[]);
+    assert.equal(p.fields.F14.text,'');
+    saveRow(p,'hiring','review',{ids:['reject'],text:''});
+    p.guide.signals={F19:'no'};
+    assert.equal(flowCheck(p,'hiring').conflict,true);
+    p.guide.signals.F19='yes';
+    const rows=scenariosFor(p,lang).slice(0,2);
+    assert.deepEqual(rows.map(o=>o.id),['R04','R05']);
+    for(const row of rows) {
+      const r=addRisk(p,row);
+      assert.ok(rememberProposal(p,row,lang));
+      const plan=safeguardsFor(p,r,matches(sk,r),lang)[0];
+      assert.equal(plan.id,row.id==='R04'?'C05':'C04');
+      assert.ok(plan.fields.method&&plan.fields.criterion);
+      const control=Object.assign(createControl(plan.id),plan.fields);
+      p.controls.push(control);
+      assert.ok(rememberProposal(p,plan,lang));
+      p.guide.links.push({from:r.id,to:control.id});
+      assert.equal(control.validation,'');
+      assert.equal(r.inherentLevel,'');
+    }
+    const saved=validateBackup(serializeBackup([p],sk),sk).projects[0];
+    assert.deepEqual(saved.guide,p.guide);
+    assert.deepEqual(saved.fields.F14.choices,[]);
+    assert.equal(activeProfile(saved),'hiring');
+    assert.equal(saved.guide.context.history.length,4);
+    assert.ok(saved.guide.context.history.every(x=>x.key.startsWith('hint:hiring:')));
+    chooseDraftProfile(p,'hiring',false);
+    assert.equal(activeProfile(p),'other');
+    const malformed=JSON.parse(serializeBackup([p],sk));
+    malformed.projects[0].guide.drafting.hiring='yes';
+    assert.throws(()=>validateBackup(JSON.stringify(malformed),sk));
   }
 });

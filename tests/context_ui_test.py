@@ -134,6 +134,8 @@ def journey(browser, lang):
         find('dialog .danger').click()
         expect(find('.context-saved button')).to_have_count(0)
         find(f'[data-purpose-picker] input[value="{profile}"]').check()
+        expect(find('[data-context-review=F14]')).to_be_visible()
+        find('[data-context-review=F14] button').click()
         find('#simple-next').click()
         expect(answer).to_have_value(prose)
         expect(find('[data-flow-key] input:checked')).to_have_count(0)

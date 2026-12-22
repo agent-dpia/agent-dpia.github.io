@@ -25,7 +25,8 @@ const workflow={
 };
 const names={
   controller:['Prevádzkovateľ','Controller'],operation:['Opis spracúvania','Processing description'],
-  sector:['Odvetvie','Sector'],advice:['Rada pri screeningu','Screening advice'],review:['Kontrola screeningu','Screening review']
+  sector:['Odvetvie','Sector'],advice:['Rada pri screeningu','Screening advice'],
+  review:['Kedy znovu posúdiť potrebu DPIA','When to reassess the need for a DPIA']
 };
 const join=(...items)=>items.filter(Boolean).join(' · ');
 export const titleFor=(id,lang)=>stepInfo(stepNumber(id),lang).title;

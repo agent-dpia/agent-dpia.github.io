@@ -1,3 +1,4 @@
+import {relevantLinks,employmentConsent,consentNote} from './scope.js';
 import {contextPanel,reviewAlert,readOnlyContext} from './context-panel.js';
 import {rememberUse} from './context-ledger.js';
 import {purposePicker,flowEditor,draftInserter,storedDrafts} from './context-editor.js';
@@ -199,10 +200,11 @@ function editor(ctx,id,main,onUpdate,advance) {
       'Add a record or indicate that you are waiting for information.');
   };
   paint();
-  let law,refreshDraft=()=>{};
+  let law,consent,refreshDraft=()=>{};
   function edit() {
     refreshDraft();
     if (a.status!=='waiting') a.status='working';
+    if (consent) consent.hidden=!employmentConsent(p);
     if (law) law.hidden=!a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
     error.replaceChildren();
     watch();
@@ -236,7 +238,7 @@ function editor(ctx,id,main,onUpdate,advance) {
     if (gap) {
       const help=say('Ak vám chýbajú údaje, môžete si vytvoriť úlohu alebo otázku preskočiť.',
         'If you need information, you can add a task or skip this question.');
-      warn([para(gap),main ? para(help,'hint') : null, native ?
+      warn([para(gap),main ? para(help,'hint') : null, native || id==='F09' ?
         action(say('Ponechať otvorené a pokračovať','Leave open and continue'),advance,'soft') :
         jump(say('Doplniť v podrobnom formulári','Complete in the detailed form'),detail(id))]);
       return;
@@ -384,7 +386,9 @@ function editor(ctx,id,main,onUpdate,advance) {
         field(say('Predpis a konkrétne ustanovenie','Law and specific provision'),facts,'law',touch,{rows:2}),
         field(say('Na ktorý účel sa povinnosť vzťahuje a prečo?','Which purpose does this duty cover, and why?'),facts,'link',touch,{rows:2}));
       law.hidden=!a.choices.includes('F25-03') && !facts.law && !facts.link;
-      box.append(law);
+      consent=div('employment-consent',callout(consentNote(language.ui),true));
+      consent.hidden=!employmentConsent(p);
+      box.append(consent,law);
     }
     if (id==='F27') box.append(div('simple-sensitive',choice(
       say('Preverili sme citlivé údaje a podmienky ich použitia.','We checked for sensitive data and assessed the conditions for their use.'),
@@ -405,6 +409,7 @@ function editor(ctx,id,main,onUpdate,advance) {
       box.append(evidence);
     }
   }
+  const sources=relevantLinks(id,language.ui);
   if(main && (id==='F14'||id==='F19' && na)) box.append(storedDrafts(ctx));
   if (main && !na && id!=='F09') {
     box.append(statusArea);
@@ -413,6 +418,7 @@ function editor(ctx,id,main,onUpdate,advance) {
   if (main) full.id='simple-full';
   const links=div('simple-links',full,jump(say('Metodika a zdroj','Method and source'),ctx.sourceRoute(f.source),'textlink','guide'));
 
+  if(sources) links.append(sources);
   if (!na && !native && id!=='F09') links.append(jump(say('Netýka sa nás · uviesť dôvod','Not applicable · give a reason'),'guide/'+id+'/exclude','textlink'));
 
   if (!main) {
@@ -464,7 +470,7 @@ export function simpleView(ctx,id,selected) {
     main.box,extras.priority,
     div('simple-footer',div('simple-actions',
       previous?tagged('simple-back',jump(say('Späť','Back'),route(previous),'textlink','back')):null,
-      tagged('simple-skip',action(say('Vrátim sa neskôr','Come back later'),advance,'textlink'))),
+      tagged('simple-skip',action(key==='F09' && fieldGap(p,key)?say('Ponechať screening otvorený a pokračovať','Leave screening open and continue'):say('Vrátim sa neskôr','Come back later'),advance,'textlink'))),
       div('simple-actions',p.fields[key].status==='na'?null:tagged('simple-task',main.task),next)));
   // Keep the original question number available with the source links.
   const page=div('simple-step',div('simple-body',entry,others.length ? extras.block : null),sidebar);

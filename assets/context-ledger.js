@@ -6,10 +6,11 @@ export const mainFields=groups.map(([id])=>id);
 export const stepNumber=id=>mainFields.indexOf(id)+1;
 const tracked=new Set(mainFields.filter(id=>id!=='F09'));
 const reviewedInputs={
+  F14:['F19'], F51:['F14','F19','F13','F43','F47'],
   F13:['F19'], F20:['F19','F13'], F25:['F14'], F41:['F14','F13'],
   F32:['F13','F20'], F38:['F19','F20'], F43:['F14','F19','F13','F20','F38'],
   F47:['F14','F19','F20','F38'], F56:['F14','F19','F43','F47'],
-  F57:['F14','F19','F03','F43','F47','F51','F56']
+  F57:['F14','F19','F13','F03','F43','F47','F51','F56']
 };
 const ensure=p=>p.guide.context??={history:[],review:{}};
 export const reviewSources=(p,id)=>p.guide?.context?.review[id]||[];
@@ -57,6 +58,16 @@ export function watchContext(p,before,after) {
       before[id].status==='answered' && after[id].status!=='answered')));
   const permissionsChanged=before.F22 && before.F22.fact!==after.F22.fact;
   if(!changed.size && !permissionsChanged) return;
+  // Do not reopen an existing screening on first entry of a blank field.
+  // Later material edits must invalidate the recommendation in every view.
+  const revision=src=>changed.has(src) && before[src].fact!==after[src].fact &&
+    (before[src].recorded || ['answered','na'].includes(before[src].status));
+  const scopeChanged=['F13','F14','F19'].some(revision) || permissionsChanged && (before.F22.recorded || !!p.decision.state);
+  if(scopeChanged && p.screening?.outcome && p.screening.outcome!=='open') {
+    p.screening.recheck=true;
+    delete p.screening.zeroReviewed;
+    if(p.fields.F09.status==='answered') after.F09.status=p.fields.F09.status='working';
+  }
   for(const id of tracked) {
     const target=p.fields[id];
     if(!target) continue;
@@ -72,11 +83,13 @@ export function watchContext(p,before,after) {
     const native=id==='F43' && p.risks.length || id==='F47' && p.controls.length || id==='F57' && p.decision.state;
     const assessed=['answered','na'].includes(before[id].status);
     if(assessed || native) for(const source of reviewedInputs[id]||[]) {
-      if(source==='F19' && permissionsChanged && ['F43','F47','F56','F57','F38'].includes(id)) affected.add(source);
+      if(source==='F19' && permissionsChanged && (['F43','F47','F56','F57','F38'].includes(id) ||
+         ['F14','F51'].includes(id) && (before.F22.recorded || !!p.decision.state))) affected.add(source);
       if(!changed.has(source) || before[source].fact===after[source].fact) continue;
       // Do not turn first-time work on a related record into a change alert.
       if(before[source].status==='answered' || before[source].status==='na' ||
-        ['F43','F47'].includes(source) && (id==='F56' || id==='F57' && p.decision.state) ||
+        ['F14','F19','F13'].includes(source) && revision(source) && ['F14','F51','F57'].includes(id) ||
+        ['F43','F47'].includes(source) && (['F51','F56'].includes(id) || id==='F57' && p.decision.state) ||
         ['F19','F14'].includes(source) && (native||id==='F56')) affected.add(source);
     }
     for(const source of affected) {
@@ -114,7 +127,7 @@ export function validateContext(g,path,{keys,invalid,record,list,str,unique,time
     }
     if(!['sk','en'].includes(row.lang)||!row.value.trim()) invalid(path);
     if(row.action==='hint') {
-      if(row.target!==row.source || !/^hint:(other|F14-(0[6-9]|10)):[a-z0-9_-]+$/i.test(row.key)) invalid(path);
+      if(row.target!==row.source || !/^hint:(other|hiring|F14-(0[6-9]|10)):[a-z0-9_-]+$/i.test(row.key)) invalid(path);
     } else if(row.action==='use') {
       if(row.source===row.target || !(row.key==='field:'+row.source ||
         row.source==='F19' && /^flow:(trigger|source|action|review|fallback)$/.test(row.key) ||

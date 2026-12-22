@@ -66,7 +66,7 @@ test('The controller check keeps the legal name distinct from contact details an
     return !!warning;
   };
   for(const [a,b] of [
-    ['EnerGo s.r.o.', 'EnerGo s.r.o., Mlynské nivy 1, Bratislava, dpo@energo.sk'],
+    ['EnerGo s.r.o.', 'EnerGo s.r.o., Mlynské nivy 1, Bratislava, dpo@example.org'],
     ['EnerGo sro', 'EnerGo, s. r. o.\nDPO contact'],
     ['EnerGo', 'ENERGO\nContact us'],
     ['Harbour Books Ireland Ltd', 'Harbour Books Ireland Ltd, Dublin. Contact the DPO.']

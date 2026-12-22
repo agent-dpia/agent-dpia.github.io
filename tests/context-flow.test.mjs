@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {flowKeys, flowRows, composeFlow} from '../assets/context-flow.js';
 
-const profiles=['F14-06','F14-07','F14-08','F14-09','F14-10','other'];
+const profiles=['F14-06','F14-07','F14-08','F14-09','F14-10','hiring','other'];
 const fromFirst=profile=>Object.fromEntries(flowRows(profile).map(row=>[row.key,{ids:[row.options[0].id]}]));
 
 test('Each task asks the same five questions with stable bilingual choices',()=>{

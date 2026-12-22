@@ -112,6 +112,7 @@ function snapshot(p) {
   for(const task of g.tasks||[]) for(const id of taskFields(p,task))
     (tasks[id]??=[]).push([task.id,task.done,task.done?task.reply:'']);
   return Object.fromEntries(Object.entries(p.fields).map(([id,a])=>[id,{
+    hasScope:!!(a.text.trim()||a.choices.length||g.signals?.[id]),
     status:a.status,reason:a.reason,choices:JSON.stringify(a.status==='na'?[]:a.choices),
     screen:id==='F09' && p.screening ? {
       'screen:controller':p.screening.controller,'screen:operation':p.screening.operation,'screen:advice':p.screening.dpo,
@@ -126,6 +127,13 @@ function snapshot(p) {
 }
 export function watchAdaptive(p) {
   let previous=snapshot(p);
+  // A sentence assembled in several clicks is still the first answer.
+  // Establish a baseline only on opening an existing case, leaving a step,
+  // confirming it or recording a screening decision.
+  const scopeKeys=['F13','F14','F19','F22'];
+  let last=p.guide?.last;
+  let outcome=p.screening?.outcome;
+  for(const id of scopeKeys) previous[id].recorded=previous[id].hasScope;
   const replies=()=>new Map((p.guide?.tasks||[]).map(t=>[t.id,[t.question,t.reply,t.owner]]));
   let priorReplies=replies();
   return ()=>{
@@ -152,7 +160,9 @@ export function watchAdaptive(p) {
       for(const key of row.taskIds) if(!p.guide.tasks.some(task=>task.id===key)) remember(p,id,'unlink','',[id]);
       row.taskIds=row.taskIds.filter(key=>p.guide.tasks.some(task=>task.id===key));
     }
+    const wasRecheck=p.screening?.recheck;
     watchContext(p,previous,now);
+    if(p.screening?.recheck!==wasRecheck) now.F09=snapshot(p).F09;
     const different=k=>now[k].fact!==previous[k].fact || now[k].reuse!==previous[k].reuse || now[k].cues!==previous[k].cues;
     for(const id of steps.keys()){
       const a=p.fields[id], before=previous[id];
@@ -196,6 +206,13 @@ export function watchAdaptive(p) {
       }
       now[id].status=a.status;
     }
+    for(const id of scopeKeys) {
+      now[id].recorded=previous[id].recorded || now[id].hasScope && (
+        ['answered','na'].includes(now[id].status) || last===id && last!==p.guide.last ||
+        p.screening?.outcome && outcome!==p.screening.outcome || !!p.decision.state);
+    }
+    last=p.guide.last;
+    outcome=p.screening?.outcome;
     previous=now;
   };
 }

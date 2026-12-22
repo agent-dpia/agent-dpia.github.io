@@ -1,5 +1,5 @@
 {
-  "version": "v2-77c94109537ee844",
+  "version": "v2-462e85dc21f4af5a",
   "core": [
     "./",
     "./index.html",
@@ -90,6 +90,8 @@
     "./assets/reuse.js",
     "./assets/risk-overview.js",
     "./assets/risk-story.js",
+    "./assets/scope.css",
+    "./assets/scope.js",
     "./assets/screen-advice.js",
     "./assets/screen-editor.js",
     "./assets/screen-links.js",
@@ -113,6 +115,8 @@
     "./assets/topics.css",
     "./assets/topics.js",
     "./assets/ui.js",
+    "./assets/updates.css",
+    "./assets/updates.js",
     "./assets/vendor/marked.LICENSE.md",
     "./assets/vendor/marked.esm.js",
     "./assets/worklist.js",

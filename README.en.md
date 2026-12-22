@@ -6,6 +6,10 @@ AgentDPIA guides you through a data protection impact assessment (DPIA) under th
 
 For the English interface, append `?lang=en` to the app address, for example `https://example.org/agentdpia/?lang=en`. Select the interface language in **Settings**. The document follows the interface language by default. You can choose a different document language in **Settings** or **Document**. Switching language leaves your own answers, evidence and project names unchanged. JSON backups retain the original Slovak template wording as internal metadata to verify the identity of questions and choices. For an English document, use Markdown or print to PDF.
 
+AgentDPIA supports GDPR assessments. Check prohibitions and risk classification under the EU AI Act (EU) 2024/1689 separately. This independent project and its outputs are neither official tools nor opinions of the Slovak data protection authority, the EDPB or any other authority.
+
+[Report a bug on GitHub](https://github.com/agent-dpia/agent-dpia.github.io/issues) · Issues are public. Include the app version, browser and steps using fictional data. Keep real records, personal information, screenshots of actual cases and backups private.
+
 ## Working through the six topics
 
 Select a topic or any of the 16 main questions in **Overview**. The guide covers purpose and operation, people and data, lawfulness and rights, risks and safeguards, consultations, then the decision and review. The original step numbers remain in Help and the action plan. Follow the data journey in the second topic and check the reason for the assessment in the third. You can also start with a separate screening.
@@ -70,6 +74,10 @@ The guidance is an editorial aid based on Article 35 GDPR and WP248 rev.01, sect
 
 Print the **Result**, save it as PDF or download it as Markdown, including any open items. Save a JSON backup to continue working later. **Continue to full DPIA** expands the same record. Choose which details to copy into draft answers. Nothing is selected in advance. You can compare the controller details with screening and explain a difference in the guide. To retain the original state, back it up or duplicate it first. Your answers remain in the section on the need for a DPIA and in expert worksheet K02. You can also access the screening result from the full DPIA document. The guide distinguishes completeness of the record, the legal conclusion on whether a DPIA is needed and the decision to begin processing.
 
+If you select No nine times, check your answers against the description and confirm the review, including when you reopen an older record. Local keyword hints do not determine the result. If you change an answer, review or edit the original reason. At step 5 of the full DPIA you can leave screening open and continue.
+
+For recruitment, choose the option for selecting or assessing people. Check timely human intervention and compare outcomes across groups. Suggested scenarios and tests are editorial examples. Revisit screening, affected answers and the decision brief if the purpose, people or workflow change. Alerts preserve the original assessment. The supplementary register in **Sources** and the audit annex distinguishes national references from the common methodology.
+
 ## Your first assessment
 
 1. Try **View example**. An online shop complaint illustrates what changes when a person or an agent sends a message. The example is not saved.
@@ -112,13 +120,17 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 - If saving fails, **keep the tab open and avoid opening another copy** until you save or export the draft. Changes in conflicting tabs are not merged automatically. The emergency export of an incompatible or oversized original record supports separate recovery with technical assistance.
 - Pages on the same origin may share access to storage. Separate paths alone cannot isolate sensitive information. Check the entire web origin, who administers it and your browser extensions.
 
+Reloading an editor in the same tab reopens your step. The tab remembers the record ID and route. The date beside a record is the last local JSON download request. Check that the file was actually saved. The app cannot verify this. A reminder appears seven days after creation or the last export. Use version 2.13.1 or later for backups containing recruitment drafts or the new screening checks.
+
+Safari may remove local data after seven days of browser use without interaction with this site. A home screen web app has a specific exemption from this limit. See [WebKit’s policy](https://webkit.org/tracking-prevention/). Back up your work before taking a break or updating. When the update banner appears, finish edits in all tabs and select **Save and update**.
+
 ## GitHub Pages
 
 1. **Before updating**, back up all DPIAs on the original site as JSON. Keep the backup outside the public repository. Retain the same address, path and browser profile. Finish edits in other tabs before switching.
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 2.13.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 2.13.1** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

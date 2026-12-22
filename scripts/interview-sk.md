@@ -1,4 +1,4 @@
-# AgentDPIA 2.5 · Rozhovor o vplyve AI na ľudí
+# AgentDPIA · Rozhovor o vplyve AI na ľudí
 
 Pomôž mi pripraviť podklady na posúdenie vplyvu na ochranu osobných údajov (DPIA) pre jedno konkrétne nasadenie. Veď rozhovor po slovensky. Na konci mi daj návrh pre AgentDPIA. Posúdenie a rozhodnutie zostávajú na organizácii.
 

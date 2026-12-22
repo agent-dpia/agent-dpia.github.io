@@ -2,6 +2,8 @@
 
 **AgentDPIA — Tomáš Mičo, 2026.**
 
+AgentDPIA supports GDPR assessments. Check prohibitions and risk classification under the EU AI Act (EU) 2024/1689 separately. This independent project and its outputs are neither official tools nor opinions of the Slovak data protection authority, the EDPB or any other authority.
+
 ## Your data and the DPIAs you prepare
 
 Your DPIAs and the data you enter remain local to your browser. The app does not send them to the author or a server. The author has no access to them through the app, acquires no rights to them and claims no rights to your answers, evidence or own conclusions. You decide what to export and share.

@@ -1,4 +1,7 @@
+import {employmentConsent,consentNote,relevantLinks} from './scope.js';
 import {watchAdaptive} from './adaptive-state.js';
+import {keepPosition,reloadProject,markExports,forgetExport,exportStamp,refreshStamps,backupDue,safariWarning} from './updates.js';
+import {scopeText,feedback,registerPanel} from './scope.js';
 import {fieldStates} from './answer-progress.js';
 import {simpleView, resumePath, returnLink} from './simple.js';
 import {simpleReview} from './simple-review.js';
@@ -100,6 +103,10 @@ let schema,
   offlineStatus = null;
 const defaultRoute = 'projects';
 const interview = createInterviewUI();
+const updateBar = h('div',{class:'update-bar no-print',role:'status',hidden:true});
+const reminder = h('div',{class:'backup-reminder no-print',hidden:true});
+content.before(updateBar,reminder);
+const say = (sk,en) => language.ui === 'en' ? en : sk;
 
 // No writes during upload or review. Insert a fresh record only after explicit selection.
 async function saveInterview(project) {
@@ -512,6 +519,8 @@ function projectsView() {
   const assist = interview.entry();
   if (list.length) view.querySelector('.project-list').before(assist);
   else view.append(assist);
+  const caution = safariWarning();
+  if (caution) assist.before(caution);
   const recovery = recoveryPanel();
   if (recovery) view.append(recovery);
   const tools = div('home-tools');
@@ -532,6 +541,7 @@ function projectsView() {
   view.append(tools, div('privacy', icon('lock'), div('', h('strong', {}, phrase('Údaje zostávajú v tomto prehliadači.')),
     language.ui === 'en' ? ' The app does not send them to a server. Browser storage and JSON backups are unencrypted. Keep your backups private. ' :
       ' Aplikácia ich neposiela na server. Úložisko ani zálohy JSON nie sú šifrované. Zálohy uložte na chránené miesto. ', jump(phrase('Ako si vytvoriť zálohu'), 'settings'))));
+  view.append(div('site-scope',scopeText(language.ui),' ',feedback(language.ui)));
   if (list.length) view.append(jump(t('home.demo', phrase('Pozrieť ukážku')), 'example', 'textlink', 'eye'));
   return view;
 }
@@ -544,7 +554,7 @@ function projectRow(p) {
       class: 'project-card'
     }, div('project-emblem', icon('doc')),
     div('project-info', screen ? para(screenIssues(p).length ? phrase('Screening · na doplnenie') : phrase('Screening · na kontrolu'),'kicker') : null, h('h2', {}, button(p.name, resume, 'plain-name')), para(phrase('Upravené ') + longDate(p.updatedAt) + (count ?
-      (language.ui === 'en' ? ' · Open tasks ' : ' · Otvorené úlohy ') + count : ''), 'meta')),
+      (language.ui === 'en' ? ' · Open tasks ' : ' · Otvorené úlohy ') + count : ''), 'meta'),exportStamp(p)),
     div('actions', action(screen ? phrase('Otvoriť screening') : phrase('Otvoriť DPIA'), resume, 'primary', 'arrow'), action(phrase('Možnosti'), () => modal(p.name, div('manage',
       button(phrase('Premenovať'), guarded(async () => {
         const next = await askName(screen?phrase('Premenovať screening'):phrase('Premenovať DPIA'), p.name, phrase('Premenovať'),screen?phrase('Názov screeningu'):phrase('Názov DPIA'));
@@ -579,13 +589,14 @@ function projectRow(p) {
       })),
       button(screen?phrase('Zálohovať screening'):phrase('Zálohovať túto DPIA'), guarded(async () => {
         await flush();
-        download(serializeBackup([active?.id === p.id ? active : p], schema), exportName(language.ui === 'en' ? 'backup' : 'zaloha','json'))
+        downloadBackup([active?.id === p.id ? active : p],language.ui === 'en' ? 'backup' : 'zaloha');
       })),
       button(phrase('Vymazať'), guarded(async () => {
         if (!await confirmAction(screen?phrase('Vymazať tento screening?'):phrase('Vymazať túto DPIA?'), phrase('Posúdenie „') + p.name +
             phrase('“ sa odstráni z tohto prehliadača. Pred odstránením odporúčame vytvoriť zálohu.'), screen?phrase('Vymazať screening'):phrase('Vymazať DPIA'))) return;
         await flush();
         await store.delete(p.id, active?.id === p.id ? active.revision : p.revision);
+        forgetExport(p.id);
         if (active?.id === p.id) {
           active = null;
           dirty = saved = 0;
@@ -674,12 +685,14 @@ function editorTools(selected) {
 
 function fieldCard(f) {
   const baseWatch = changeWatcher(context(), f);
+  const consent=f.id==='F25'?note(consentNote(language.ui),'amber'):null;
   const a = active.fields[f.id];
   const watch=()=>{
     if(a.status==='answered' || !a.status){
       a.status='working';
       card.querySelector('[data-answer=status]').value=a.status;
     }
+    if(consent) consent.hidden=!employmentConsent(active);
     baseWatch();
   };
   const choices = h('fieldset', {
@@ -717,6 +730,12 @@ function fieldCard(f) {
   if (f.id==='F57') {
     choices.replaceChildren(jump(language.ui==='en'?'Record the controller’s decision':'Zaznamenať rozhodnutie prevádzkovateľa','simple/16','link-button soft','edit'));
   }
+  if(consent) {
+    consent.hidden=!employmentConsent(active);
+    card.append(consent);
+  }
+  const legal=relevantLinks(f.id,language.ui);
+  if(legal) card.append(legal);
   if (f.id === 'F12') card.append(note(sharingNotice(), 'amber'));
   if (['F09', 'F24', 'F25', 'F26', 'F27', 'F33', 'F34', 'F35', 'F36', 'F55', 'F56', 'F57'].includes(f.id)) card.append(note(
     phrase('Zvolená možnosť sama nepotvrdzuje právny základ, výnimku alebo povolenie. Pre každý účel a relevantnú operáciu doložte všetky podmienky, skutkové dôvody a zdroje.'),
@@ -896,6 +915,21 @@ function worksheetsView(id = 'k01') {
   }), link(phrase('Otvoriť zdrojový dokument'), sourceRoute(w.source), 'link-button'));
   return view;
 }
+function backupReminder() {
+  const visible = !document.querySelector('#case-bar').hidden && backupDue(active);
+  reminder.hidden = !visible;
+  if (!visible) return;
+  reminder.replaceChildren(div('',h('strong',{},say('Je čas na zálohu. ','Time to back up. ')),
+    say('Za posledných sedem dní tu nemáme záznam o exporte JSON. Nešifrovaný súbor uložte na chránené miesto.',
+      'No JSON export was recorded here in the past seven days. Save the unencrypted file in a secure place.')),
+    action(say('Stiahnuť zálohu','Download backup'),guarded(()=>exportCurrent('json')),'','download'));
+}
+function downloadBackup(batch,name) {
+  download(serializeBackup(batch,schema),exportName(name,'json'));
+  markExports(batch);
+  refreshStamps(batch);
+  backupReminder();
+}
 async function exportCurrent(kind) {
   try {
     await flush();
@@ -903,7 +937,7 @@ async function exportCurrent(kind) {
     notice(phrase('Uloženie zlyhalo. Na zachovanie rozpracovaného obsahu použite Exportovať neuložený návrh v upozornení hore.'));
     return;
   }
-  if (kind === 'json') download(serializeBackup([active], schema), exportName(language.ui === 'en' ? 'backup' : 'zaloha','json'));
+  if (kind === 'json') downloadBackup([active],language.ui === 'en' ? 'backup' : 'zaloha');
 }
 async function backupAll() {
   try {
@@ -929,14 +963,14 @@ async function backupAll() {
   }
   const batches = createBackupBatches(all, schema);
   if (batches.length === 1) {
-    download(serializeBackup(batches[0], schema), exportName(language.ui === 'en' ? 'all-backup' : 'vsetky-zaloha','json'));
+    downloadBackup(batches[0],language.ui === 'en' ? 'all-backup' : 'vsetky-zaloha');
     return;
   }
   await modal(phrase('Stiahnutie zálohy po častiach'), h('div', {}, h('p', {}, phrase('Celá záloha má ') + all.length + phrase(' DPIA a je rozdelená do ') +
     batches.length + phrase(' samostatne obnoviteľných častí do 20 MiB.')), h('p', {},
     phrase('Stiahnite každú časť vlastným tlačidlom a uchovajte všetky súbory. Každú časť možno samostatne importovať; obsah externých dôkazov sa nepripája.')
   )), finish => [...batches.map((batch, index) => button(phrase('Stiahnuť časť ') + (index + 1) + phrase(' z ') + batches.length, guarded(() => {
-    download(serializeBackup(batch, schema), exportName(language.ui === 'en' ? 'backup-part-' + (index + 1) + '-of-' + batches.length : 'zaloha-cast-' + (index + 1) + '-z-' + batches.length, 'json'));
+    downloadBackup(batch,language.ui === 'en' ? 'backup-part-' + (index + 1) + '-of-' + batches.length : 'zaloha-cast-' + (index + 1) + '-z-' + batches.length);
   }), 'primary')), button(phrase('Zavrieť'), () => finish(true))]);
 }
 let libraryFilter = '',
@@ -1071,6 +1105,7 @@ function libraryView(path = '', anchor = '', version = renderVersion, locale = l
     class: 'link-button'
   }, phrase('Stiahnuť manifest podkladov')));
   populate();
+  view.append(registerPanel(language.ui));
   return view;
 }
 
@@ -1090,7 +1125,10 @@ function settingsView() {
     phrase('GitHub Pages môže zaznamenať IP návštevy a požiadavky na verejné súbory. Aplikácia neodosiela text DPIA v požiadavkách, URL ani cookies.')
   ), h('li', {},
     phrase('Rôzne projektové cesty GitHub Pages na rovnakom origin majú spoločnú bezpečnostnú hranicu. Názov databázy podľa cesty obmedzí nechcené miešanie; nie je bezpečnostná izolácia pred inou aplikáciou toho istého originu. Chráňte prístup k profilu a dôverujte celému hostiteľskému originu.')
-  )), h('h2', {}, phrase('Záloha a obnova')), h('ol', {
+  )), h('h2', {}, phrase('Záloha a obnova')), safariWarning(), para(say(
+    'Pri každom zázname na úvodnej stránke vidíte dátum poslednej žiadosti o export JSON v tomto prehliadači. Skontrolujte, či sa súbor naozaj uložil. Po siedmich dňoch bez exportu sa pri otvorení objaví pripomienka.',
+    'Each record on the home page shows when you last requested a JSON export in this browser. Check that the file was actually saved. After seven days without an export, a reminder appears when you open the record.')),
+  h('ol', {
     class: 'privacy-list'
   }, h('li', {},
     phrase('V otvorenej DPIA vyberte Dokument a potom Záloha JSON. Na stránke Moje DPIA môžete zálohovať všetky posúdenia naraz.')), h(
@@ -1105,11 +1143,7 @@ function settingsView() {
     phrase('Overiť offline pripravenosť'), guarded(async () => {
       await refreshOfflineStatus();
       render();
-    })), offlineStatus?.update ? button(phrase('Použiť pripravenú aktualizáciu'), guarded(async () => {
-    await flush();
-    await activateUpdate();
-    location.reload();
-  }), 'primary') : null, h('h2', {}, phrase('Nainštalovať aplikáciu')), h('p', {},
+    })), offlineStatus?.update ? button(phrase('Použiť pripravenú aktualizáciu'), guarded(saveAndUpdate), 'primary') : null, h('h2', {}, phrase('Nainštalovať aplikáciu')), h('p', {},
     phrase('Inštalácia závisí od prehliadača. V podporovanom prehliadači použite jeho ponuku Nainštalovať aplikáciu alebo Pridať na plochu. Na iPhone/iPade sa zvyčajne používa Zdieľať → Pridať na plochu. Ak prehliadač ponúka vlastnú inštalačnú výzvu, zobrazí sa aj tlačidlo v päte stránky.')
   ), h('p', {},
     phrase('Na verejnom hostingu je potrebné HTTPS. Na lokálny test použite server na localhost; samotné otvorenie index.html zo súboru neaktivuje PWA.')
@@ -1160,7 +1194,7 @@ function render() {
   const version = ++renderVersion;
   if (active && !active.screenOnly && !reviewWatches.has(active))
     reviewWatches.set(active, combineWatchers(watchRiskReview(active),watchAdaptive(active)));
-  // Do not open a confidential assessment implicitly after a reload.
+  // Never pick a project based on the URL alone.
   if (!active && location.hash && !['projects','example','settings','library','ai'].includes(route().split('/')[0]))
     history.replaceState(null, '', '#projects');
   savedState();
@@ -1215,6 +1249,8 @@ function render() {
   const back = active && !active.screenOnly &&
     ['guide','overview','fields','worksheets','risks','controls','evidence','gates','expert','topics','todo','review','screening','library','settings','document','export'].includes(name);
   if (name==='simple' && active && !active.screenOnly) navigation();
+  keepPosition(active,route());
+  backupReminder();
   if (back) content.replaceChildren(returnLink(active), view);
   else content.replaceChildren(view);
   document.title = name === 'ai' ? 'AgentDPIA · Bring Your Own AI' : active ? phrase('AgentDPIA — posúdenie') : 'AgentDPIA';
@@ -1238,10 +1274,43 @@ window.addEventListener('beforeunload', event => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flush().catch(() => {});
+  else { refreshStamps(projects); backupReminder(); }
+});
+window.addEventListener('storage', () => {
+  refreshStamps(projects);
+  backupReminder();
 });
 document.querySelector('#install-button').addEventListener('click', () => installApp().catch(error => notice(error.message)));
+let updating = false;
+async function saveAndUpdate() {
+  if (updating) return;
+  const pendingInterview = () => {
+    if (!interview.pending()) return false;
+    notice(say('Najprv dokončite alebo zrušte rozpracovaný import rozhovoru.','Finish or discard the pending interview import first.'));
+    return true;
+  };
+  if (pendingInterview()) return;
+  updating = true;
+  try {
+    await flush();
+    if (!await activateUpdate()) {
+      await refreshOfflineStatus();
+      return;
+    }
+    // A user could have kept typing, opened a dialog or started a new
+    // interview while activation was pending. Never reload those changes.
+    await flush();
+    if (pendingInterview() || document.querySelector('dialog[open]') || saveProblem || dirty>saved) return;
+    location.reload();
+  } finally { updating = false; }
+}
 function showStatus(status) {
   offlineStatus = status;
+  updateBar.hidden = !status.update;
+  if (status.update) updateBar.replaceChildren(div('',
+    h('strong',{},say('Je dostupná nová verzia. ','A new version is available. ')),
+    say('Uložíme zmeny v tejto karte a obnovíme stránku.','Your changes in this tab will be saved before the page reloads.')),
+    button(say('Uložiť a aktualizovať','Save and update'),guarded(saveAndUpdate),'primary'));
   const el = document.querySelector('#offline-state');
   el.classList.toggle('ready', !!status.ready);
   el.textContent = status.unsupported ? phrase('Offline režim tento prehliadač nepodporuje') : status.ready ? phrase('Pripravené offline') + (status
@@ -1263,6 +1332,7 @@ async function start() {
     try {
       store = await openStore(undefined, schema);
       await refreshProjects();
+      active = reloadProject(projects,route());
     } catch (error) {
       store = null;
       notice(phrase('Lokálne úložisko nie je dostupné: ') + error.message + phrase(' Novú DPIA môžete rozpracovať v pamäti a exportovať návrh.'));

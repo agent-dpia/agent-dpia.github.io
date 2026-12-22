@@ -2,7 +2,8 @@
 // only report inputs. Changing the preview or display language cannot confirm them.
 import {flowRows,flowKeys} from './context-flow.js';
 
-export const profileKeys=Object.freeze(['F14-07','F14-06','F14-08','F14-09','F14-10','other']);
+export const profileKeys=Object.freeze(['F14-07','F14-06','hiring','F14-08','F14-09','F14-10','other']);
+export const draftOnly=key=>key==='hiring'||key==='other';
 export const secondaryUses=Object.freeze(['F14-04','F14-03','F14-02','F14-05']);
 export const singleChoice=key=>key==='review'||key==='fallback';
 export const draftLimit=2000;
@@ -10,7 +11,7 @@ const ensure=p=>p.guide.drafting??={active:'',other:false,drafts:{}};
 export function profiles(p) {
   const purpose=p.fields.F14;
   if (purpose.status==='na') return [];
-  return profileKeys.filter(id=>id==='other'?p.guide?.drafting?.other:purpose.choices.includes(id));
+  return profileKeys.filter(id=>draftOnly(id)?p.guide?.drafting?.[id]:purpose.choices.includes(id));
 }
 export function activeProfile(p) {
   const available=profiles(p);
@@ -22,8 +23,11 @@ export function selectProfile(p,key) {
   if (key && !profiles(p).includes(key)) return;
   if (key || p.guide.drafting) ensure(p).active=key;
 }
-export function chooseOther(p,on) {
-  ensure(p).other=on;
+export function chooseDraftProfile(p,key,on) {
+  if(!draftOnly(key)) return;
+  const d=ensure(p);
+  if(key==='hiring' && !on) delete d.hiring;
+  else d[key]=on;
   selectProfile(p,'');
 }
 
@@ -57,7 +61,8 @@ export function flowCheck(p,profile) {
 export function validateDrafting(g,path,{keys,invalid,record,list,str,unique}) {
   if (!Object.hasOwn(g,'drafting')) return;
   const d=g.drafting;
-  keys(d,['active','other','drafts'],path);
+  keys(d,['active','other','drafts',...(Object.hasOwn(d,'hiring')?['hiring']:[])],path);
+  if (Object.hasOwn(d,'hiring') && typeof d.hiring!=='boolean') invalid(path);
   if (!(d.active===''||profileKeys.includes(d.active)) || typeof d.other!=='boolean') invalid(path);
   record(d.drafts,path);
   for (const [profile,draft] of Object.entries(d.drafts)) {

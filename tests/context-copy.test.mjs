@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {groups} from '../assets/simple-plan.js';
 import {contextCopy} from '../assets/context-copy.js';
 
-const keys=['F14-06','F14-07','F14-08','F14-09','F14-10','other'];
+const keys=['F14-06','F14-07','F14-08','F14-09','F14-10','hiring','other'];
 const targets=groups.slice(1).map(([field])=>field).sort();
 const prompts=['F13','F20','F41','F32','F38','F43','F47'].sort();
 

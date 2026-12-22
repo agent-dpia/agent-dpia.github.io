@@ -6,6 +6,8 @@ import {h,button,field,md,download,confirmAction,modal} from './ui.js';
 import {jump,action,div,para,head,icon,choice,fold,callout} from './components.js';
 import {exportMarkdown,continueToDpia} from './model.js';
 import {forgetSource} from './screen-links.js';
+import {allNegative,genericReason,genericSource} from './screen-advice.js';
+import {scopeText,legalLinks} from './scope.js';
 import {sharedPanel,remainingQuestion,renumber,previousFacts,highHelp,adviceCard} from './screen-steps.js';
 import {freshCountry,freshScreening,screenIssues,guidanceFor,criteriaLabels,criteriaHints,
   legalLabels,legalHints,answerLabels,listLabels,outcomeLabels} from './screening.js';
@@ -23,9 +25,9 @@ bindLabels(() => {
   ].map((row,i)=>row.map((v,j)=>msg('stage.'+(i+1)+'.'+j,v)));
 });
 const path=i=>'screening/'+i;
-const hasContent=obj=>Object.values(obj).some(v=>v.trim());
+const hasContent=obj=>Object.values(obj).some(v=>typeof v==='string' && v.trim());
 const day={small:true,attrs:{type:'date',min:'0001-01-01',max:'9999-12-31'}};
-const external=(label,href)=>h('a',{href,target:'_blank',rel:'noopener noreferrer'},label);
+const external=(label,href)=>h('a',{href,target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer'},label);
 function references(ctx) {
   const f=ctx.s.fields.find(f=>f.id==='F09'), w=ctx.s.worksheets.find(w=>w.id==='k02');
   return fold(msg('sources',phrase('Prečo sa pýtame? Metodika a zdroje')),
@@ -94,6 +96,7 @@ function output(ctx) {
   const doc=()=>exportMarkdown(p,s,'screening');
   const view=div('doc-view screen-result',
     div('no-print',head(msg('result',phrase('Výsledok screeningu')),msg('resultHelp',phrase('Tento záznam vysvetľuje rozhodnutie o potrebe DPIA. Úplná DPIA má vlastný výstup.'))),
+      para(scopeText(language.ui),'hint'),
       languageSettings(ctx.chooseLanguage),
       adviceCard(p,stages,{record:true,continueAction:p.screenOnly?continueAction(ctx):null}),
       div('screen-verdict',div('',para(say('Záver prevádzkovateľa','Controller’s conclusion'),'kicker'),
@@ -120,22 +123,47 @@ function question(group,key,i,row,changed,s) {
   const hint=(policy?legalHints:criteriaHints)[key];
   const prefix=group+'-'+key;
   const details=div('screen-answer');
-  const reason=field(msg('reason',phrase('Prečo?')),row,'reason',changed,{id:prefix+'-reason',rows:2,
+  const reason=field(msg('reason',phrase('Prečo?')),row,'reason',()=>{
+    delete row.reviewReason;
+    paint();
+    changed();
+  },{id:prefix+'-reason',rows:2,
     attrs:{placeholder:phrase('Uveďte konkrétnu okolnosť alebo čo ešte treba zistiť.')}});
   const source=field(msg('evidence',phrase('Podklad alebo odkaz')),row,'source',changed,{id:prefix+'-source',rows:2,
     attrs:{placeholder:phrase('Napríklad názov dokumentu, jeho verzia a konkrétna časť.')}});
   const sourcePanel=h('details',{class:'screen-proof',open:!!row.source},h('summary',{},phrase('Pridať podklad alebo odkaz')),source);
-  details.append(reason,sourcePanel);
+  const confirm=action(say('Dôvod stále platí','The reason still applies'),()=>{
+    delete row.reviewReason;
+    paint();
+    changed();
+    reason.querySelector('textarea').focus();
+  },'soft','check');
+  confirm.dataset.reviewReason='';
+  const check=div('reason-review',para(''),confirm);
+  const vague=para(say('Vysvetlite, prečo odpoveď platí pre túto konkrétnu operáciu.',
+    'Explain why this answer applies to this particular operation.'),'reason-review');
+  details.append(check,reason,vague,sourcePanel);
   const answers=div('screen-picks');
   function paint() {
     details.hidden=!hasContent(row);
+    check.hidden=!row.reviewReason;
+    if(row.reviewReason) check.querySelector('p').textContent=say(
+      'Dôvod patrí k skoršej odpovedi „'+answerLabels[row.reviewReason]+'“. Upravte ho alebo po kontrole potvrďte.',
+      'The reason was given for “'+answerLabels[row.reviewReason]+'”. Update it or confirm it after review.');
+    vague.hidden=!genericReason(row.reason);
     const required=policy && (['law','prior','previous'].includes(key) && row.answer==='yes' || key==='extra' && row.answer==='no');
     if(required) sourcePanel.open=true;
     sourcePanel.querySelector('summary').textContent=required?phrase('Potrebný podklad alebo odkaz'):phrase('Podklad alebo odkaz, ak ho máte');
     source.querySelector('span').textContent=phrase('Zdroj a presné miesto v dokumente');
   }
   for(const [code,value] of Object.entries(answerLabels)) {
-    if(code) answers.append(choice(value,code===row.answer,()=>{row.answer=code;paint();changed()},'radio',prefix,code));
+    if(code) answers.append(choice(value,code===row.answer,()=>{
+      if(row.answer && code!==row.answer && row.reason.trim()) row.reviewReason??=row.answer;
+      if(code===row.reviewReason) delete row.reviewReason;
+      row.answer=code;
+      paint();
+      changed();
+    },'radio',prefix,code));
   }
   paint();
   return h('fieldset',{class:'screen-item','data-question':prefix},
@@ -145,6 +173,11 @@ function question(group,key,i,row,changed,s) {
 
 function countryForm(s,changed) {
   const rows=div('screen-countries');
+  const authority=legalLinks(language.ui).find(link=>link.id==='SK35');
+  const slovakia=authority && external(authority.label+say(' · odkaz overený ',' · link checked ')+authority.checked,authority.url);
+  const scopeLink=()=>{
+    if(slovakia) slovakia.hidden=!s.countries.some(row=>/^(sk|sr|slovensko|slovak(ia| republic)|slovensk[áa] republika)$/i.test(row.country.trim()));
+  };
   const add=action(msg('addCountry',phrase('Pridať štát alebo úrad')),()=>{
     if(s.countries.length>=30) return;
     s.countries.push(freshCountry());
@@ -155,7 +188,14 @@ function countryForm(s,changed) {
   function draw() {
     add.disabled=s.countries.length>=30;
     rows.replaceChildren(...s.countries.map((row,i)=>{
-      const edit=(k,title,options={})=>field(title,row,k,changed,{id:'country-'+i+'-'+k,...options});
+      const sourceHint=para(say('Uveďte názov oficiálneho zoznamu a konkrétny bod alebo kde ste dostupnosť zoznamu overili.',
+        'Name the official list and entry, or state where you checked for the list.'),'reason-review');
+      sourceHint.hidden=!genericSource(row.source);
+      const edit=(k,title,options={})=>field(title,row,k,()=>{
+        if(k==='country') scopeLink();
+        if(k==='source') sourceHint.hidden=!genericSource(row.source);
+        changed();
+      },{id:'country-'+i+'-'+k,...options});
       return div('screen-country',div('title-row',h('h3',{},msg('countryNumber',phrase('Štát alebo úrad {n}'),{n:i+1})),
         button(phrase('Odstrániť'),async()=>{
           if(hasContent(row) && !await confirmAction(phrase('Odstrániť tento záznam?'), phrase('Odstránia sa aj podklady a záver pre tento štát alebo úrad.'),phrase('Odstrániť'))) return;
@@ -165,16 +205,17 @@ function countryForm(s,changed) {
         edit('scope',phrase('Na ktoré spracúvanie sa pravidlá vzťahujú?'),{rows:2}),
         edit('required',phrase('Je spracúvanie na zozname, ktorý vyžaduje DPIA? (čl. 35 ods. 4)'),{options:listLabels}),
         edit('excluded',phrase('Je na zozname spracúvaní, pri ktorých sa DPIA nevyžaduje? (čl. 35 ods. 5)'),{options:listLabels}),
-        edit('source',phrase('Presný zdroj a príslušný bod každého zoznamu'),{rows:2}),
+        edit('source',phrase('Presný zdroj a príslušný bod každého zoznamu'),{rows:2}),sourceHint,
         edit('date',phrase('Dátum overenia'),day),
         edit('reason',phrase('Čo ste zistili a prečo?'),{rows:3}));
     }));
+    scopeLink();
   }
   draw();
   return div('screen-register',callout(msg('countryHelp',phrase('Otvorte oficiálny zdroj príslušného úradu. Ak ho ešte nemáte, vyberte „Preverujeme“. Nezverejnený zoznam označte až po overení.'))),
     external(language.ui === 'en' ? 'Find a supervisory authority in the EDPB directory' :
       'Nájsť dozorný orgán v zozname EDPB','https://www.edpb.europa.eu/about-edpb/our-members_en'),
-    rows,add);
+    slovakia,rows,add);
 }
 
 // Offer only descriptors for a new scope. The user chooses each one and
@@ -270,6 +311,7 @@ export function screenView(ctx,id) {
       callout(phrase('V tomto kroku ste vyplnili všetky požadované polia.')));
   }
   function touch() {
+    if(step<5) delete s.zeroReviewed;
     if(step<5 && s.outcome && s.outcome!=='open') s.recheck=true;
     if(step===1) delete s.shared;
     if(!s.outcome || s.outcome==='open') delete s.recheck;
@@ -308,7 +350,10 @@ export function screenView(ctx,id) {
         h('h2',{class:'screen-subtitle'},say('Celkové riziko pre ľudí','Overall risk to people')),helper,cards.high);
       const clear=button(phrase('Vymazať nadväzujúce odpovede k výnimke'),async()=>{
         if(!await confirmAction(phrase('Vymazať dve nadväzujúce odpovede?'), phrase('Zmažú sa aj ich odôvodnenia a podklady k čl. 35 ods. 10.'),phrase('Vymazať odpovede'))) return;
-        for(const key of ['prior','extra']) Object.assign(s.legal[key],{answer:'',reason:'',source:''});
+        for(const key of ['prior','extra']) {
+          delete s.legal[key].reviewReason;
+          Object.assign(s.legal[key],{answer:'',reason:'',source:''});
+        }
         touch();ctx.render();
       },'subtle');
       cards.extra.after(clear);
@@ -342,9 +387,19 @@ export function screenView(ctx,id) {
       warning.setAttribute('role','status');
       warning.querySelector('p').textContent=a.warning;
     };
+    if(allNegative(s)) {
+      const checked=choice(say('Potvrdzujem kontrolu všetkých deviatich odpovedí „Nie“ a ich dôvodov podľa opisu operácie.',
+        'I compared all nine “No” answers with the description and checked the reasons.'),s.zeroReviewed===true,on=>{
+          if(on) s.zeroReviewed=true;
+          else delete s.zeroReviewed;
+          touch();
+        });
+      checked.querySelector('input').dataset.zeroReview='';
+      view.append(div('zero-review',para(s.operation,'prose'),checked,
+        jump(say('Skontrolovať signály rizika','Review risk indicators'),path(2),'textlink','edit')));
+    }
     form.append(view,h('h2',{class:'screen-subtitle'},say('Vlastné rozhodnutie','Your decision')),
-      para(say('Odporúčanie vychádza z označených možností. Text ani odkazy aplikácia nevyhodnocuje. O povinnosti rozhoduje prevádzkovateľ.',
-        'Guidance uses your selections. The app does not analyse written answers or links. The controller makes the decision.'),'hint'),
+      para(say('O povinnosti rozhoduje prevádzkovateľ.','The controller makes the decision.'),'hint'),
       input('outcome',phrase('Záver prevádzkovateľa'),{options:outcomeLabels}),warning,review,
       input('reason',phrase('Z čoho záver vyplýva?'),{rows:4,attrs:{placeholder:phrase('Zohľadnite kritériá, rozsah, príslušné zoznamy, výnimky aj neistoty.')}}),
       input('dpo',phrase('Čo odporučila zodpovedná osoba (DPO) alebo prečo rada chýba?'),{rows:3}),

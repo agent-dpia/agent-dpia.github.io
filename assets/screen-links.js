@@ -12,7 +12,7 @@ const number={scoring:1,monitoring:3,sensitive:4,scale:5};
 function applicable(s,key,source) {
   if (!Object.hasOwn(cases,key) || !cases[key].includes(source)) return false;
   const fact=s.criteria[source];
-  return fact.answer==='no' && !!fact.reason.trim()
+  return fact.answer==='no' && !!fact.reason.trim() && !fact.reviewReason
     && !Object.values(s.legal[key]).some(v=>v.trim())
     && !(key==='a' && s.criteria.decision.answer==='yes');
 }

@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     expect(page.locator('.flow-grid')).to_have_count(0)
     saved()
     page.reload()
-    click('Otvoriť DPIA')
+    expect(page.locator('#current-project')).to_have_text('Overenie toku údajov')
     tasks()
     expect(page.get_by_label('Čo treba zistiť?')).to_have_value(question)
     goto('F20')

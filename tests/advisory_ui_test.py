@@ -59,6 +59,8 @@ def journey(browser, lang):
     layout()
     advance(4)
     click('Pridať štát alebo úrad', 'Add country or authority')
+    find('#country-0-country').fill(tr('Slovensko', 'Slovakia'))
+    expect(find('.screen-register a[href*="dataprotection.gov.sk"]')).to_be_visible()
     for key, value in [('country', 'Demo'), ('authority', 'Demo DPA'), ('scope', 'Demo Transit'),
                        ('source', 'Demo lists v1'), ('date', '2026-09-10'),
                        ('reason', tr('Žiadna zhoda.', 'No match.'))]:
@@ -69,11 +71,29 @@ def journey(browser, lang):
     outcome = find('#screen-outcome')
     expect(find('.screen-advice[data-kind=none]')).to_be_visible()
     expect(outcome).to_have_value('')
+    expect(find('[data-zero-review]')).not_to_be_checked()
+    find('[data-zero-review]').check()
+    expect(outcome).to_have_value('')
+    find('.screen-step[href="#screening/1"]').click()
+    find('#screen-operation').fill(tr('AI hodnotí uchádzačov, prideľuje im skóre a automaticky zamietne slabých.',
+                                      'The AI scores applicants and automatically rejects weak candidates.'))
+    find('.screen-step[href="#screening/5"]').click()
+    expect(find('[data-zero-review]')).not_to_be_checked()
+    expect(find('.screen-language-hint')).to_contain_text(tr('skórovanie', 'scoring'))
+    click('Zobraziť výsledok', 'Show result')
+    expect(find('#print-document')).to_contain_text(tr('neporovnala', 'has not checked'))
+    expect(find('#print-document')).to_contain_text(tr('deviatich záporných', 'nine negative'))
+    find('.screen-result a[href="#screening/5"]').first.click()
     layout()
 
     # A new monitoring operation invalidates the shared negative for Art. 35(3)(c).
     find('.screen-step[href="#screening/2"]').click()
+    initial = find('[data-question="criteria-monitoring"]')
+    initial.get_by_role('radio', name=tr('Áno', 'Yes'), exact=True).check()
+    expect(initial.locator('[data-review-reason]')).to_be_visible()
+    expect(initial.locator('textarea').first).to_have_value(tr('Iba jednotlivé otázky k cestovnému poriadku.', 'Individual timetable enquiries only.'))
     answer('criteria-monitoring', True, tr('Stále sledovanie.', 'Continuous monitoring.'))
+    expect(initial.locator('[data-review-reason]')).to_be_hidden()
     answer('criteria-scale', True, tr('Všetky stanice v krajine.', 'All stations nationwide.'))
     advance(3)
     expect(find('[data-question="legal-c"]')).to_be_visible()
@@ -84,6 +104,7 @@ def journey(browser, lang):
     advance(4)
     advance(5)
     expect(find('.screen-advice[data-kind=required]')).to_be_visible()
+    expect(find('[data-zero-review]')).to_have_count(0)
     expect(outcome).to_have_value('')
     outcome.select_option('unnecessary')
     expect(find('.advice-warning')).to_be_visible()

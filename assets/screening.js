@@ -3,7 +3,7 @@ import {phrase, bindLabels, materialRoot, t, tr, calendarDate} from './i18n.js';
 // These labels and consistency checks are editorial aids. They never decide for the controller.
 import {answerStates} from './definitions.js';
 import {effectiveScreening,validateLinks} from './screen-links.js';
-import {screenAdvice,adviceConflict} from './screen-advice.js';
+import {screenAdvice,adviceConflict,allNegative,descriptionHint,screeningLimit,genericSource,genericReason} from './screen-advice.js';
 
 // WP248 rev.01, III.B.a, pp. 9–11. Keep order and keys stable across languages.
 let criteria;
@@ -137,7 +137,7 @@ export function validateScreening(p, api) {
     if (value && !validDate(value)) invalid(path);
   };
   const template = freshScreening();
-  keys(s,[...Object.keys(template),...['shared','recheck'].filter(k=>Object.hasOwn(s,k))],'screening');
+  keys(s,[...Object.keys(template),...['shared','recheck','zeroReviewed'].filter(k=>Object.hasOwn(s,k))],'screening');
   for (const [k,v] of Object.entries(template))
     if (typeof v === 'string') str(s[k],'screening.'+k);
   checkChoice(s.outcome,outcomes,'screening.outcome');
@@ -147,12 +147,17 @@ export function validateScreening(p, api) {
     keys(s[group],Object.keys(template[group]),path);
     for (const [k,row] of Object.entries(s[group])) {
       const rowPath = path + '.' + k;
-      keys(row,Object.keys(blank()),rowPath);
+      keys(row,Object.hasOwn(row,'reviewReason')?[...Object.keys(blank()),'reviewReason']:Object.keys(blank()),rowPath);
       checkChoice(row.answer,answers,rowPath+'.answer');
       str(row.reason,rowPath+'.reason');
       str(row.source,rowPath+'.source');
+      if (Object.hasOwn(row,'reviewReason') &&
+          (!['yes','no','open'].includes(row.reviewReason) || !row.answer || !present(row.reason)))
+        invalid(rowPath+'.reviewReason');
     }
   }
+  if (Object.hasOwn(s,'zeroReviewed') && (s.zeroReviewed!==true || !allNegative(s)))
+    invalid('screening.zeroReviewed');
   validateLinks(s,api);
   list(s.countries,'screening.countries',30);
   for (const [i,c] of s.countries.entries()) {
@@ -174,8 +179,8 @@ const selected = (s, key) => s.legal[key].answer === 'yes';
 const legacyExclusion = p => p.fields?.F09?.status === 'na' || p.worksheets?.k02?.status === 'na';
 const reviewTasks = p => (p.guide?.tasks || []).filter(task=>task.field==='F09' && !task.done);
 
-// Only compare explicit selections. A free-text explanation is never parsed as evidence
-// that a condition applies, or that a country, supervisory authority or list was checked.
+// Placeholder checks protect completeness only. Free text never establishes
+// that a condition applies or a country, authority or list was checked.
 export function screenIssues(p, translate = t) {
   const s = effectiveScreening(p.screening,translate.locale);
   if (!s) return [];
@@ -198,6 +203,12 @@ export function screenIssues(p, translate = t) {
         flag(step, 'unresolved', phrase('Treba preveriť odpoveď. {label}'), {label});
       } else if (!present(row.reason)) {
         flag(step,'explain',phrase('Doplňte dôvod odpovede. {label}'), {label});
+      } else if (row.reviewReason) {
+        issues.push({step,message:(translate.locale==='en'?'The answer changed. Review the earlier reason. ':
+          'Odpoveď sa zmenila. Skontrolujte skorší dôvod. ')+label});
+      } else if (genericReason(row.reason)) {
+        issues.push({step,message:(translate.locale==='en'?'Explain why in this particular case. ':
+          'Doplňte konkrétny dôvod pre tento prípad. ')+label});
       } else if (group==='legal' && !present(row.source) &&
           ((['law','prior','previous'].includes(key) && row.answer==='yes') || (key==='extra' && row.answer==='no'))) {
         flag(step,'source',phrase('Doplňte zdroj alebo označenie podkladu. {label}'), {label});
@@ -217,6 +228,9 @@ export function screenIssues(p, translate = t) {
       flag(4,'scope',phrase('{place} · Uveďte štát, príslušný orgán a rozsah spracúvania.'),{place});
     if (!present(c.source) || !validDate(c.date))
       flag(4,'countrySource',phrase('{place} · Doplňte zdroj a dátum kontroly zoznamov.'),{place});
+    else if (genericSource(c.source)) issues.push({step:4,message:place+' · '+(translate.locale==='en'?
+      'Identify the official list and relevant entry or where you checked for the list. “Internet” alone is too vague.':
+      'Uveďte oficiálny zoznam a jeho konkrétny bod alebo kde ste dostupnosť zoznamu preverili. Samotné „internet“ nestačí.')});
     if (!present(c.reason)) flag(4,'listReason',phrase('{place} · Doplňte dôvody a konkrétne podmienky oboch zoznamov.'),{place});
     if (c.required === 'yes' && c.excluded === 'yes')
       flag(4,'listConflict',phrase('{place} · Operácia je označená na oboch zoznamoch. Porovnajte ich podmienky a odlíšte jednotlivé operácie.'),{place});
@@ -224,6 +238,9 @@ export function screenIssues(p, translate = t) {
   if (s.recheck) issues.push({step:5,message:translate.locale==='en'
     ?'The underlying answers changed. Review the recorded conclusion again.'
     :'Podklady sa zmenili. Znovu skontrolujte zaznamenaný záver.'});
+  if (allNegative(s) && !s.zeroReviewed) issues.push({step:5,message:translate.locale==='en'?
+    'Check the nine negative answers against the description and confirm your review.':
+    'Porovnajte všetkých deväť záporných odpovedí s opisom a potvrďte kontrolu.'});
   if (unresolved(s.outcome)) flag(5,'outcome',phrase('Záver o potrebe DPIA zostáva otvorený.'));
   if (!present(s.reason)) flag(5,'reason',phrase('Odôvodnite záver vzhľadom na konkrétne spracúvanie.'));
   if (!present(s.author) || !validDate(s.date)) flag(5,'author',phrase('Uveďte autora a dátum posúdenia.'));
@@ -284,6 +301,7 @@ function decisionRows(s,group,translate) {
     const cite = group === 'legal' ? phrase('Čl. ')+legalRefs[key] : String(index+1);
     result[key] = [
       cite, labels[key], valueOf(options,row.answer,translate), row.reason.trim(),
+      row.reviewReason && (translate.locale==='en'?'Reason from an earlier answer. Review pending.':'Dôvod zo skoršej odpovede čaká na kontrolu.'),
       line(translate('screening.source',phrase('Zdroj')),row.source),
       inactive && translate('screening.inactive',phrase('Odpoveď mimo aktuálneho postupu treba preveriť.'))
     ].filter(Boolean).join(' · ');
@@ -310,7 +328,16 @@ export function guidanceFor(p,translate=t,gaps=screenIssues(p,translate)) {
 
 function adviceText(p,translate) {
   const advice=guidanceFor(p,translate);
-  return (translate.locale==='en'?'AgentDPIA guidance':'Odporúčanie AgentDPIA')+' · '+advice.title;
+  return join((translate.locale==='en'?'AgentDPIA guidance':'Odporúčanie AgentDPIA')+' · '+advice.title,
+    screeningLimit(translate.locale), descriptionHint(p.screening,translate.locale), zeroStatus(p.screening,translate.locale));
+}
+
+function zeroStatus(s,locale) {
+  if (!allNegative(s)) return '';
+  if (!s.zeroReviewed) return locale==='en'?'Review of the nine negative answers is pending.':
+    'Kontrola deviatich záporných odpovedí čaká na potvrdenie.';
+  return locale==='en'?'The reviewer confirmed checking all nine negative answers against the description.':
+    'Používateľ potvrdil kontrolu všetkých deviatich záporných odpovedí podľa opisu.';
 }
 
 export function screenPrompts(p, translate = t) {
@@ -384,12 +411,17 @@ export function screenReport(p,schema,esc) {
   blocks.push('**' + (issues.length ?
     tr('screening.report.open',phrase('Rozpracované. Otvorené body · {count}'),{count:issues.length}) :
     tr('screening.report.filled',phrase('Záznam je vyplnený. Záver podlieha odbornej kontrole.'))) + '**');
+  if(s.recheck) blocks.push(tr.locale==='en'?'**Sources have changed. Reassess the recorded conclusion against the current operation before relying on it.**':
+    '**Podklady sa zmenili. Pred použitím záveru znovu posúďte, či zodpovedá aktuálnemu postupu.**');
   plain(tr('screening.report.limit',phrase('Tento záznam zachytáva odôvodnenie potreby DPIA. Nenahrádza úplnú DPIA ani rozhodnutie o spustení spracúvania.')));
   plain(context(s,tr));
   const advice=guidanceFor(p,tr,issues);
   const en=tr.locale==='en';
   blocks.push('## '+(en?'AgentDPIA guidance':'Odporúčanie AgentDPIA'));
   plain(advice.title);
+  plain(screeningLimit(tr.locale));
+  plain(descriptionHint(s,tr.locale));
+  plain(zeroStatus(s,tr.locale));
   plain(advice.summary);
   if(advice.reasons.length) plain(advice.reasons.map(r=>'• '+r).join('\n'));
   if(advice.checks.length) {

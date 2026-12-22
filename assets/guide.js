@@ -1,4 +1,5 @@
 import {conflictingAnswer} from './context-state.js';
+import {selectionRisks} from './context-risks.js';
 import {readyRecord} from './reuse.js';
 import {pendingFor,stale,uncertainCue,routingGap} from './adaptive-state.js';
 import {decisionGap,decisionConflict,hasDecisionResponse} from './decision-gap.js';
@@ -407,6 +408,7 @@ export function checks(p) {
 const pickedAny = (p, id, keys) => p.fields[id].status !== 'na' && keys.some(k => p.fields[id].choices.includes(k));
 export function suggested(p) {
   const focused = new Map();
+  for(const [id,{reason}] of selectionRisks(p,t.locale)) focused.set(id,reason);
 
   function add(ids, why) {
     for (const id of ids.split(' '))

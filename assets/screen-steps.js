@@ -3,6 +3,7 @@ import {h} from './ui.js';
 import {action,div,para,jump,icon,fold} from './components.js';
 import {caseBasis,offerCases,confirmCases,unlinkCase,effectiveScreening} from './screen-links.js';
 import {guidanceFor} from './screening.js';
+import {descriptionHint,screeningLimit} from './screen-advice.js';
 
 const say=(sk,en)=>t.locale==='en'?en:sk;
 const sections={
@@ -133,6 +134,7 @@ export function highHelp(s) {
 // short even when a screening was opened before answering the first question.
 export function adviceCard(p,stages,{record=false,continueAction=null}={}) {
   const a=guidanceFor(p);
+  const prompt=descriptionHint(p.screening,t.locale);
   const titleId='advice-heading';
   const warning=div('advice-warning',icon('alert'),para(a.warning));
   warning.hidden=!a.warning;
@@ -151,7 +153,7 @@ export function adviceCard(p,stages,{record=false,continueAction=null}={}) {
   }
   const jumpToChoice=record?jump(say('Zaznamenať vlastný záver','Record your conclusion'),'screening/5','textlink','edit'):
     action(say('Prejsť k vlastnému záveru','Go to your conclusion'),()=>{
-      const select=document.querySelector('#screen-outcome');
+      const select=document.querySelector('[data-zero-review]:not(:checked)') || document.querySelector('#screen-outcome');
       select.focus();select.scrollIntoView({block:'center'});
     },'textlink','edit');
   const more=a.checks.length ? jump(a.reviewOnly?say('Skontrolovať podklady','Review evidence'):say('Doplniť informácie','Complete missing information'),
@@ -167,6 +169,8 @@ export function adviceCard(p,stages,{record=false,continueAction=null}={}) {
     div('advice-top',div('advice-icon',icon({required:'shield',recommend:'list',none:'checked',unclear:'search'}[a.kind])),
       div('',para(say('Odporúčanie AgentDPIA','AgentDPIA guidance'),'kicker'),h('h2',{id:titleId},a.title))),
     para(a.summary,'advice-summary'),
+    para(screeningLimit(t.locale),'hint'),
+    prompt?div('screen-language-hint',para(prompt),jump(say('Skontrolovať odpovede','Check answers'),'screening/2','textlink','edit')):null,
     a.reasons.length ? h('ul',{class:'advice-reasons'},a.reasons.map(text=>h('li',{},text))):null,
     checks,div('advice-next',h('strong',{},say('Ďalší krok','Next step')),para(a.next)),
     actions,warning);

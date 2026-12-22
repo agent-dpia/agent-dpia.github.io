@@ -26,6 +26,32 @@ const textFor = locale => (sk,en)=>locale==='en'?en:sk;
 const filled = str => Boolean(str?.trim());
 const unknown = code => !code || code==='open';
 
+// These word matches are prompts to review the description. They do not select
+// a criterion, contribute to the signal count or establish a legal conclusion.
+const normalized=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase();
+const reviewWords={
+  scoring:/\b(?:skore|skorov\w*|skoruj\w*|hodnot\w*|score\w*|scoring|rank\w*|evaluat\w*|profil\w*|bodov\w*)\b/,
+  decision:/\b(?:automat\w*|zamiet\w*|odmiet\w*|vyrad\w*|reject\w*|declin\w*|denied|deny)\b/,
+  sensitive:/\b(?:zdrav\w*|diagno\w*|medic\w*|health\w*|biometri\w*)\b/,
+  vulnerable:/\b(?:deti|detom|detmi|dieta\w*|zamestn\w*|uchadzac\w*|kandidat\w*|nabor\w*|child\w*|minors?|staff|employee\w*|applicant\w*|candidate\w*|recruit\w*|hiring)\b/
+};
+export const allNegative=s=>Object.keys(labels).every(key=>s.criteria[key].answer==='no');
+export function descriptionHint(s,locale='sk') {
+  const say=textFor(locale);
+  const description=normalized(s.operation);
+  const topics=Object.keys(reviewWords).filter(key=>s.criteria[key].answer==='no' && reviewWords[key].test(description));
+  if(!topics.length) return '';
+  return say('Niektoré slová v opise naznačujú, že treba preveriť záporné odpovede. Overte najmä ',
+    'Some words in the description suggest a second look at your negative answers. In particular, review ')+
+    topics.map(key=>say(...labels[key])).join(', ')+say('. Ide o slovnú pomôcku. Význam viet posúďte sami.',
+      '. This is a keyword hint. Check what the text actually means.');
+}
+export const screeningLimit=locale=>textFor(locale)(
+  'Odporúčanie vychádza z označených možností. Aplikácia neporovnala vecný význam odpovedí s opisom operácie ani neoverila odkazy.',
+  'The guidance is based on your selections. The app has not checked whether the answers match the meaning of the description or verified the sources.');
+export const genericSource=text=>/^(?:internet|web|www|online|google|n\/?a|none|ziadny|-)$/u.test(normalized(text).trim().replace(/[.!?]+$/,''));
+export const genericReason=text=>/^(?:netyka sa(?: nas| ma)?|neuplatnuje sa|n\/?a|not applicable|does not apply(?: to us)?|no|nie|-)$/u.test(normalized(text).trim().replace(/[.!?]+$/,''));
+
 // A human may take the final decision in (a). A private message alone
 // does not establish that the data fall under Art. 9 or 10 in (b).
 function inconsistentFacts(s) {
@@ -178,7 +204,7 @@ export function screenAdvice(s,locale='sk',gaps=[]) {
       say('Preverte uvedené body. Ak pochybnosti pretrvávajú, odporúčame vykonať DPIA.',
         'Check the points listed. If in doubt, we recommend carrying out a DPIA.')],
     none:[
-      say('Nezistili sme dôvod povinnej DPIA','No ground for a mandatory DPIA identified'),
+      say('Z označených odpovedí nevyplýva dôvod povinnej DPIA','Your selections do not indicate a ground for a mandatory DPIA'),
       say('V odpovediach neuvádzate pravdepodobné vysoké riziko ani iný dôvod povinnosti. Spracúvanie tým nie je schválené.',
         'Your answers indicate no likely high risk or other mandatory ground. This does not authorise processing.'),
       say('Zdôvodnite záver a určte, pri akej zmene ho znovu posúdite.',

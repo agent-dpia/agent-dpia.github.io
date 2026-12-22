@@ -6,6 +6,7 @@ import {
   serializeBackup, checkProject, exportMarkdown, reviewProject
 } from '../assets/model.js';
 import {complete, newGuide} from '../assets/guide.js';
+import {setLanguages} from '../assets/i18n.js';
 import {projectedSheet} from '../assets/projections.js';
 import {renderMarkdown, configureSources} from '../assets/markdown.js';
 import {
@@ -55,8 +56,11 @@ test('Samostatný screening začína prázdny a počet kritérií neurčuje výs
   }
   assert.match(exportMarkdown(p,schema),/Rozpracované/);
   const completed = filled();
+  assert.ok(screenIssues(completed).some(x=>x.step===5 && /deväť/.test(x.message)));
+  completed.screening.zeroReviewed=true;
   assert.deepEqual(screenIssues(completed),[]);
   assert.equal(checkProject(completed,schema).length,0);
+  delete completed.screening.zeroReviewed;
   completed.screening.criteria.scale.answer='open';
   assert.equal(screenIssues(completed)[0].step,2);
   assert.equal(completed.screening.outcome,'voluntary');
@@ -101,6 +105,7 @@ test('Neoverený zoznam druhého štátu zostane otvorený v oboch kartách, sú
 test('Výnimka podľa čl. 35 ods. 10 ostáva podmienená všetkými odpoveďami a podkladmi',()=>{
   const p = filled();
   const s = p.screening;
+  s.zeroReviewed=true;
   s.outcome='exempt';
   const conflict = () => screenIssues(p).some(i=>i.step===5 && i.message.includes('výnimku'));
   assert.ok(conflict());
@@ -209,6 +214,7 @@ test('Ručná karta aj screening majú vždy jednotný stav bez starého prepín
   assert.equal(complete(manual,'F09'),false);
   assert(checkProject(manual,schema).some(x=>x.path==='worksheets.k02.prompts.v3'));
   const paired=continueToDpia(filled());
+  paired.screening.zeroReviewed=true;
   paired.fields.F09.status='working';
   paired.fields.F09.text='Doplnenie';
   assert.equal(complete(paired,'F09'),true);
@@ -228,4 +234,47 @@ test('Vlastné adresy sa v dokumentoch zobrazia ako text a zostanú v zálohe',(
     assert.doesNotMatch(html,/href="[^"]*ukazka\.invalid/);
   }
   assert.equal(validateBackup(serializeBackup([p],schema),schema).projects[0].screening.operation,p.screening.operation);
+});
+
+test('HireFast refuses a clean negative with placeholders and flags the description without inventing answers',()=>{
+  const p=filled(),s=p.screening;
+  s.outcome='unnecessary';
+  s.operation='AI dáva životopisom skóre od 0 do 100 a automaticky zamietne uchádzačov pod 40 bodov.';
+  s.countries[0].source='internet';
+  for(const row of Object.values(s.criteria)) row.reason='Netýka sa nás.';
+  const before=structuredClone(s);
+  const issues=screenIssues(p);
+  assert.equal(issues.filter(x=>x.step===2).length,9);
+  assert.ok(issues.some(x=>x.step===4 && x.message.includes('internet')));
+  assert.ok(issues.some(x=>x.step===5 && x.message.includes('deväť')));
+  try {
+    for (const lang of ['sk','en']) {
+      setLanguages('sk',lang);
+      const doc=exportMarkdown(p,schema,'screening');
+      assert.match(doc,lang==='sk'?/Rozpracované/:/In progress/);
+      assert.match(doc,lang==='sk'?/slovnú pomôcku/:/keyword hint/);
+      assert.match(doc,lang==='sk'?/neporovnala/:/has not checked/);
+      assert.match(doc,lang==='sk'?/zraniteľnom postavení/:/vulnerable position/);
+      assert.doesNotMatch(doc,/Nezistili sme dôvod|No ground for a mandatory DPIA identified/);
+    }
+  } finally {setLanguages('sk');}
+  assert.deepEqual(s,before);
+});
+
+test('Legacy records reopen zero-indicator review, the check and stale reasons survive JSON restore',()=>{
+  const p=filled(),s=p.screening;
+  const roundtrip=()=>validateBackup(serializeBackup([p],schema),schema).projects[0];
+  assert.ok(screenIssues(roundtrip()).some(x=>/deväť/.test(x.message)));
+  s.zeroReviewed=true;
+  assert.deepEqual(screenIssues(roundtrip()),[]);
+  s.criteria.scale.reviewReason='yes';
+  assert.equal(screenIssues(roundtrip())[0].step,2);
+  assert.match(exportMarkdown(p,schema),/Dôvod zo skoršej odpovede/);
+  assert.match(screenPrompts(p).v5,/Dôvod zo skoršej odpovede/);
+  for(const patch of [x=>x.zeroReviewed=false,x=>x.zeroReviewed=1,x=>x.criteria.scoring.answer='yes',
+    x=>x.criteria.scale.reviewReason='maybe',x=>x.criteria.scale.reason='']){
+    const invalid=JSON.parse(serializeBackup([p],schema));
+    patch(invalid.projects[0].screening);
+    assert.throws(()=>validateBackup(JSON.stringify(invalid),schema));
+  }
 });

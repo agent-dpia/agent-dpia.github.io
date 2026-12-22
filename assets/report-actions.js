@@ -10,6 +10,7 @@ import {answerNote, decisionAdvice, decisionLabel, sameText, openQuestions} from
 import {outcomeLabels} from './screening.js';
 import {changeMessage} from './defaults.js';
 import {firstFollowUp} from './adaptive-report.js';
+import {reviewSources} from './context-ledger.js';
 import {worklist} from './worklist.js';
 
 const label = (sk, en) => t.locale === 'en' ? en : sk;
@@ -125,6 +126,19 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
     clean(d.conditions) && join(label('Podmienky','Conditions'),d.conditions),
     note.conditions && join(label('Podmienky v DPIA','Conditions in the DPIA'),note.conditions),
     note.decision);
+  const affected=new Set(['F14','F13','F20','F38','F43','F47','F51','F56','F57'].flatMap(id=>reviewSources(p,id)));
+  const changes=[
+    affected.has('F14') && label('účel','purpose'),
+    affected.has('F19') && label('postup alebo oprávnenia AI','workflow or AI permissions'),
+    affected.has('F13') && label('ľudia alebo údaje','people or data')
+  ].filter(Boolean);
+  if(changes.length || p.screening?.recheck || reviewSources(p,'F57').length || reviewSources(p,'F51').length)
+    block(label('Podklady sa zmenili','Sources have changed'),
+      changes.length && join(label('Zmena na kontrolu','Change to review'),changes.join(', ')),
+      p.screening?.recheck && label('Opätovne posúďte záver screeningu.','Reassess the screening conclusion.'),
+      reviewSources(p,'F51').length && label('Overte aktuálnosť rady DPO.','Check whether the DPO advice still applies.'),
+      label('Pred spustením overte, či pôvodné rozhodnutie ešte platí.',
+        'Before launch, check whether the original decision still applies.'));
   block(label('Stav posúdenia','Assessment status'),
     join(label('Potreba DPIA','Screening'),screen || missing,
       !complete(p,'F09') && label('Screening má otvorené body','Screening has open items')),
@@ -145,6 +159,8 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
       failed.length && label('Záznamy o zlyhaní', 'Failed test records') + ' · ' + failed.length),
     priority?.message,
     priority?.kind === 'failed' && (trial ? trial.actual : control?.results),
+    ...p.controls.filter(c=>c!==control && c.critical==='yes' && c.validation==='fail').slice(0,2).map(c=>
+      join(label('Ďalšia neúspešná kritická skúška','Another critical test failed'),c.title,c.results)),
     focus && focus.id !== 'G04' && join(focus.title, gateLabel(p.gates[focus.id]),p.gates[focus.id].reason));
   block(label('Riziko pre ľudí', 'Risk to people'),
     note.risk,
@@ -166,6 +182,8 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
       label('Radu k DPIA alebo dôvod jej absencie a reakciu prevádzkovateľa treba doplniť.',
         'Record the advice on the DPIA or explain its absence. Add the controller’s response.'));
   block(label('Predchádzajúca konzultácia podľa čl. 36','Prior consultation under Article 36'),
+    !p.risks.length && label('Chýbajú záznamy o rizikách. Záver o zostávajúcom riziku a potrebe konzultácie nie je podložený hodnotením rizík.',
+      'No risks recorded. The conclusion about residual risk and consultation lacks a recorded risk assessment.'),
     answer('F56') || label('Záver k čl. 36 chýba.','No Article 36 conclusion recorded.'),
     join(label('Výsledok kontroly pred rozhodnutím','Pre-decision check'),gateLabel(article),article.reason),
     high.length && join(label('Zaznamenané pretrvávajúce vysoké riziká','Recorded remaining high risks'),String(high.length)),

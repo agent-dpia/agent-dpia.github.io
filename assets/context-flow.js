@@ -56,6 +56,37 @@ const common={
 };
 
 const profiles={
+  hiring:{
+    trigger:row('Ako sa začne hodnotenie?','What starts the assessment?',
+      option('application','Prihláška na miesto','Job application',
+        'Uchádzač odošle prihlášku cez náborový portál.','An applicant applies through the recruitment portal.'),
+      option('review','Pokyn náborára','Recruiter request',
+        'Náborár spustí hodnotenie prihlášok.','A recruiter starts the application review.'),
+      option('cycle','Pravidelné hodnotenie','Scheduled assessment',
+        'Vedúci otvorí pravidelné hodnotenie zamestnancov.','A manager starts a scheduled employee assessment.')),
+    source:row('Aké podklady AI použije?','What information does the AI use?',
+      option('cv','Životopis','CV',
+        'AI číta životopis uchádzača.','The AI reads the applicant’s CV.'),
+      option('criteria','Požiadavky na pozíciu','Job requirements',
+        'AI použije požiadavky pre dané pracovné miesto.','The AI uses the requirements for the vacancy.'),
+      option('records','Záznamy o práci','Work records',
+        'AI pracuje so záznamami o práci zamestnanca.','The AI uses the employee’s work records.')),
+    action:row('Ako AI hodnotí ľudí?','How does the AI assess people?',
+      option('score','Skóre od 0 do 100','Score from 0 to 100',
+        'AI pridelí skóre od 0 do 100.','The AI assigns a score from 0 to 100.'),
+      option('rank','Poradie podľa kritérií','Ranking against criteria',
+        'AI zoradí ľudí podľa zvolených kritérií.','The AI ranks people against selected criteria.'),
+      option('match','Porovnanie s požiadavkami','Comparison with requirements',
+        'AI označí splnené a chýbajúce požiadavky.','The AI highlights requirements met and gaps.')),
+    review:row('Kto rozhodne o výsledku?','Who decides the outcome?',
+      option('recruiter','Výber náborárom','Recruiter selection',
+        'Náborár overí podklady a môže zmeniť výsledok pred rozhodnutím o postupe.',
+        'A recruiter checks the evidence and can override the result before deciding who advances.','human'),
+      option('reject','Automatické vyradenie pod 40 bodov','Automatic rejection below 40',
+        'Pri skóre pod 40 systém automaticky zamietne žiadosť bez kontroly človekom.',
+        'Below 40, the system rejects the application without human review.','auto'),lead),
+    fallback:row('Čo ak sa hodnotenie nepodarí?','What if the assessment fails?',handoff,stop,retry)
+  },
   'F14-06':{
     trigger:row('Ako sa začne vyhľadávanie?','What starts the search?',
       option('topic','Kolega vyberie tému','A colleague selects a topic',

@@ -106,9 +106,9 @@
 }
 @media print {
   @page { size:A4; margin:16mm }
-  #print-document.mode-brief .markdown { font-size:10pt; line-height:1.28 }
+  #print-document.mode-brief .markdown { font-size:10pt; line-height:1.24 }
   #print-document.mode-brief .markdown h1 { font-size:16pt; line-height:1.15; margin:0 0 7pt }
-  #print-document.mode-brief .markdown p { border:0; padding:0; margin:0 0 9pt; orphans:2; widows:2 }
-  #print-document.mode-brief .markdown strong { color:#07554e; font-size:11pt; line-height:1.55 }
+  #print-document.mode-brief .markdown p { border:0; padding:0; margin:0 0 6pt; orphans:2; widows:2 }
+  #print-document.mode-brief .markdown strong { color:#07554e; font-size:11pt; line-height:1.35 }
   #print-document .markdown { overflow-wrap:anywhere }
 }

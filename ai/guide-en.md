@@ -1,4 +1,4 @@
-# AgentDPIA 2.5 · Interview about the impact of AI on people
+# AgentDPIA · Interview about the impact of AI on people
 
 Help me prepare material for a data protection impact assessment (DPIA) of one specific deployment. Conduct the interview in English and give me a draft for AgentDPIA. My organisation remains responsible for the assessment and decision.
 

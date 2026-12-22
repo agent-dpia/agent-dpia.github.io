@@ -3,6 +3,10 @@ let registration = null,
   deferredInstall = null,
   lastStatus = null;
 const listeners = new Set();
+// A worker activated in another tab can take control while this document
+// still runs the old code. Never force other tabs to reload their drafts.
+let currentWorker = null;
+let needsReload = false;
 const notify = status => {
   lastStatus = status;
   for (const fn of listeners) fn(status);
@@ -55,7 +59,7 @@ export async function refreshOfflineStatus() {
     const status = await messageWorker('STATUS');
     if (status) notify({
       ...status,
-      update: !!registration?.waiting
+      update: needsReload || !!registration?.waiting
     });
     return status;
   } catch {
@@ -68,7 +72,7 @@ export async function refreshOfflineStatus() {
 }
 export async function activateUpdate() {
   const waiting = registration?.waiting;
-  if (!waiting) return false;
+  if (!waiting) return needsReload;
   // Reload only after the new worker really controls this page.
   return new Promise((resolve, reject) => {
     const finish = () => {
@@ -94,17 +98,34 @@ export async function initializePWA() {
     return;
   }
   try {
+    currentWorker = navigator.serviceWorker.controller;
     registration = await navigator.serviceWorker.register('./sw.js', {
       scope: './',
       updateViaCache: 'none'
     });
-    registration.addEventListener('updatefound', () => {
+    const watchInstall = () => {
       const worker = registration.installing;
       worker?.addEventListener('statechange', () => {
         if (worker.state === 'installed') refreshOfflineStatus();
       });
+    };
+    registration.addEventListener('updatefound', watchInstall);
+    watchInstall();
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const next = navigator.serviceWorker.controller;
+      if (currentWorker && currentWorker !== next && next) needsReload = true;
+      currentWorker = next;
+      refreshOfflineStatus();
     });
-    navigator.serviceWorker.addEventListener('controllerchange', () => refreshOfflineStatus());
+    let lastCheck = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (registration.waiting || needsReload) refreshOfflineStatus();
+      else if (navigator.onLine && Date.now() - lastCheck >= 60 * 60 * 1000) {
+        lastCheck = Date.now();
+        registration.update().catch(() => {});
+      }
+    });
     navigator.serviceWorker.ready.then(() => refreshOfflineStatus());
     await refreshOfflineStatus();
   } catch {

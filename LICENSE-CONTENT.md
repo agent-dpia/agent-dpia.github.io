@@ -2,6 +2,8 @@
 
 **AgentDPIA — Tomáš Mičo, 2026.**
 
+AgentDPIA slúži na posúdenie podľa GDPR. Zákazy a klasifikáciu rizika podľa aktu o umelej inteligencii (EÚ) 2024/1689 overte samostatne. Ide o nezávislý projekt autora. Aplikácia ani jej výstupy nie sú nástrojom ani stanoviskom ÚOOÚ SR, EDPB či iného orgánu.
+
 ## Vaše údaje a vypracované DPIA
 
 Vaše DPIA a vložené údaje zostávajú iba lokálne vo vašom prehliadači. Aplikácia ich neodosiela autorovi ani na server. Autor k nim cez aplikáciu nemá prístup, nezískava k nim žiadne práva a neuplatňuje si práva k vašim odpovediam, dôkazom ani vlastným záverom. O exportovaní a zdieľaní rozhodujete vy.
