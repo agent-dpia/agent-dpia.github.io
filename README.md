@@ -1,4 +1,4 @@
-# AgentDPIA 0.3.3 beta
+# AgentDPIA 0.3.4 beta
 
 [English user guide](README.en.md)
 
@@ -20,6 +20,13 @@ Pomenujte spracúvanie, označte relevantné oblasti a uveďte, či pri ňom pou
 - Katalóg a kontrola úplnosti pracujú s rovnakým výberom. Pridajte aj vlastné riziká. Úplná pôvodná metodika vrátane technických príkladov o AI je vždy prístupná v časti **Zdroje**. Názvy v sprievodcovi, otázky a scenáre prispôsobené rozsahu sú autorské formulácie so zachovanými identifikátormi. Pri zdieľaní skontrolujte aj históriu a súbory so zdrojmi.
 
 ## Čo robiť pri upozornení
+
+- Pri prvom dopĺňaní údajov skontrolujte príbuzné odpovede spoločne. Skoršie potvrdenie, rozpor alebo zmenený podklad si môžu vyžiadať samostatné preverenie. Otvorené kontroly sa po obnove zachovajú.
+- V kroku 7 môžete pri oprávnenom záujme uviesť tri časti posúdenia alebo odkaz na už existujúci dokument s rozsahom a výsledkom. Pri viacerých účeloch ich odlíšte v tabuľke. Vyplnenie nerieši otázku, či sa citovaný predpis uplatňuje na vaše spracúvanie.
+- V kroku 9 odlíšte schválenie úkonu od skutočnej možnosti zasiahnuť do rozhodnutia pred jeho účinkom. Pri výlučne automatizovanom rozhodovaní so závažným účinkom overte výnimku a záruky.
+- Ak ste neurčili zodpovednú osobu, v kroku 13 najskôr overte povinnosť a uveďte dôvod. Ak chýba stanovisko určenej osoby, nechajte odpoveď otvorenú.
+- V krokoch 15 a 16 porovnajte hodnotenie rizík s plánovaným postupom. Pri zmene oprávnení, dodávateľa alebo skúšky overte platnosť starších výsledkov. Pôvodný záznam zostáva dostupný. Potvrdenie kontroly nenahrádza úspešnú skúšku.
+- Pri platformovej práci overte definíciu, miesto výkonu práce a systémy používané platformou. Upozornenie podľa opisu doplňte výslovným posúdením. Národné pomôcky závisia od krajiny v screeningu, dátumu a okolností prípadu. Jazyk rozhrania neurčuje príslušné právo.
 
 Ak v screeningu vylúčite citlivé údaje a v kroku 3 potom označíte údaje o zdraví, porovnajte obe odpovede. Opravte nesprávnu voľbu a skontrolujte aj nadväzujúce odpovede, dôvody a záver. Upozornenie sa môže zobraziť aj pri obnovenej zálohe. Aplikácia ponechá pôvodné rozhodnutie na kontrolu a sama ho nezmení. Porovnáva vybrané odpovede. Aj voľný text skontrolujte sami.
 
@@ -135,7 +142,9 @@ Pri každom úkone vyberte účely, ktorým slúži. Zaznamenajte oprávnenia, s
 
 ## Údaje a zálohy
 
-Pred importom skontrolujte, či je v päte uvedené **AgentDPIA 0.3.3 beta**. V zálohe JSON má toto vydanie označenie `"appVersion": "0.3.3-beta"`. Pole `version` označuje formát zálohy. Metodika má samostatné číslo vydania 0.4. Pôvodný súbor si ponechajte.
+Pri prvom otvorení si prehliadač automaticky uloží súbory aplikácie a podklady na prácu offline. Vymazaním údajov stránky môžete odstrániť aj svoje záznamy. Najprv si ich zálohujte.
+
+Pred importom skontrolujte, či je v päte uvedené **AgentDPIA 0.3.4 beta**. V zálohe JSON má toto vydanie označenie `"appVersion": "0.3.4-beta"`. Pole `version` označuje formát zálohy. Metodika má samostatné číslo vydania 0.4. Pôvodný súbor si ponechajte.
 
 Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adresy aplikácie. Aplikácia ich neposiela autorovi, serveru ani vzdialenému modelu a neobsahuje analytiku. Autor prostredníctvom aplikácie nezískava prístup k odpovediam ani práva k vypracovaným DPIA. Pri návšteve aplikácie na GitHub Pages zaznamenáva GitHub z bezpečnostných dôvodov [IP adresu návštevníka](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). Aplikácia žiada prehliadač vypnúť kontrolu pravopisu v textových poliach. Skontrolujte aj nastavenia prehliadača, klávesnice a rozšírení. Otvorenie externého zdroja vedie na stránku jeho vydavateľa.
 
@@ -157,7 +166,7 @@ V Safari môžu miestne dáta po siedmich dňoch používania prehliadača bez i
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 0.3.3 beta** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 0.3.4 beta** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

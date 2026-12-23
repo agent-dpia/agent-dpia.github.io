@@ -1,3 +1,4 @@
+import {interestGap,exceptionGap,approvalMismatch,approvalQuestion} from './legal-review.js';
 import {sensitiveGap} from './jurisdiction.js';
 import {mode} from './profile.js';
 import {conflictingAnswer} from './context-state.js';
@@ -10,6 +11,7 @@ import {signalOpen} from './follow-ups.js';
 import {phrase, bindLabels, t} from './i18n.js';
 import {changeMessage} from './defaults.js';
 import {consistencyIssues} from './consistency.js';
+import {consultationGap,getDecisionReview} from './decision-review.js';
 import {screeningGap} from './projections.js';
 import {screenIssues, screenText} from './screening.js';
 import {purposeText, purposeGaps, basisOption} from './purposes.js';
@@ -197,7 +199,7 @@ export function plainOption(o,translate=t) {
     phrase(friendly[o.id]) || o.label.replace(/^(?:Príklad na konkretizovanie: |Example to adapt – )/, '')).trim();
   return value.charAt(0).toLocaleUpperCase(translate.locale||t.locale)+value.slice(1);
 }
-export const plainTitle = (f, translate = t) => f.universal ? f.title : translate('fields.'+f.id, ({
+export const plainTitle = (f, translate = t) => f.id==='F27' && translate.locale!=='en' ? 'Osobitné kategórie a údaje podľa čl. 10 vrátane priestupkov' : f.universal ? f.title : translate('fields.'+f.id, ({
   F06: phrase('Verzia posúdenia'),
   F09: phrase('Potreba posúdenia'),
   F13: phrase('Ľudia a ich údaje'),
@@ -242,9 +244,24 @@ export function fieldGap(p, id) {
     if(gap)return gap;
   }
   if (uncertainCue(p,id)) return en?'Clarify the uncertain answer first.':'Najprv overte odpoveď označenú „Neviem“.';
+  if(id==='F26'){
+    const gap=interestGap(p,t.locale);
+    if(gap)return gap;
+  }
+  if(id==='F33'){
+    const gap=exceptionGap(p,t.locale);
+    if(gap)return gap;
+  }
   const blocked=routingGap(p,id,t.locale);
   if(blocked) return blocked;
   if (id==='F57' && decisionConflict(p)) return decisionGap(p,t.locale);
+  if (id==='F53' && p.screening?.platform==='yes' && (a.status==='na' || a.choices.includes('F53-04')))
+    return en?'For platform work, document the requests for views from people performing the work and their representatives. Record a lack of replies separately.':
+      'Pri platformovej práci doložte vyžiadanie názorov pracujúcich aj ich zástupcov. Chýbajúcu odpoveď zaznamenajte osobitne.';
+  if (id==='F56') {
+    const gap=consultationGap(p,t.locale);
+    if(gap) return gap;
+  }
   if (a.status==='na' && (id==='F43' && p.risks.length || id==='F47' && p.controls.length))
     return en?'Review the exclusion against the linked records.':'Preverte vylúčenie vzhľadom na existujúce záznamy.';
   if (a.status === 'na' && purposeApplies(p,id)) return phrase('Pri tejto otázke sú vyplnené konkrétne účely. Preverte dôvod vylúčenia.');
@@ -260,9 +277,6 @@ export function fieldGap(p, id) {
     'Overte otvorenú otázku alebo ponechajte stav čakania na informáciu.';
   if (id==='F43' || id==='F47') return recordGap(p,id,t.locale);
   if (id==='F57') return decisionGap(p,t.locale);
-  if (id==='F56' && p.risks.some(r=>r.legalHigh==='uncertain' || (!r.legalHigh && r.residualLevel==='unknown')))
-    return en?'The remaining risk is uncertain. Keep consultation open until you assess it.':
-      'Zostávajúce riziko je neisté. Kým ho neposúdite, ponechajte otázku konzultácie otvorenú.';
   if (id==='F46' && p.risks.length && !recordGap(p,'F43',t.locale) &&
     p.risks.every(r=>r.inherentLevel!=='unknown' && r.inherentSeverity!=='unknown' && r.inherentLikelihood!=='unknown')) return '';
   if (id==='F48' && p.risks.length && p.risks.every(r=>r.residualLevel && r.residualLevel!=='unknown' &&
@@ -430,7 +444,14 @@ export function checks(p) {
       'controls.' + c.id + '.conflict', phrase('Deklarovaný úspech vyžaduje zavedenie, kritérium, výsledky a overený podklad.'), 'controls/' + p
       .controls.indexOf(c));
   }
-  list.push(...consistencyIssues(p));
+  const findings=consistencyIssues(p);
+  list.push(...findings);
+  const decisionReview=getDecisionReview(p,t.locale,findings);
+  if(decisionReview.reason) flag('decision.inputs.conflict',decisionReview.reason,'gates');
+  if(p.fields.F56.status==='answered' || p.fields.F56.status==='na'){
+    const gap=consultationGap(p,t.locale);
+    if(gap) flag('fields.F56.conflict',gap,'simple/15');
+  }
   if (p.decision.state === 'phase' && (list.length || Object.values(p.gates).some(x => x.result !== 'clear' || !x.reason.trim() || !['yes',
       'no'
     ].includes(x.applicability)) || p.controls.some(c => c.critical === 'yes' && c.validation !== 'pass') || !complete(p, 'F56'))) flag(

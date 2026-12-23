@@ -7,6 +7,8 @@ import {answerStates} from './definitions.js';
 import {effectiveScreening,validateLinks} from './screen-links.js';
 import {screenAdvice,adviceConflict,allNegative,criminalHint,descriptionHint,screeningLimit,genericSource,genericReason} from './screen-advice.js';
 import {legalLinks} from './scope.js';
+import {platformCheck,platformCue,platformRecord,platformDuties} from './platform-work.js';
+import {hasSlovakia} from './jurisdiction.js';
 
 // WP248 rev.01, III.B.a, pp. 9–11. Keep order and keys stable across languages.
 let criteria;
@@ -43,7 +45,7 @@ bindLabels(() => {
     a: [phrase('Vychádzajú závažné rozhodnutia zo systematického a rozsiahleho hodnotenia ľudí pomocou automatizovaného spracúvania?'),
       phrase('Čl. 35 ods. 3 písm. a). Hodnotenie osobných aspektov stojí na automatizovanom spracúvaní vrátane možného profilovania. Rozhodnutia majú právny alebo podobne závažný účinok. Posúďte aj prípady, keď rozhoduje človek.')],
     b: [phrase('Spracúvate vo veľkom rozsahu údaje podľa článku 9 ods. 1 alebo článku 10 GDPR?'),
-      phrase('Čl. 35 ods. 3 písm. b). Napríklad rozsiahle spracúvanie údajov o zdraví alebo údajov o odsúdeniach a trestných činoch.')],
+      phrase('Čl. 35 ods. 3 písm. b). Napríklad rozsiahle spracúvanie údajov o zdraví alebo údajov o uznaní viny za trestné činy a priestupky.')],
     c: [phrase('Sledujete verejne prístupné miesta systematicky a vo veľkom rozsahu?'),
       phrase('Čl. 35 ods. 3 písm. c). Posúďte prístupnosť miesta verejnosti, plánovitosť monitorovania a jeho rozsah.')],
     law: [phrase('Upravuje právny predpis konkrétne toto spracúvanie pri plnení právnej povinnosti alebo verejnej úlohy?'),
@@ -140,7 +142,8 @@ export function validateScreening(p, api) {
     if (value && !validDate(value)) invalid(path);
   };
   const template = freshScreening();
-  keys(s,[...Object.keys(template),...['shared','recheck','zeroReviewed'].filter(k=>Object.hasOwn(s,k))],'screening');
+  keys(s,[...Object.keys(template),...['shared','recheck','zeroReviewed','platform'].filter(k=>Object.hasOwn(s,k))],'screening');
+  if(Object.hasOwn(s,'platform') && !['yes','no','open'].includes(s.platform)) invalid('screening.platform');
   for (const [k,v] of Object.entries(template))
     if (typeof v === 'string') str(s[k],'screening.'+k);
   checkChoice(s.outcome,outcomes,'screening.outcome');
@@ -233,6 +236,10 @@ export function screenIssues(p, translate = t) {
   checkRows('legal', translate === t ? legalLabels : dictionary('legal',legal,0,translate), 3);
   const conflict=adviceConflict(s,translate.locale);
   if (conflict) issues.push({step:3,message:conflict});
+  if(s.platform==='open') issues.push({step:4,message:platformCheck(translate.locale)});
+  if(s.platform==='yes' && s.legal.high.answer==='no')issues.push({step:3,message:translate.locale==='en'?
+    'Review the negative answer about high risk against the confirmed platform work under Article 8 of Directive (EU) 2024/2831.':
+    'Preverte zápornú odpoveď o vysokom riziku vzhľadom na potvrdenú platformovú prácu podľa čl. 8 smernice (EÚ) 2024/2831.'});
   if (!s.countries.length) flag(4,'country',phrase('Pridajte príslušný štát a overte zoznamy dozorného orgánu.'));
   for (const [i,c] of s.countries.entries()) {
     const place = c.country.trim() || translate('screening.country',phrase('Štát č. {n}'),{n:i+1});
@@ -269,7 +276,7 @@ export function screenIssues(p, translate = t) {
   if (s.outcome === 'exempt' && !(hasExceptionBranch(s) && selected(s,'prior') && s.legal.extra.answer === 'no'))
     flag(5,'exception',phrase('Pre zvolenú výnimku podľa čl. 35 ods. 10 chýba potvrdenie všetkých súčasne požadovaných podmienok.'));
   if (['unnecessary','voluntary'].includes(s.outcome) &&
-      (['high','a','b','c'].some(key=>selected(s,key)) || s.countries.some(c=>c.required === 'yes') || ['law','prior','extra'].every(key=>selected(s,key))))
+      (s.platform==='yes' || ['high','a','b','c'].some(key=>selected(s,key)) || s.countries.some(c=>c.required === 'yes') || ['law','prior','extra'].every(key=>selected(s,key))))
     flag(5,'conflict',phrase('Záver sa rozchádza s uvedeným vysokým rizikom alebo prípadom povinnej DPIA. Preverte rozsah a prípadnú výnimku.'));
   // Lead with the unresolved difference so the first edit link points to it.
   return issues.sort((a,b)=>Number(!!b.guideField)-Number(!!a.guideField));
@@ -290,7 +297,9 @@ function context(s,translate) {
   return join(
     line(translate('screening.controller',phrase('Prevádzkovateľ')),s.controller),
     line(translate('screening.operation',phrase('Posudzovaná operácia')),s.operation),
-    line(translate('screening.sector',phrase('Odvetvie a pravidlá')),s.sector)
+    line(translate('screening.sector',phrase('Odvetvie a pravidlá')),s.sector),
+    platformRecord(s,translate.locale),
+    s.platform==='yes' && platformDuties(s,translate.locale)
   );
 }
 function conclusion(s, translate, issues) {
@@ -503,8 +512,12 @@ export function screenReport(p,schema,esc) {
   blocks.push(phrase('[GDPR](https://eur-lex.europa.eu/eli/reg/2016/679) · čl. 35 ods. 1 až 6, 10 a 11. ')+
     phrase('Pri výnimke tiež čl. 6 ods. 1 písm. c) a e).'));
   if(criminalHint(s,tr.locale,true)){
-    const source=legalLinks(tr.locale).find(item=>item.id==='ART10');
-    blocks.push('['+source.label+']('+source.url+')');
+    for (const source of legalLinks(tr.locale).filter(x=>['ART10','OFFENCES'].includes(x.id)))
+      blocks.push('['+source.label+']('+source.url+')');
+  }
+  if(s.platform ? s.platform!=='no' : platformCue(s)){
+    for (const source of legalLinks(tr.locale).filter(x=>x.id==='PLATFORM'||(x.id==='SK262'&&hasSlovakia(p))))
+      blocks.push('['+source.label+']('+source.url+')');
   }
   if(issues.some(issue=>issue.scopeKey) || Object.values(s.criteria).some(row=>row.scopeReview))
     plain(en?'Scope checks are editorial prompts based on WP248 rev.01, III.B.a and GDPR Arts. 4(14), 9 and 35. A selected type alone does not determine the need for a DPIA.':

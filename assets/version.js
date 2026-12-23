@@ -1,6 +1,6 @@
 // Release of the application that wrote the file. The backup format and
 // the edition of the DPIA methodology are independent identifiers.
-export const appVersion = '0.3.3-beta';
+export const appVersion = '0.3.4-beta';
 export const displayVersion = value => value.replace('-', ' ');
 export const appLabel = 'AgentDPIA ' + displayVersion(appVersion);
 

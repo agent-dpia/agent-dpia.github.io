@@ -11,7 +11,7 @@ import {nameOf} from './guide.js';
 import {checkProject} from './model.js';
 import {overviewFacts} from './overview.js';
 import {groups, stepInfo} from './simple-plan.js';
-import {adaptiveItems, kindLabel, activeKinds, openKinds} from './adaptive.js';
+import {adaptiveItems, kindLabel, activeKinds, openKinds, reviewGroups} from './adaptive.js';
 
 const say = (sk, en) => t.locale === 'en' ? en : sk;
 const stepLabel = n => say('Krok ', 'Step ') + n + ' · ' + stepInfo(n,t.locale).title;
@@ -228,18 +228,36 @@ function nextActions(p,queues,facts,left,gates) {
     group(say('Na čo čakám','What I’m waiting for'),front),
     group(say('Čo bude nasledovať','What comes next'),later));
 }
-function changedItems(p,recheck) {
-  const map=new Map();
+function changedItems(p,recheck,details) {
+  const map=reviewGroups(details,'change');
   for(const id of recheck)for(const source of reviewSources(p,id)){
-    if(!map.has(source))map.set(source,[]);
-    map.get(source).push(id);
+    const n=stepNumber(source);
+    if(!map.has(n))map.set(n,[]);
+    map.get(n).push({id,step:stepNumber(id),primary:true});
   }
-  return !map.size?null:div('assist-alert',h('strong',{},say('Znovu skontrolovať','Review again')+' · '+recheck.length),
-    para(say('Vaše odpovede zostali uložené. Skontrolujte ich vzhľadom na zmenu podkladu.',
-      'Your answers are saved. Check them against the changed input.')),
-    [...map].map(([source,targets])=>div('change-source',
-      h('strong',{},say('Zmena v kroku ','Change in step ')+stepNumber(source)+' · '+stepInfo(stepNumber(source),t.locale).title),
-      div('assist-links',targets.map(id=>jump(stepLabel(stepNumber(id)),'simple/'+stepNumber(id),'textlink','chevron'))))));
+  const count=new Set([...map.values()].flat().map(x=>x.id)).size;
+  return !count?null:div('assist-alert',h('strong',{},say('Znovu skontrolovať','Review again')+' · '+count),
+    para(say('Odpovede zostali uložené. Pri každej zmene overte, či súvisiace závery stále platia.',
+      'Your answers are saved. For each change, check whether the related conclusions still apply.')),
+    [...map].map(([n,targets])=>h('details',{class:'change-source work-topic',open:map.size===1},
+      h('summary',{},h('strong',{},say('Zmena v kroku ','Change in step ')+n+' · '+stepInfo(n,t.locale).title),icon('down')),
+      div('assist-links',targets.map(item=>item.primary ?
+        jump(stepLabel(item.step),'simple/'+item.step,'textlink','chevron'):
+        jump(say('Krok ','Step ')+item.step+' · '+nameOf(item.id),detailRoute(item),'textlink','chevron'))))));
+}
+
+function laterDetails(details) {
+  const map=reviewGroups(details,'context');
+  if(!map.size) return null;
+  return div('review-panel',
+    h('details',{class:'work-topic','data-initial-context':map.size},
+      h('summary',{},h('strong',{},say('Čo ste doplnili neskôr','Details added later')),icon('down')),
+      para(say('Tieto údaje ste zadali prvýkrát po potvrdení súvisiacich odpovedí. Pri čítaní dokumentu skontrolujte, či spolu súhlasia. Opätovné potvrdenie sa nevyžaduje.',
+        'You first entered these details after confirming related answers. Check their consistency when reading the document. No repeat confirmation is required.'),'hint'),
+      [...map].map(([n,targets])=>div('change-source',
+        h('strong',{},stepLabel(n)),
+        div('assist-links',say('Súvisiace kroky','Related steps'),
+          [...new Set(targets.map(row=>row.step))].map(step=>jump(stepLabel(step),'simple/'+step,'textlink','chevron')))))));
 }
 // The summary projects existing checks. A completed interview never closes a
 // separate record, accepts an exclusion or changes a controller's decision.
@@ -347,8 +365,9 @@ export function simpleReview({p, s}) {
       div('review-next', para(urgent ? say('Prednostne overte', 'Check this first') : say('Ďalší krok', 'Next step'), 'kicker'),
         h('strong', {}, action.message),
         jump([say('Pokračovať', 'Continue'), icon('arrow')], action.route, 'link-button primary'))),
-    changedItems(p,recheck),
+    changedItems(p,recheck,details),
     nextActions(p,queues,facts,left,gates),
+    laterDetails(details),
     h('details',{class:'review-details'},
       h('summary',{},icon('list'),say('Všetky otázky, úlohy a odborné kontroly','All questions, tasks and detailed checks'),icon('down')),
       para(say('Počty sa prekrývajú. Jedna odpoveď môže pomôcť pri viacerých kontrolách.',

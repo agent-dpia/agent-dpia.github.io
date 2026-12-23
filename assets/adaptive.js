@@ -3,6 +3,7 @@ import {complete, fieldGap, nameOf} from './guide.js';
 import {hasEntry} from './answer-progress.js';
 import {ruleFor,cueQuestion} from './adaptive-rules.js';
 import {signalAnswers} from './follow-ups.js';
+import {groups,stepInfo} from './simple-plan.js';
 import {steps, dependencies, tasksFor, stale, uncertainCue} from './adaptive-state.js';
 export {RULE_VERSION} from './adaptive-state.js';
 
@@ -16,6 +17,31 @@ const labels={
 export const kindLabel=(kind,lang='sk')=>labels[kind]?.[lang==='en'?1:0]||'';
 export const activeKinds=['review','ask','verify','confirm','supplement','exclude'];
 export const openKinds=[...activeKinds,'waiting','later'];
+const sourceStep=new Map(groups.flatMap((ids,index)=>ids.map(id=>[id,index+1])));
+
+// Show each source step once, and only the events since the last decision
+// on this answer. The full history is retained in the audit export.
+function sourceSteps(item,action) {
+  const found=new Set();
+  for(let i=item.history.length-1;i>=0;i--) {
+    const event=item.history[i];
+    if(['assess','exclude','reopen'].includes(event.action)) break;
+    if(event.cue || event.action!==action) continue;
+    for (const id of event.sources) if(id!==item.id && sourceStep.has(id)) found.add(sourceStep.get(id));
+  }
+  return [...found].sort((a,b)=>a-b);
+}
+export function reviewGroups(items,action) {
+  const bySource=new Map();
+  for(const item of items) {
+    if(action==='context' ? !['done','na'].includes(item.kind) : item.kind!=='review') continue;
+    for(const n of sourceSteps(item,action)) {
+      if(!bySource.has(n)) bySource.set(n,[]);
+      bySource.get(n).push(item);
+    }
+  }
+  return new Map([...bySource].sort(([a],[b])=>a-b));
+}
 function historyFor(p,id,lang) {
   const en=lang==='en';
   return (p.guide?.routing?.[id]?.history||[]).map(event=>{
@@ -55,11 +81,15 @@ export function adaptiveItem(p,id,lang='sk') {
   if(item.linked.some(r=>!r.valid)) return {...item,kind:'review',reason:fieldGap(p,id)||rule.reason};
   if(rule.conflict) return {...item,kind:'review'};
   if(uncertainCue(p,id)) return {...item,kind:'waiting'};
-  if(stale(p,id) || a.status==='na' || a.status==='answered') {
-    return {...item,kind:'review',reason:stale(p,id) ?
-      say('Podklad sa zmenil. Skontrolujte skorší záver.','The supporting information changed. Recheck the earlier conclusion.') :
-      fieldGap(p,id)||rule.reason};
+  if(stale(p,id)) {
+    const changed=sourceSteps(item,'change').map(n=>say('Krok ','Step ')+n+' · '+stepInfo(n,lang).title);
+    const reason=changed.length ? changed.join(', ')+' — '+say(
+      'podklady sa zmenili. Overte, či pôvodná odpoveď stále platí.',
+      'the details changed. Check whether the original answer still applies.') :
+      say('Podklad sa zmenil. Skontrolujte skorší záver.','The supporting information changed. Recheck the earlier conclusion.');
+    return {...item,kind:'review',reason};
   }
+  if(a.status==='na' || a.status==='answered') return {...item,kind:'review',reason:fieldGap(p,id)||rule.reason};
   if(!started && !trigger && !facts && !tasks.length) {
     return {...item,kind:'later',deferred:true,reason:say('Najprv opíšte prípad v kroku ','First describe the case in step ')+step+'.'};
   }

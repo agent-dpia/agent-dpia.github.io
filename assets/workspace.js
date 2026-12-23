@@ -1,3 +1,4 @@
+import {automationPanel,coverageHelp,dpoHelp} from './legal-panel.js';
 import {employmentConsent,consentNote,relevantLinks} from './scope.js';
 import {steps,taskFields,pendingFor,stale} from './adaptive-state.js';
 import {supplierReply, supplierHint, commitmentPanel} from './supplier-editor.js';
@@ -15,7 +16,7 @@ import {assessmentView} from './scoped.js';
 import {usesAI,mode} from './profile.js';
 import {screenPanel} from './screen-editor.js';
 import {purposeEditor,purposeReview} from './purpose-editor.js';
-import {lawFields} from './basis-guide.js';
+import {interestHelp,lawFields} from './basis-guide.js';
 import {basisCaption} from './purposes.js';
 import {purposeApplies,canContinueScreening} from './guide.js';
 import {changeMessage, dependencyNotes, sameRole} from './defaults.js';
@@ -553,7 +554,10 @@ export function guideView(ctx, id, ret, sub) {
     else if (!ret || ret === 'all') delete g.firstPass;
   }
 
+  let automation,coverage;
   function refresh() {
+    automation?.refresh();
+    coverage?.refreshReview?.();
     rememberMode();
     if (supplemental && hadPurposes!==!!p.purposes?.length) {
       hadPurposes=!!p.purposes?.length;
@@ -641,6 +645,14 @@ export function guideView(ctx, id, ret, sub) {
     text.querySelector('textarea').focus();
   }, 'soft');
   if (!na) {
+    coverage=coverageHelp(p,id,text.querySelector('textarea'),refresh);
+    if(coverage)fieldMain.append(coverage);
+    if(id==='F33'||id==='F19'){
+      automation=automationPanel(p,id,refresh);
+      fieldMain.append(automation.panel);
+    }
+    if(id==='F26')fieldMain.append(interestHelp(p,text.querySelector('textarea'),refresh));
+    if(id==='F51')fieldMain.append(dpoHelp(ctx,watcher));
     if (id === 'F14') {
       if (!short && !ret && (!a.status || a.status === 'working')) fieldMain.append(div('switch-path',
         jump(say('Začať so šiestimi témami','Start with six topics'), 'simple/1', 'textlink', 'arrow')));

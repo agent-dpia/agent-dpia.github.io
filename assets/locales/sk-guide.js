@@ -70,7 +70,7 @@ export const skQuestions = {
     'Pri tomto právnom základe opíšte konkrétny záujem, nevyhnutnosť spracúvania, očakávania ľudí, ujmy a záruky.'
   ],
   F27: ['Môže systém zistiť aj zvlášť citlivé údaje?',
-    'Preverte napríklad informácie o zdraví aj údaje odvodené z textu. Osobitne vyriešte podmienky pre odsúdenia a trestné činy.'
+    'Preverte napríklad informácie o zdraví aj údaje odvodené z textu. Osobitne vyriešte podmienky pre údaje o uznaní viny za trestné činy a priestupky.'
   ],
   F28: ['Ktoré údaje naozaj potrebujete a ako dlho?',
     'Pri každom druhu údajov vysvetlite potrebu, lehotu a spôsob vymazania. Zahrňte pamäť systému, záznamy, zálohy a dodávateľov.'
@@ -165,6 +165,7 @@ export const friendly = {
   'F10-01': 'Jedna konkrétna úloha',
   'F10-02': 'Viac podobných úloh, pri ktorých vysvetlíme spoločné posúdenie',
   'F10-05': 'Ukončenie služby a povinnosti dodávateľa',
+  'F27-03': 'Čl. 10 vrátane priestupkov · kontrola orgánom verejnej moci alebo zákonné povolenie so zárukami',
   'F27-04': 'Systém môže citlivý údaj odvodiť aj nepriamo',
   'F08-04': 'Čo sme upravili alebo ešte potrebujeme overiť',
   'F01-03': 'Určená zodpovedná osoba radí a dohliada na ochranu údajov',
@@ -186,7 +187,7 @@ export const friendly = {
   'F13-02': 'Prílohy alebo dokumenty vyhľadané pre konkrétnu odpoveď',
   'F13-03': 'Výstupy a závery odvodené z údajov',
   'F13-04': 'Pamäť, číselné reprezentácie obsahu alebo technické záznamy',
-  'F13-06': 'Osobitné kategórie údajov alebo údaje o odsúdeniach a trestných činoch',
+  'F13-06': 'Osobitné kategórie údajov alebo údaje o uznaní viny za trestné činy a priestupky',
   'F20-03': 'Pamäť, záznamy o činnosti alebo merania prevádzky',
   'F20-05': 'Uchovávanie, výmaz alebo vrátenie údajov',
   'F21-02': 'Služba, ktorá riadi a spúšťa jednotlivé úlohy',

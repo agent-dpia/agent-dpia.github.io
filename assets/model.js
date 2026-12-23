@@ -1,3 +1,5 @@
+import {dpoExcluded} from './dpo-status.js';
+import {validateDecisionReview} from './decision-review.js';
 import {validOrigin} from './universal-risks.js';
 import {appVersion,validAppVersion,isNewerApp} from './version.js';
 import {assessmentView} from './scoped.js';
@@ -312,8 +314,16 @@ function validateGuide(p, schema, path) {
   const g = p.guide;
   keys(g, ['version', 'last', 'purpose', 'send', 'checks', 'recipient', 'detail', 'tasks', 'links', 'changes', ...(Object.hasOwn(g,
     'facts') ? ['facts'] : []), ...(Object.hasOwn(g, 'firstPass') ? ['firstPass'] : []), ...(Object.hasOwn(g, 'simpleStep') ? ['simpleStep'] : []),
-    ...['signals','cues','routing','reuse','suppliers','drafting','context'].filter(k=>Object.hasOwn(g,k))], path);
+    ...['signals','cues','routing','reuse','suppliers','drafting','context','decisionReview','automation'].filter(k=>Object.hasOwn(g,k))], path);
   validateContext(g,path+'.context',{keys,invalid,record,list,str,unique,timestamp});
+  validateDecisionReview(p,path+'.decisionReview',{keys,record,str,list,timestamp,invalid});
+  if(Object.hasOwn(g,'automation')){
+    const pin=path+'.automation';
+    keys(g.automation,['basis','conditions','distinction'],pin);
+    enumeration(g.automation.basis,{'':1,uncertain:1,none:1,contract:1,law:1,explicit:1},pin);
+    str(g.automation.conditions,pin);
+    str(g.automation.distinction,pin);
+  }
   validateDrafting(g,path+'.drafting',{keys,invalid,record,list,str,unique});
   if (Object.hasOwn(g,'reuse')) {
     const {reuse}=g;
@@ -456,7 +466,7 @@ function validateGuide(p, schema, path) {
         str(event.version,path,32);
         if(!/^\d+\.\d+(?:\.\d+)?$/.test(event.version)) invalid(path);
         str(event.reason,path);
-        enumeration(event.action,{assess:1,exclude:1,change:1,reopen:1,link:1,unlink:1,cite:1,uncite:1},path);
+        enumeration(event.action,{assess:1,exclude:1,context:1,change:1,reopen:1,link:1,unlink:1,cite:1,uncite:1},path);
         list(event.sources,path,57);
         if(event.sources.some(x=>!ids.has(x))) invalid(path);
         if(cue){
@@ -751,7 +761,7 @@ export function checkProject(p, schema) {
       `${g.id}${phrase(": prekážka, nepreukázané alebo neistá uplatniteľnosť.")}`, 'gates');
   }
   for (const k of Object.keys(decisionFields))
-    if (!filled(p.decision[k])) add(`decision.${k}`, `${phrase("Rozhodnutie · doplňte „")}${decisionFields[k]}${phrase("“.")}`, 'gates');
+    if (!filled(p.decision[k]) && !(k==='dpo' && dpoExcluded(p))) add(`decision.${k}`, `${phrase("Rozhodnutie · doplňte „")}${decisionFields[k]}${phrase("“.")}`, 'gates');
   const evidCodes = new Set(p.evidence.map(e => e.code.trim()).filter(Boolean));
   for (const [type, rows] of [
       ['risks', p.risks],

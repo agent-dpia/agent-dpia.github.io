@@ -2,7 +2,7 @@
  "id":"./",
  "name":"AgentDPIA",
  "short_name":"AgentDPIA",
- "description":"AgentDPIA 0.3.3 beta · Sprievodca prípravou DPIA podľa GDPR pre spracúvanie s AI aj bez nej.",
+ "description":"AgentDPIA 0.3.4 beta · Sprievodca prípravou DPIA podľa GDPR pre spracúvanie s AI aj bez nej.",
  "lang":"sk",
  "start_url":"./",
  "scope":"./",

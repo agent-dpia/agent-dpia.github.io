@@ -1,8 +1,11 @@
 // Routing for the short guide. A cue is a user statement about this assessment.
 // It never supplies a substantive answer, a legal finding or an exclusion.
 import {workplaceCheck,workplaceQuestion,workplaceNote,sensitiveScope,specialDataNote} from './jurisdiction.js';
+import {offenceCue,offenceCriteria} from './screen-advice.js';
+import {platformDuties} from './platform-work.js';
 import {mode,hasType,hasCapability} from './profile.js';
 import {hasDecisionResponse} from './decision-gap.js';
+import {dpoConflict} from './dpo-status.js';
 import {recordGap} from './record-gap.js';
 import {suggestions} from './simple-reuse.js';
 import {signalText} from './follow-ups.js';
@@ -15,8 +18,8 @@ const prompts = {
     'Can the AI access another system or tool, even just to read data?'],
   special:['F27','Môžu vstupy, voľný text alebo odvodené údaje obsahovať osobitné kategórie údajov, napríklad údaje o zdraví?',
     'Could inputs, free text or inferences include special categories of data, such as health information?'],
-  criminal:['F27','Môžu sa vyskytnúť aj údaje o odsúdeniach alebo trestných činoch?',
-    'Could there be data about criminal convictions or offences?'],
+  criminal:['F27','Môžu sa vyskytnúť údaje o uznaní viny za trestné činy a priestupky alebo o súvisiacich bezpečnostných opatreniach?',
+    'Could there be data about criminal convictions, offences (including possible administrative offences) or related security measures?'],
   hosting:['F02','Môže sa k údajom dostať externý hosting, technická podpora alebo iná organizácia v reťazci?',
     'Could an external host, support team or another organisation in the chain access the data?'],
   processor:['F34','Spracúva niektorá ďalšia organizácia údaje v mene prevádzkovateľa podľa jeho pokynov?',
@@ -232,13 +235,13 @@ export function ruleFor(p,id,lang='sk') {
       const flag=picked('F13',6) || legal('b')==='yes';
       const sensitive=signal('F13')==='yes' || ['yes','open'].includes(criterion('sensitive'));
       const source=lines(signalInfo('F13'),screen.criteria?.sensitive?.reason,screen.legal?.b?.reason);
-      const why=sensitiveScope(p)?specialDataNote(p,lang):say('Citlivý obsah správy môže byť širší pojem. Osobitné kategórie a trestné údaje vyžadujú samostatnú kontrolu.',
+      const why=sensitiveScope(p)?specialDataNote(p,lang):say('Citlivý obsah správy môže byť širší pojem. Osobitné kategórie a údaje podľa čl. 10 vrátane možných priestupkov preverte samostatne.',
         'A private message can cover many things. Check special categories and criminal offence data separately.');
       const details=joined(
         (special || a.special==='yes') && say('Ktoré osobitné kategórie sa vyskytnú a aká výnimka a podmienky sa uplatnia?',
           'Which special categories are involved and which exception and conditions apply?'),
-        (criminal || a.criminal==='yes') && say('Čo povoľuje použitie trestných údajov a ako ich chránite?',
-          'What authorises the use of criminal offence data and how is it safeguarded?')) ||
+        (criminal || a.criminal==='yes') && say('Ktorý orgán verejnej moci kontroluje spracúvanie údajov podľa čl. 10 vrátane priestupkov alebo ktorý predpis ho povoľuje s primeranými zárukami?',
+          'Which official authority controls processing of criminal offence data or which law authorises it with appropriate safeguards?')) ||
         say('Overte aj voľný text, prílohy a informácie, ktoré môže systém odvodiť.',
           'Check free text, attachments and information the system can infer.');
       const keys=[!special && 'special',!criminal && 'criminal'].filter(Boolean);
@@ -249,6 +252,9 @@ export function ruleFor(p,id,lang='sk') {
         return conflict(why,details,source,keys);
       // Financial records and private messages may trigger the screening
       // criterion without constituting special category or criminal data.
+      if(!criminal && a.criminal!=='yes' && offenceCue(p))return show('ask',offenceCriteria(lang),
+        say('Môžu záznamy obsahovať priestupky v pôsobnosti čl. 10? Vysvetlite posúdenie aj pri vylúčení. Ak sa článok uplatní, uveďte kontrolu orgánom verejnej moci alebo zákonné povolenie a záruky.',
+          'Could the records concern offences covered by Article 10? Explain the assessment even if you rule it out. If applicable, document official control or legal authorisation and safeguards.'),source,keys);
       if (bothNo && (sensitiveScope(p) || sensitive || legal('b')==='open' || g.facts?.sensitive==='open'))
         return show('ask',why,say('Aké citlivé informácie ste preverili a prečo nepatria ani do jednej skupiny?',
           'What sensitive information did you check and why does neither category apply?'),source);
@@ -584,6 +590,18 @@ export function ruleFor(p,id,lang='sk') {
         'The DPO advises. The controller is responsible for responding to the recommendations.');
       const prompt=say('Ako prevádzkovateľ reagoval na jednotlivé odporúčania? Doložte dôvody odlišného postupu.',
         'How did the controller respond to each recommendation? Document reasons for any departure.');
+      if (fields.F51?.status==='na' && fields.F51.reason.trim()) {
+        const source=lines(fields.F51.reason,screen.dpo,evidence);
+        if (dpoConflict(p)) return conflict(say(
+          'Radu zodpovednej osoby ste vylúčili, ale v záznamoch je zmienka o rade, reakcii alebo otvorenej úlohe.',
+          'You excluded DPO advice, but the records indicate advice, a response or an unresolved task.'),
+          say('V kroku 13 zosúlaďte odpovede s podkladmi.','Reconcile the answers with the records in step 13.'),source);
+        if (g.context?.review?.F51?.length) return show('waiting',why,say(
+          'Najprv preverte dôvod vylúčenia rady zodpovednej osoby v kroku 13.',
+          'First review the reason for excluding DPO advice in step 13.'),source);
+        return exclude('Pri rade zodpovednej osoby ste vysvetlili, prečo sa vás netýka. Prevádzkovateľ preto nemá odporúčania, na ktoré by reagoval.',
+          'You explained why DPO advice does not apply. There are no DPO recommendations for the controller to respond to.',source);
+      }
       if (hasDecisionResponse(p)) {
         if (['no','unsure'].includes(signal('F51'))) return conflict(
           say('V rozhodnutí je záznam o stanovisku, jeho získanie však nebolo potvrdené.',
@@ -597,6 +615,16 @@ export function ruleFor(p,id,lang='sk') {
     }
 
     case 'F53':
+      if(screen.platform==='yes'){
+        const prompt=say(
+          'Kedy a ako ste pred spracúvaním vyžiadali názory pracujúcich aj ich zástupcov? Ako ste zástupcom bezpečne poskytli posúdenie?',
+          'Before processing, when and how did you seek the views of people performing platform work and their representatives? How did you securely provide the assessment to the representatives?');
+        const source=lines(note('F18'),screen.criteria?.vulnerable?.reason);
+        if(picked('F53',4)||fields.F53?.status==='na')return conflict(say(
+          'Pri potvrdenej platformovej práci je vyžiadanie stanovísk povinné. Ak ste nedostali odpoveď, zachyťte to osobitne.',
+          'For confirmed platform work, seeking views is mandatory. Record any lack of replies separately.'),prompt,source);
+        return show('ask',platformDuties(screen,lang),prompt,source);
+      }
       if(workplaceCheck(p))return show('ask',workplaceNote(lang),say(
         'Ako získate názory ľudí alebo ich zástupcov, prípadne prečo ich neoslovíte? ',
         'How will you seek people’s views or those of their representatives, or why will you not do so? ')+workplaceQuestion(lang),
@@ -609,6 +637,11 @@ export function ruleFor(p,id,lang='sk') {
 
     case 'F54': {
       const source=note('F53') || fields.F53?.reason?.trim() || '';
+      if(screen.platform==='yes')return show('ask',say(
+        'Smernica (EÚ) 2024/2831, čl. 8 · Rozlíšte oslovenie oboch skupín a ich skutočné odpovede.',
+        'Directive (EU) 2024/2831, Article 8 · Distinguish requesting views from both groups from the replies received.'),
+        say('Čo uviedli pracujúci a čo ich zástupcovia? Ak nikto neodpovedal, uveďte priebeh oslovenia a ďalší postup. Ako sa názory premietli do zmien?',
+          'What did the people performing platform work and their representatives each say? If no one replied, record the attempts and next steps. What changed in response?'),source);
       const why=say('Vyhodnotiť možno až získané názory.', 'Views can be evaluated once they have been received.');
       const detail=say('Čo sa vďaka spätnej väzbe zmenilo a prečo ste sa prípadne rozhodli inak?',
         'What changed following the feedback and why did you depart from any views?');

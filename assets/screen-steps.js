@@ -10,11 +10,11 @@ const say=(sk,en)=>t.locale==='en'?en:sk;
 export function article10Link(){
   const {url,label}=legalLinks(t.locale).find(item=>item.id==='ART10');
   return h('a',{href:url,title:label,'data-art10':'',target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer'},
-    say('Článok 10 GDPR (PDF v angličtine)','GDPR Article 10 (PDF)'));
+    say('Článok 10 GDPR (PDF v slovenčine)','GDPR Article 10 (PDF)'));
 }
 const sections={
   a:['Hodnotenie ľudí a závažné rozhodnutia','Evaluation leading to significant decisions'],
-  b:['Osobitné kategórie údajov alebo údaje o trestných činoch vo veľkom rozsahu','Large-scale use of special category or criminal offence data'],
+  b:['Osobitné kategórie údajov alebo údaje o trestných činoch a priestupkoch vo veľkom rozsahu','Large-scale use of special category or criminal offence data'],
   c:['Rozsiahle sledovanie verejne prístupných miest','Large-scale monitoring of publicly accessible areas']
 };
 const named=k=>say(...sections[k]);

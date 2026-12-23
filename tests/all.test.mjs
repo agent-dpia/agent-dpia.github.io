@@ -59,3 +59,7 @@ import './country38.test.mjs';
 import './criminal38.test.mjs';
 import './release.test.mjs';
 import './screen-consistency.test.mjs';
+import './adaptive-initial.test.mjs';
+import './decision-review.test.mjs';
+import './jurisdiction034.test.mjs';
+import './legal-review.test.mjs';

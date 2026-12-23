@@ -1,3 +1,4 @@
+import {dpoExcluded} from './dpo-status.js';
 // The choice IDs belong to the unchanged source template. A selection made
 // there is never enough to infer that a controller took an actual decision.
 const choiceState = {
@@ -50,6 +51,6 @@ export function decisionGap(p, lang='sk') {
     ['dpo','Čo odporučila zodpovedná osoba a ako prevádzkovateľ reagoval?', 'What did the DPO advise and how did the controller respond?'],
     ['review','Kedy alebo pri akej zmene rozhodnutie prehodnotíte?', 'When or after what change will you review the decision?']
   ];
-  const missing = questions.find(([key]) => key === 'dpo' ? !hasDecisionResponse(p) : !d[key]?.trim());
+  const missing = questions.find(([key]) => key === 'dpo' ? !dpoExcluded(p) && !hasDecisionResponse(p) : !d[key]?.trim());
   return missing ? missing[en ? 2 : 1] : '';
 }

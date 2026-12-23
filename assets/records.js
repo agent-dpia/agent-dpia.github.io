@@ -2,6 +2,8 @@ import {scopedTrial,isNeutral,markOrigin,previewSource,recordSource} from './uni
 import {riskProposalSource} from './context-risks.js';
 import {taskFields} from './adaptive-state.js';
 import {syncDecisionChoice} from './decision-gap.js';
+import {getDecisionReview} from './decision-review.js';
+import {evidenceReviewPanel} from './decision-review-panel.js';
 import {phrase, bindLabels, t, lower} from './i18n.js';
 import {recordTitle} from './catalog-names.js';
 import {
@@ -755,10 +757,13 @@ function editView(ctx, type, index, focus) {
   function update() {
     const flags = checks(p);
     const alerts = flags.filter(x => x.severity && (x.controlId===r.id || x.riskIds?.includes(r.id)));
+    const validity=getDecisionReview(p,t.locale,flags);
     const otherFlags = flags.filter(x => !x.severity && x.path.split('.')[1]===r.id &&
       (!ratings || !/\.(inherent|residual)\.conflict$/.test(x.path)));
     const current = {currentControl:test ? r : undefined,currentRisk:ratings ? r : undefined};
     check.replaceChildren(...alerts.map(x=>issueLinks(ctx,x,current)), ...otherFlags.map(x => callout(x.message, true)));
+    if(validity.reason && (validity.controlIds.has(r.id) || validity.riskIds.has(r.id)))
+      check.append(callout(validity.reason,true));
     test?.refresh(alerts);
     plan?.refresh(alerts);
     ratings?.refresh();
@@ -912,20 +917,22 @@ function decision(ctx, id) {
   const record=para('','decision-state');
   const update = () => {
     const flags = checks(p);
-    states.forEach(([element,data])=>{
-      element.textContent = data.result ? gateEnums.result[data.result] : say('Bez záveru','No finding yet');
-      element.dataset.tone = data.result==='blocked' ? 'failed' : data.result==='clear' ? 'recorded' : 'open';
+    const {gateNotes,consultation}=getDecisionReview(p,t.locale,flags);
+    states.forEach(([element,data,id])=>{
+      element.textContent = [gateNotes[id],data.result ? gateEnums.result[data.result] : say('Bez záveru','No finding yet')].filter(Boolean).join(' · ');
+      element.dataset.tone = data.result==='blocked' ? 'failed' : data.result==='clear' && !gateNotes[id] ? 'recorded' : 'open';
     });
     record.textContent = say('Zaznamenané rozhodnutie · ','Recorded decision · ') + decisionEnums.state[p.decision.state];
     warnings.replaceChildren(...flags.filter(i => i.path.endsWith('.conflict') || i.path.endsWith('.high')).map(i => callout(i.message,
       true)));
+    if(consultation)warnings.append(callout(consultation,true));
     if (p.decision.state === 'phase' && checkProject(p, s).length) warnings.append(callout(
       phrase('Pred spustením preverte všetky otvorené položky. Aplikácia nevydáva povolenie ani nepotvrdzuje súlad.'), true));
   };
   const view = div('narrow', head(phrase('Pred rozhodnutím'),
       phrase('Pre každú fázu skontrolujte podmienky. O nasadení rozhoduje oprávnená osoba prevádzkovateľa. Zodpovedná osoba pre ochranu údajov poskytuje radu.')
     ),
-    decisionChecks(ctx,issues), sourceDetails(phrase('Ako posúdiť jednotlivé podmienky'), s.sections09.find(x => x.id === 'rozhodnutie').markdown,
+    decisionChecks(ctx,issues), evidenceReviewPanel(ctx), sourceDetails(phrase('Ako posúdiť jednotlivé podmienky'), s.sections09.find(x => x.id === 'rozhodnutie').markdown,
       'dpia-agenticka-ai/09-firemny-postup-a-prilohy.md'), jump(phrase('Preveriť otvorené body'), 'todo', 'textlink', 'list'));
   let previousState=p.decision.state;
   let snapshot=JSON.stringify(p.decision);
@@ -943,7 +950,7 @@ function decision(ctx, id) {
   for (const [i, gate] of s.gates.entries()) {
     const data = p.gates[gate.id];
     const state=h('small',{class:'gate-state'});
-    states.push([state,data]);
+    states.push([state,data,gate.id]);
     const panel = fold(div('topic-label', h('span', {
         class: 'step-circle'
       }, i + 1), h('strong',{},gate.title),state),
@@ -988,6 +995,7 @@ export function recordsView(ctx, type, id, sub) {
   if (p[type].length) {
     const list = div('record-list');
     const flags = checks(p);
+    const validity=getDecisionReview(p,t.locale,flags);
     for (const [i, r] of p[type].entries()) {
       let info;
       if (type === 'risks') {
@@ -1002,6 +1010,7 @@ export function recordsView(ctx, type, id, sub) {
         info = critical + controlState(r) + (alert ? say(' · treba preveriť',' · review needed') : '') +
           (paired ? '' : t('records.controlMissing', phrase(' · bez priradeného rizika')));
       } else info = evidenceEnums.status[r.status];
+      if(validity.reason && (validity.controlIds.has(r.id) || validity.riskIds.has(r.id))) info+=' · '+validity.reason;
       const failed = type==='controls' && r.validation==='fail' ||
         type==='risks' && flags.some(x=>x.kind==='failed' && x.riskIds?.includes(r.id));
       list.append(jump(div('record-link', h('strong', {}, recordName(r, s)), h('small', {'data-tone':failed?'failed':null}, info), icon('chevron')), type + '/' + i,

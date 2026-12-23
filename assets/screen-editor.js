@@ -11,6 +11,7 @@ import {scopeText,legalLinks} from './scope.js';
 import {hasType} from './profile.js';
 import {scopeCheck,scopeHint,canConfirmScope,skListGuidance,guideIssue,screeningMismatch} from './screen-profile.js';
 import {isSlovakia,slovakLaw} from './jurisdiction.js';
+import {platformTitle,platformDefinition,platformQuestion,platformGround,platformDuties,platformCheck,platformRelevant} from './platform-work.js';
 import {trackDraft} from './draft-check.js';
 import {screenExample,scalePanel,placePanel,placeReasonHint,placeDecision,placeDecisionHint} from './screen-context.js';
 import {sharedPanel,remainingQuestion,renumber,previousFacts,highHelp,adviceCard,article10Link} from './screen-steps.js';
@@ -241,14 +242,38 @@ function countryForm(s,changed,p) {
   const rows=div('screen-countries');
   const sources=legalLinks(language.ui);
   const authority=sources.find(link=>link.id==='SK35');
-  const law=sources.find(link=>link.id==='SK339');
+  const source=id=>{
+    const row=sources.find(link=>link.id===id);
+    return external(row.label,row.url);
+  };
   const slovakia=authority && div('country-guide',
     external(authority.label+say(' · odkaz overený ',' · link checked ')+authority.checked,authority.url),
     skListGuidance(p,language.ui).map(text=>para(text,'hint')),
+    fold(say('Všetkých 13 bodov zoznamu ÚOOÚ SR','All 13 entries on the Slovak authority list'),
+      para(say('Porovnajte podmienky s originálom. Aj prípad mimo zoznamu môže vyžadovať DPIA podľa čl. 35 ods. 1 GDPR.',
+        'Compare the conditions with the original list. GDPR Article 35(1) can also require a DPIA outside this list.'),'hint'),
+      skListGuidance(p,language.ui,true).map(text=>para(text))),
     para(slovakLaw(language.ui),'hint'),
-    law?external(law.label,law.url):null);
+    source('SK18'),source('SK339'));
+  const platform={answer:s.platform||''};
+  const reminder=div('platform-guidance');
+  const work=fold(platformTitle(language.ui),para(platformDefinition(language.ui),'hint'),
+    field(platformQuestion(language.ui),platform,'answer',()=>{
+      if(platform.answer)s.platform=platform.answer;
+      else delete s.platform;
+      scopeLink();
+      changed();
+    },{options:answerLabels,id:'screen-platform'}),reminder);
+  work.open=!!s.platform||platformRelevant(p);
   const scopeLink=()=>{
-    if(slovakia) slovakia.hidden=!s.countries.some(row=>isSlovakia(row.country));
+    const sk=s.countries.some(row=>isSlovakia(row.country));
+    if(slovakia)slovakia.hidden=!sk;
+    reminder.replaceChildren(...[
+      s.platform==='yes'&&para(platformGround(s,language.ui)),
+      s.platform==='yes'&&para(platformDuties(s,language.ui),'hint'),
+      s.platform==='open'&&para(platformCheck(language.ui),'hint'),
+      source('PLATFORM'),sk&&source('SK262')
+    ].filter(Boolean));
   };
   const add=action(msg('addCountry',phrase('Pridať štát alebo úrad')),()=>{
     if(s.countries.length>=30) return;
@@ -289,7 +314,7 @@ function countryForm(s,changed,p) {
       'Look for mandatory cases on the Article 35(4) list. Separately check whether the authority has also published an Article 35(5) list of cases where a DPIA is unnecessary. Compare the purpose, scope and exact conditions of each entry.'),'hint'),
     external(language.ui === 'en' ? 'Find a supervisory authority in the EDPB directory' :
       'Nájsť dozorný orgán v zozname EDPB','https://www.edpb.europa.eu/about-edpb/our-members_en'),
-    slovakia,rows,add);
+    slovakia,rows,add,work);
 }
 
 // Offer only descriptors for a new scope. The user chooses each one and
@@ -502,7 +527,8 @@ export function screenView(ctx,id) {
         jump(say('Skontrolovať signály rizika','Review risk indicators'),path(2),'textlink','edit')));
     }
     form.append(view,h('h2',{class:'screen-subtitle'},say('Vlastné rozhodnutie','Your decision')),
-      para(say('O povinnosti rozhoduje prevádzkovateľ.','The controller makes the decision.'),'hint'),
+      para(say('Potrebu DPIA posudzuje prevádzkovateľ a zodpovedá za záver. Povinnosť vyplýva z uplatniteľných pravidiel.',
+        'The controller assesses the need for a DPIA and is accountable for the conclusion. Applicable rules determine the obligation.'),'hint'),
       input('outcome',phrase('Záver prevádzkovateľa'),{options:outcomeLabels}),warning,review,
       input('reason',phrase('Z čoho záver vyplýva?'),{rows:4,attrs:{placeholder:phrase('Zohľadnite kritériá, rozsah, príslušné zoznamy, výnimky aj neistoty.')}}),
       input('dpo',phrase('Čo odporučila zodpovedná osoba (DPO) alebo prečo rada chýba?'),{rows:3}),

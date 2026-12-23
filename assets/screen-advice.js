@@ -1,6 +1,7 @@
 // Editorial decision support for F09 and K02. The grounds come from Art. 35 GDPR.
 // WP248 rev.01, III.B.a–b, pp. 9–13 informs the recommendation, never a score.
 // No answer is inferred from free text. The controller's record stays separate.
+import {platformCheck,platformCue,platformGround} from './platform-work.js';
 const labels = {
   scoring: ['hodnotenie alebo skórovanie ľudí','evaluation or scoring of people'],
   decision: ['automatizované rozhodovanie so závažným účinkom','automated decisions with significant effects'],
@@ -32,19 +33,29 @@ const normalized=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase(
 // Criminal convictions and offences have their own rule under Article 10.
 // Prefer phrases to ambiguous words such as “register”, “trest” or “conviction”.
 const criminalTerms=[
+  /\bpriestup(?:ok|k(?:u|y|om|ov|och|ami|ovy|ove|ova|ovom|ovych|oveho|ovej|ovym|ovymi|ovu|ovemu))\b/,
+  /\b(?:register|record|registry|history)\s+of\s+(?:(?:traffic|administrative|criminal)\s+)?offen[cs]es?\b/,
+  /\b(?:traffic|administrative|road traffic)\s+offen[cs]es?\b/,
   /\b(?:register|registr(?:a|i|u|om|e|ov|och|ami))\s+trestov\b/,
   /\btrestn(?:y|e|a|u|ej|om|ym|eho|emu|ych|ymi|ou|i)\s+(?:cin(?:y|a|u|om|ov|och|mi|e)?|cinnost\w*|konan\w*|stihan\w*|oznamen\w*|delikt\w*|odsuden\w*|zaznam\w*|register|registr\w*)\b/,
   /\b(?:odsuden(?:ie|ia|i|im|iam|iach|iami|y|e|a|u|ej|om|ym|eho|emu|ych|ymi|ou)|bezuhonnost(?:i|ou)?)\b/,
   /\bcriminal[\s-]+(?:convictions?|offen[cs]es?|records?|histor(?:y|ies)|proceedings?|charges?|background|sanctions?|prosecutions?)\b/,
   /\b(?:conviction|offen[cs]e)[\s-]+(?:data|records?|history|checks?)\b/
 ];
+export const mentionsOffence=text=>criminalTerms.some(pattern=>pattern.test(normalized(text)));
+// A justification for excluding Article 10 may mention what was ruled out.
+// Only scan the operation and actual data description for the follow-up.
+export const offenceCue=p=>mentionsOffence([p?.screening?.operation,p?.screening?.sector,p?.fields?.F13?.text,
+  p?.fields?.F27?.status!=='na'&&p?.fields?.F27?.text].filter(Boolean).join(' '));
+export const offenceCriteria=lang=>lang==='en'?
+  'Check the national classification, the nature of the offence and the severity of the possible penalty. A domestic label alone is inconclusive (CJEU C-439/19, paras 85 and 87–94). Separately assess large-scale processing under GDPR Article 35(3)(b).':
+  'Pri priestupkoch posúďte vnútroštátnu kvalifikáciu, povahu skutku a prísnosť hroziacej sankcie. Samotné označenie nerozhoduje (Súdny dvor EÚ, C-439/19, body 85 a 87–94). Osobitne posúďte veľký rozsah podľa čl. 35 ods. 3 písm. b) GDPR.';
 export function criminalHint(s,locale='sk',reviewOnly=false) {
   if(reviewOnly && (s.criteria.sensitive.answer!=='no'||s.criteria.sensitive.scopeReview))return '';
-  const text=normalized(s.operation);
-  if(!criminalTerms.some(pattern=>pattern.test(text)))return '';
+  if(!mentionsOffence([s.operation,s.sector].join(' ')))return '';
   return textFor(locale)(
-    'Ide o údaje o odsúdeniach, trestných činoch alebo súvisiacich bezpečnostných opatreniach? Článok 10 GDPR posúďte oddelene od čl. 9. Popri právnom základe podľa čl. 6 ods. 1 preverte, či spracúvanie prebieha pod kontrolou orgánu verejnej moci alebo ho povoľuje právo EÚ či členského štátu s primeranými zárukami.',
-    'Does this involve criminal convictions, offences or related security measures? Assess GDPR Article 10 separately from Article 9. Alongside a lawful basis under Article 6(1), check whether processing is under the control of an official authority or authorised by EU or Member State law with appropriate safeguards.');
+    'Ide o údaje o uznaní viny za trestné činy a priestupky alebo o súvisiace bezpečnostné opatrenia? Článok 10 GDPR posúďte oddelene od čl. 9. Popri právnom základe podľa čl. 6 ods. 1 preverte, či spracúvanie prebieha pod kontrolou orgánu verejnej moci alebo ho povoľuje právo EÚ či členského štátu s primeranými zárukami.',
+    'Does this involve criminal convictions, offences or related security measures? Assess GDPR Article 10 separately from Article 9. Alongside a lawful basis under Article 6(1), check whether processing is under the control of an official authority or authorised by EU or Member State law with appropriate safeguards.')+' '+offenceCriteria(locale);
 }
 const reviewWords={
   scoring:/\b(?:skore|skorov\w*|skoruj\w*|hodnot\w*|score\w*|scoring|rank\w*|evaluat\w*|profil\w*|bodov\w*)\b/,
@@ -111,6 +122,12 @@ export function screenAdvice(s,locale='sk',gaps=[]) {
   const reasons=Object.keys(grounds).filter(yes).map(k=>say(...grounds[k]));
   const checks=[];
   const check=(step,text)=>checks.push({step,text});
+  if(s.platform==='yes') {
+    reasons.push(platformGround(s,locale));
+    if(s.legal.high.answer==='no')check(3,say(
+      'Porovnajte zápornú odpoveď o vysokom riziku s potvrdenou platformovou prácou.',
+      'Compare the negative answer about high risk with the confirmed platform work.'));
+  } else if(s.platform==='open'||(!s.platform && platformCue(s)))check(4,platformCheck(locale));
   const mismatch=adviceConflict(s,locale);
   if(mismatch) check(3,mismatch);
 

@@ -6,7 +6,7 @@ import {supplierInput,supplierIssue,supplierFields} from './supplier.js';
 import {groups} from './simple-plan.js';
 import {ruleFor,cueFields} from './adaptive-rules.js';
 
-export const RULE_VERSION='3.0';
+export const RULE_VERSION='3.1';
 export const steps=new Map(groups.flatMap(([main,...ids],i)=>ids.map(id=>[id,{step:i+1,main}])));
 const inputs={
   F10:'F09 F14 F19 F13 F01 F20 F04 F05 F57', F15:'F14 F02 F20 F23 F25 F09 F43',
@@ -47,7 +47,8 @@ export function routingGap(p,id,lang='sk'){
   if(p.fields[id].status==='na' && rule.kind!=='exclude' && rule.cues.some(c=>c.answer==='yes'))
     return lang==='en'?'Check the exclusion against the positive answer in the guide.':
       'Preverte vylúčenie vzhľadom na kladnú odpoveď v sprievodcovi.';
-  if(rule.kind==='waiting' && ['F35','F48','F26'].includes(id)) return rule.prompt;
+  if(rule.kind==='waiting' && (['F35','F48','F26'].includes(id) ||
+      id==='F52' && p.guide?.context?.review?.F51?.length)) return rule.prompt;
   return '';
 }
 
@@ -96,15 +97,29 @@ export function returnToDraft(p,id) {
   state(p,id).stale=false;
 }
 
+// A field can get its first supporting facts through a structured record
+// without a free-text answer. Empty containers are not evidence.
+const entered=value=>typeof value==='string'?!!value.trim():
+  value && typeof value==='object'?Object.values(value).some(entered):!!value;
+const reviewed=state=>state.status==='answered' || (state.status==='na' && !!state.reason.trim());
+
+// A residual estimate is normally filled in step 12, after the assessment of
+// inherent risk. It must not invalidate unrelated descriptions of step 11.
+function originalRisk(r) {
+  return Object.fromEntries(Object.entries(r).filter(([k])=>!k.startsWith('residual') &&
+    !['legalHigh','legalHighReason'].includes(k)));
+}
+const afterSafeguards=new Set(['F11','F48','F50','F55']);
+
 // Compare the evidence used by each rule, independent of presentation,
 // translated labels, the current step, and generated timestamps. Snapshots
 // are transient. Only review events and the user's reasons are persisted.
 function snapshot(p) {
   const g=p.guide||{};
   const native={
-    F01:g.controller, F09:[p.screening,p.worksheets?.k02], F14:[p.purposes,g.purpose],
-    F19:[p.system,g.send,g.recipient,g.detail,g.checks], F20:g.facts?.flows,
-    F25:[p.purposes,g.facts?.law,g.facts?.link], F27:g.facts?.sensitive,
+    F01:g.controller, F09:[p.screening,p.worksheets?.k02], F14:[p.purposes||[],g.purpose],
+    F19:[p.system,g.send,g.recipient,g.detail,g.checks], F20:g.facts?.flows||[],
+    F25:[p.purposes||[],g.facts?.law||'',g.facts?.link||''], F27:g.facts?.sensitive||'',
     F43:[p.risks,p.dispositions], F47:[p.controls.map(({verifier,...rest})=>rest),g.links,p.evidence], F55:p.gates, F57:p.decision
   };
   const cues={}, tasks={};
@@ -113,6 +128,10 @@ function snapshot(p) {
     (tasks[id]??=[]).push([task.id,task.done,task.done?task.reply:'']);
   return Object.fromEntries(Object.entries(p.fields).map(([id,a])=>[id,{
     hasScope:!!(a.text.trim()||a.choices.length||g.signals?.[id]),
+    entered:entered([a.text,a.choices,a.refs,a.reason,g.signals?.[id],cues[id],native[id],reuseInput(p,id)]),
+    signal:g.signals?.[id],
+    original:id==='F43'?JSON.stringify([a.text,a.choices,a.refs,a.reason,a.status==='na',g.signals?.[id],
+      p.risks.map(originalRisk),p.dispositions]):undefined,
     status:a.status,reason:a.reason,choices:JSON.stringify(a.status==='na'?[]:a.choices),
     screen:id==='F09' && p.screening ? {
       'screen:controller':p.screening.controller,'screen:operation':p.screening.operation,'screen:advice':p.screening.dpo,
@@ -125,13 +144,77 @@ function snapshot(p) {
     cues:cues[id]?.sort().join(','), tasks:JSON.stringify(tasks[id])
   }]));
 }
+
+// One draft can involve dozens of key presses, choices and supporting
+// records. Only earlier answers which pre-date that draft can benefit from
+// first-entry treatment. A restored or already reviewed source is a baseline.
+function initialEntries(before) {
+  const settled=new Set(Object.keys(before).filter(id=>before[id].entered || reviewed(before[id])));
+  const drafting=new Map();
+  return {
+    begin(previous,now,different,p) {
+      for (const id of Object.keys(now)) {
+        if (settled.has(id) || !different(id)) continue;
+        const old=previous[id];
+        const replaced=old.signal && old.signal!==now[id].signal ||
+          old.cues?.split(',').some(pair=>!now[id].cues?.split(',').includes(pair));
+        if (replaced || reviewed(old)) {
+          drafting.delete(id);
+          settled.add(id);
+        } else if (!drafting.has(id) && now[id].entered) {
+          drafting.set(id,new Set([...steps.keys()].filter(target=>reviewed(previous[target]) && !stale(p,target))));
+        }
+      }
+    },
+    initial(source,target) {
+      return source!==target && drafting.get(source)?.has(target);
+    },
+    finish(now,p,stepChanged) {
+      for (const [id,targets] of drafting) {
+        if (stepChanged || reviewed(now[id]) || id==='F09' && p.screening?.outcome ||
+            now[id].status==='waiting') {
+          drafting.delete(id);
+          settled.add(id);
+        } else {
+          for (const target of targets) if (!reviewed(now[target]) || stale(p,target)) targets.delete(target);
+        }
+      }
+    }
+  };
+}
+
+// A new fact may invalidate an earlier finding even on a first pass. Do not
+// demote a conflict, an affected exclusion, a failed trial or a direct link.
+function requiresReview(p,id,sources) {
+  if (routingGap(p,id)) return true;
+  if (p.fields[id].status==='na' && ruleFor(p,id).kind!=='exclude') return true;
+  if (sources.includes('F19') && p.system?.actions?.some(row=>row.details?.tests?.some(t=>t.status==='fail'))) return true;
+  if (sources.includes('F47') && p.controls.some(c=>['fail','unclear','unobservable','outdated'].includes(c.validation))) return true;
+  if (sources.includes('F43') && afterSafeguards.has(id) &&
+      p.risks.some(r=>r.legalHigh==='yes' || r.legalHigh==='uncertain')) return true;
+  return false;
+}
+
+// Only the first appearance of each source needs an audit entry, regardless
+// of how many keystrokes or choices made up the initial answer.
+function noteContext(p,id,sources) {
+  const row=state(p,id);
+  const seen=new Set();
+  for(let n=row.history.length-1;n>=0 && row.history[n].action==='context';n--)
+    for (const source of row.history[n].sources) seen.add(source);
+  const added=sources.filter(k=>!seen.has(k));
+  if (added.length) remember(p,id,'context','',added);
+}
+
 export function watchAdaptive(p) {
   let previous=snapshot(p);
+  const entries=initialEntries(previous);
   // A sentence assembled in several clicks is still the first answer.
   // Establish a baseline only on opening an existing case, leaving a step,
   // confirming it or recording a screening decision.
   const scopeKeys=['F13','F14','F19','F22'];
   let last=p.guide?.last;
+  let step=p.guide?.simpleStep;
   let outcome=p.screening?.outcome;
   for(const id of scopeKeys) previous[id].recorded=previous[id].hasScope;
   const replies=()=>new Map((p.guide?.tasks||[]).map(t=>[t.id,[t.question,t.reply,t.owner]]));
@@ -164,16 +247,19 @@ export function watchAdaptive(p) {
     watchContext(p,previous,now);
     if(p.screening?.recheck!==wasRecheck) now.F09=snapshot(p).F09;
     const different=k=>now[k].fact!==previous[k].fact || now[k].reuse!==previous[k].reuse || now[k].cues!==previous[k].cues;
+    entries.begin(previous,now,different,p);
     for(const id of steps.keys()){
       const a=p.fields[id], before=previous[id];
+      const refs=storage?.refs[id]||[];
       const related=dependencies[id].filter(k=>{
         // The assessment author does not own the safeguard's test schedule.
         if(id==='F49' && k==='F07') return now[k].fact!==previous[k].fact;
         if(k==='F47' && ['F49','F07','F55'].includes(id) && now[k].verification!==previous[k].verification) return true;
         if(id==='F02' && k==='F34') return now[k].cues!==previous[k].cues || now[k].choices!==previous[k].choices;
-        return different(k) || ['F02','F53','F25'].includes(k) && (now[k].status==='answered')!==(previous[k].status==='answered');
+        if(k==='F43' && !afterSafeguards.has(id) && now[k].original===previous[k].original &&
+          !refs.some(ref=>ref.source===k)) return false;
+        return different(k) || ['F02','F53','F25'].includes(k) && previous[k].status==='answered' && now[k].status!=='answered';
       });
-      const refs=storage?.refs[id]||[];
       for(const ref of refs) {
         if(!ref.changed && related.includes(ref.source) && ref.key==='field:'+ref.source && now[ref.source].fact!==previous[ref.source].fact)
           ref.changed=true;
@@ -182,13 +268,18 @@ export function watchAdaptive(p) {
       if((id==='F55' && different(id) && before.status===a.status) || now[id].reuse!==before.reuse) related.push(id);
       const cueChange=now[id].cues!==before.cues, taskChange=now[id].tasks!==before.tasks;
       if(cueChange || taskChange || now[id].supplier!==before.supplier) related.push(id);
-      const wasAssessed=before.status==='answered' || before.status==='na' && !!before.reason.trim();
+      const wasAssessed=reviewed(before);
       const answered=a.status==='answered', excluded=a.status==='na';
       if(related.length && (wasAssessed || taskChange && before.tasks) && !stale(p,id)) {
-        const row=state(p,id);
-        row.stale=true;
-        remember(p,id,'change',before.status==='na'?before.reason:'',[...new Set(related)]);
-        if(answered) a.status='working';
+        const sources=[...new Set(related)];
+        const first=sources.every(k=>entries.initial(k,id) && !refs.some(ref=>ref.source===k));
+        if (first && !requiresReview(p,id,sources)) {
+          noteContext(p,id,sources);
+        } else {
+          state(p,id).stale=true;
+          remember(p,id,'change',before.status==='na'?before.reason:'',sources);
+          if(answered) a.status='working';
+        }
       } else if (answered && before.status!=='answered') {
         acknowledge(p,id);
       } else if (excluded && a.reason.trim() && (before.status!=='na' || !before.reason.trim()) && !stale(p,id)) {
@@ -211,7 +302,10 @@ export function watchAdaptive(p) {
         ['answered','na'].includes(now[id].status) || last===id && last!==p.guide.last ||
         p.screening?.outcome && outcome!==p.screening.outcome || !!p.decision.state);
     }
+    // The final review has its own step number but retains the last field.
+    entries.finish(now,p,last!==p.guide.last || step!==p.guide.simpleStep);
     last=p.guide.last;
+    step=p.guide.simpleStep;
     outcome=p.screening?.outcome;
     previous=now;
   };

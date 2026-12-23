@@ -7,6 +7,7 @@ import {assessmentView} from '../assets/scoped.js';
 import {profileGap,mode,types} from '../assets/profile.js';
 import {changeScope} from '../assets/profile-editor.js';
 import {createScreening,continueToDpia,validateProject,serializeBackup,validateBackup,exportMarkdown,checkProject} from '../assets/model.js';
+import {RULE_VERSION} from '../assets/adaptive.js';
 import {newGuide} from '../assets/guide.js';
 import {overviewFacts} from '../assets/overview.js';
 import {screenIssues} from '../assets/screening.js';
@@ -42,7 +43,7 @@ test('SK and EN: the assessed scope survives screening, governs all reports and 
       assert.match(report,lang==='en'?/CCTV/:/Kamery/);
       if(mode==='audit'){
         assert.match(report,/edpb_guidelines_201903_video/);
-        assert.equal(new Set(report.match(/3\.0 \/ F\d\d/g)).size,41);
+        assert.equal(new Set(report.split(RULE_VERSION+' / ').slice(1).map(text=>text.slice(0,3)).filter(id=>/^F\d\d$/.test(id))).size,41);
         assert.doesNotMatch(report,/\bR11\b/);
       }
     }

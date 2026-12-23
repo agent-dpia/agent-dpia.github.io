@@ -24,6 +24,8 @@ bindLabels(() => {
 function interestEditor(edit) {
   return div('purpose-interest',
     h('h4',{},msg('test',phrase('Oprávnený záujem v troch krokoch'))),
+    para(say('Ak máte hotové posúdenie, v podklade uveďte dokument a verziu, v účele jeho rozsah a vo výsledku záver. Pri troch krokoch stačia presné odkazy na príslušné časti dokumentu.',
+      'For an existing assessment, identify the document and version in the evidence, its scope in the purpose and the outcome in the result. For the three steps, you can reference the exact sections of that document.'),'hint'),
     edit('interest',phrase('1. Aký konkrétny záujem sledujete a koho je to záujem?'),
       phrase('Uveďte, prečo je reálny a oprávnený.')),
     edit('necessity',phrase('2. Prečo je spracúvanie nevyhnutné?'),
@@ -222,14 +224,14 @@ export function purposeEditor(p,refresh,fieldId) {
         legal.replaceChildren();
         const deferred=!row.basis && ![row.reason,row.conditions,row.source,row.result].some(Boolean);
         if (row.basis) legal.append(para(msg('tip.'+row.basis,basisTips[row.basis]),'purpose-tip'));
-        if(row.basis==='a' && employmentConsent(p,true))
+        if(row.basis==='a' && employmentConsent(p,row))
           legal.append(callout(consentNote(t.locale),true),registerPanel(t.locale,['CONSENT']));
         if(row.basis==='f') legal.append(registerPanel(t.locale,['INTEREST','MODELS']));
         const fields=[edit('reason',phrase('Prečo sa zvolený základ hodí na tento účel?'),
           phrase('Opíšte okolnosti a splnenie podmienok alebo čo ešte potrebujete overiť.'))];
         if (row.basis==='f') fields.push(interestEditor(edit));
         fields.push(edit('conditions',phrase('Ktoré ďalšie podmienky sa uplatnia?'),
-          phrase('Preverte súhlas, citlivé údaje, údaje o odsúdeniach a ďalšie použitie. Ak sa vás netýkajú, vysvetlite prečo.')),
+          phrase('Preverte súhlas, citlivé údaje, údaje o uznaní viny za trestné činy a priestupky a ďalšie použitie. Ak sa vás netýkajú, vysvetlite prečo.')),
           ...resultFields());
         if (deferred) legal.append(fold(say('Odôvodnenie, podmienky a podklady','Reasoning, conditions and evidence'),...fields));
         else legal.append(...fields);

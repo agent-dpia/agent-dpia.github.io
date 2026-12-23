@@ -1,7 +1,8 @@
+import {automationPanel,coverageHelp,dpoHelp} from './legal-panel.js';
 import {workplaceCountryMissing,workplaceCheck,workplaceQuestion,workplaceNote,sensitiveScope,specialDataNote,hasSlovakia,slovakLaw} from './jurisdiction.js';
 import {basisGuide,interestHelp,cameraRetention,lawFields} from './basis-guide.js';
 import {pendingDraft,resolveDraft} from './draft-check.js';
-import {relevantLinks,employmentConsent,consentNote} from './scope.js';
+import {localRulePanel,relevantLinks,employmentConsent,consentNote} from './scope.js';
 import {contextPanel,reviewAlert,readOnlyContext} from './context-panel.js';
 import {rememberUse} from './context-ledger.js';
 import {purposePicker,flowEditor,draftInserter,storedDrafts} from './context-editor.js';
@@ -14,6 +15,7 @@ import {supplierCard,supplierHint} from './supplier-editor.js';
 import {hasDecisionResponse} from './decision-gap.js';
 import {inlineRisk} from './inline-risk.js';
 import {inlineDecision} from './inline-decision.js';
+import {consultationPanel} from './decision-review-panel.js';
 import {signals,signalAnswers,signalOpen} from './follow-ups.js';
 import {progressLabel,progressCode,stateLabel} from './answer-progress.js';
 import {h, field} from './ui.js';
@@ -60,7 +62,12 @@ function followUp(p,id,changed) {
     h('legend',{},cue[en?1:0]));
   const picks=div('signal-choices');
   for(const [key,labels] of Object.entries(signalAnswers)) {
-    picks.append(choice(labels[en?1:0],g.signals?.[id]===key,()=>{
+    const dpoLabels={
+      yes:say('Áno, stanovisko máme','Yes, we have the advice'),
+      no:say('Máme DPO, čakáme na stanovisko','We have a DPO and await their advice'),
+      unsure:say('Overujeme povinnosť alebo určenie DPO','We are checking whether a DPO is required or appointed')
+    };
+    picks.append(choice(id==='F51'?dpoLabels[key]:labels[en?1:0],g.signals?.[id]===key,()=>{
       (g.signals??={})[id]=key;
       changed();
     },'radio','signal-'+id,key));
@@ -176,7 +183,10 @@ function editor(ctx,id,main,onUpdate,advance) {
   statusArea.classList.add('simple-statusarea');
   const primaryText=h('span');
   if (!main) statusArea.hidden=true;
+  let automation,coverage;
   const paint = () => {
+    automation?.refresh();
+    coverage?.refreshReview?.();
     const code=progressCode(p,id);
     const drafting=main && ['F14','F19'].includes(id) && code==='ready' && !a.text.trim() && fieldGap(p,id);
     state.textContent=drafting?say('Doplňte odpoveď','Add your answer'):status(p,id);
@@ -278,7 +288,15 @@ function editor(ctx,id,main,onUpdate,advance) {
     if(review) box.append(review);
   }
   if (pending && main) box.append(div('simple-pending',para(pending.question),jump(say('Prejsť na otvorenú úlohu','View open task'),'todo','textlink','clock')));
+  if(main && id==='F56'){
+    const consultation=consultationPanel(p,edit);
+    box.append(consultation.panel);
+    box.addEventListener('change',consultation.render);
+    box.addEventListener('input',event=>{if(event.target.id==='simple-text') consultation.render();});
+  }
   // The workplace check can apply even when the DPO question is excluded.
+  const localRule=localRulePanel(id,language.ui,p);
+  if(localRule) box.append(localRule);
   if(main && id==='F51'){
     if(workplaceCountryMissing(p)) box.append(div('jurisdiction-card country-missing',
       h('h3',{},say('V screeningu chýba štát','Country missing from screening')),
@@ -332,6 +350,12 @@ function editor(ctx,id,main,onUpdate,advance) {
       structured && id!=='F27' ? say('Ďalšie poznámky','Additional notes') : say('Vaša odpoveď','Your answer'),
       a,'text',edit,{id:main?'simple-text':'simple-'+id,rows:native?2:main?4:3,
       attrs:{placeholder:say('Opíšte svoj prípad vlastnými slovami…','Describe your case in your own words…')}});
+    coverage=coverageHelp(p,id,text.querySelector('textarea'),edit);
+    if(coverage)box.append(coverage);
+    if(id==='F33'||id==='F19'){
+      automation=automationPanel(p,id,edit);
+      box.append(automation.panel);
+    }
     let skip=new Set();
     if(main && native) box.append(readOnlyContext(p,id));
     if(main && id==='F38' && hasSlovakia(p)){
@@ -396,6 +420,7 @@ function editor(ctx,id,main,onUpdate,advance) {
       follow=followUp(p,id,edit);
       if(basis)follow.hidden=a.choices.includes('F25-06')&&!g.signals?.F25;
       box.append(follow);
+      if(id==='F51')box.append(dpoHelp(ctx,watch));
     }
     const reuse=div('simple-suggestions');
     function refreshReuse(){
@@ -463,7 +488,7 @@ function editor(ctx,id,main,onUpdate,advance) {
       box.append(evidence);
     }
   }
-  const sources=relevantLinks(id,language.ui,p);
+  const sources=relevantLinks(id,language.ui,p,false);
   if(main && (id==='F14'||id==='F19' && na)) box.append(storedDrafts(ctx));
   if (main && !na && id!=='F09') {
     box.append(statusArea);

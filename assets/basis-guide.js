@@ -1,3 +1,4 @@
+import {interestLabels} from './legal-review.js';
 import {h,field,modal,button} from './ui.js';
 import {div,para,choice,action,jump,fold} from './components.js';
 import {language} from './i18n.js';
@@ -12,6 +13,8 @@ export function lawFields(panel,choices,facts,touch) {
   const link=field('',facts,'link',touch,{rows:2});
   const label=link.querySelector('span');
   panel.append(h('strong',{},say('Právny základ podľa čl. 6 ods. 3 GDPR','Legal basis under GDPR Article 6(3)')),
+    para(say('Čo presne vám predpis ukladá alebo zveruje a prečo sú na to údaje potrebné? Pri verejnej úlohe pomenujte aj verejný záujem. Aplikácia kontroluje vyplnenie. Použiteľnosť predpisu posudzuje prevádzkovateľ.',
+      'What does the law require or entrust to you and why are these data necessary? For a public task, identify the public interest too. The app checks completion. The controller assesses whether the law applies.'),'hint'),
     field(say('Predpis a konkrétne ustanovenie','Law and specific provision'),facts,'law',touch,{rows:2}),link);
   const update=()=>{
     const ids=choices();
@@ -77,15 +80,20 @@ export function interestHelp(p,area,edit){
     say('Prečo sú údaje nevyhnutné? Porovnajte menej rušivé možnosti.','Why is the processing necessary? Compare less intrusive options.'),
     say('Čo ľudia očakávajú, aká ujma im hrozí a ako ich chránite? Čo pri vyvážení práv zavážilo a prečo?','What do people expect, what harm could they suffer and how will you protect them? Which considerations carry more weight and why?')
   ];
-  const labels=[say('Záujem','Interest'),say('Nevyhnutnosť','Necessity'),say('Vyváženie a záruky','Balance and safeguards')];
-  return div('basis-help',h('strong',{},say('Oprávnený záujem v troch krokoch','Legitimate interests in three steps')),
-    h('ol',{},questions.map(q=>h('li',{},q))),
-    action(say('Rozpísať tri odpovede','Write three answers'),async()=>{
+  const write=async(external=false)=>{
+      const labels=interestLabels(language.ui).slice(external?3:0,external?6:3);
+      const prompts=external?[
+        say('Ktorý dokument a verzia obsahujú posúdenie? Uveďte identifikátor alebo odkaz.',
+          'Which document and version contain the assessment? Give a reference or link.'),
+        say('Ktorý účel a rozsah spracúvania posúdenie pokrýva?','Which purpose and scope of processing does it cover?'),
+        say('Aký bol výsledok testu záujmu, nevyhnutnosti a vyváženia vrátane záruk?',
+          'What was the outcome for the interest, necessity and balancing, including safeguards?')
+      ]:questions;
       const values={0:'',1:'',2:''};
       const status=h('p',{role:'alert'});
-      const inputs=questions.map((q,i)=>field((i+1)+'. '+q,values,i,()=>{},{rows:2}));
-      const result=await modal(say('Posúdenie jedného účelu','Assessment for one purpose'),
-        div('basis-writing',para(say('Pomenujte účel v prvej odpovedi. Text sa pridá k odpovedi na kontrolu.','Name the purpose in the first answer. Your text will be appended for review.')),inputs,status),finish=>[
+      const inputs=prompts.map((q,i)=>field((i+1)+'. '+q,values,i,()=>{},{rows:2}));
+      const result=await modal(external?say('Existujúce posúdenie','Existing assessment'):say('Posúdenie jedného účelu','Assessment for one purpose'),
+        div('basis-writing',para(say('Text sa pridá k odpovedi na kontrolu.','Your text will be appended for review.')),inputs,status),finish=>[
           button(say('Zrušiť','Cancel'),()=>finish(null)),
           button(say('Pridať k posúdeniu','Add to assessment'),()=>{
             const lines=labels.map((label,i)=>values[i].trim()?label+' · '+values[i].trim():'').filter(Boolean);
@@ -97,7 +105,14 @@ export function interestHelp(p,area,edit){
       if(!result||!area.isConnected)return;
       p.fields.F26.text=area.value=result;
       edit();area.focus();
-    },'soft','edit'));
+  };
+  return div('basis-help',h('strong',{},say('Oprávnený záujem v troch krokoch','Legitimate interests in three steps')),
+    h('ol',{},questions.map(q=>h('li',{},q))),
+    para(say('Použite jednu z možností. Pri viacerých účeloch môžete využiť ich podrobnú tabuľku.',
+      'Choose one option. For several purposes you can use the detailed purpose table.'),'hint'),
+    div('simple-actions',
+      action(say('Rozpísať tri odpovede','Write three answers'),()=>write(),'soft','edit'),
+      action(say('Odkázať na existujúce posúdenie','Reference an existing assessment'),()=>write(true),'soft','file')));
 }
 export function cameraRetention(p){
   if(!hasType(p,'camera'))return null;

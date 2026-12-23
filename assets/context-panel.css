@@ -63,3 +63,9 @@
 .basis-grid span {min-width:0}
 .basis-tips:empty {display:none}
 .basis-writing {display:grid;gap:15px}
+
+.legal-automation[hidden],.legal-automation [hidden] {display:none!important}
+.legal-exception,.special-options {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.legal-automation,.dpo-help {grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.legal-exception select,.special-options select {width:100%;min-width:0;text-overflow:ellipsis}
+.special-options .soft {justify-self:start}

@@ -89,6 +89,7 @@ const actionName=action=>({
   exclude:label('Vylúčenie','Exclusion'),
   reopen:label('Znovu otvorené','Reopened'),
   change:label('Zmena','Change'),
+  context:label('Prvé doplnenie podkladu po potvrdení','First supporting entry after confirmation'),
   link:label('Prepojenie úlohy','Task linked'),
   unlink:label('Odpojenie úlohy','Task unlinked'),
   cite:label('Prepojenie údaja','Detail linked'),

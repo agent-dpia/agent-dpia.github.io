@@ -3,6 +3,7 @@ import {field,h} from './ui.js';
 import {action,div,fold,jump,para} from './components.js';
 import {gateEnums,gateFields} from './definitions.js';
 import {linked} from './guide.js';
+import {getDecisionReview} from './decision-review.js';
 import {relatedRecords} from './workspace.js';
 import {conditionCounts,reusableScopes,scopeKeys,copyGateScope} from './admin-data.js';
 
@@ -82,16 +83,18 @@ export function launchConditions(ctx,changed) {
   };
   function draw(scopesChanged){
     const {count:total,recorded,attention}=conditionCounts(p.gates);
+    const {gateNotes}=getDecisionReview(p,language.ui);
     count.textContent=say('Podmienky spustenia · výsledok a dôvod ','Launch checks · finding and reason ')+recorded+' / '+total;
-    alert.hidden=!attention;
-    alert.textContent=say('Prekážky, neistoty alebo chýbajúce dôkazy · ',
-      'Obstacles, uncertainty or unproven findings · ')+attention;
+    const affected=Object.keys(gateNotes).length;
+    alert.hidden=!attention && !affected;
+    alert.textContent=[attention && say('Prekážky, neistoty alebo chýbajúce dôkazy · ',
+      'Obstacles, uncertainty or unproven findings · ')+attention,
+      affected && say('Skoršie závery na preverenie · ','Earlier findings to review · ')+affected].filter(Boolean).join(' · ');
     for(const row of rows){
       const {id,marker,status}=row, data=p.gates[id];
       const incomplete=keys.some(k=>!data[k].trim() && !(k==='evidence' && linked(p,id).some(r=>r.classes)));
-      status.textContent=gateEnums.result[data.result]+(incomplete?
-        say(' · chýbajú údaje',' · missing details'):'');
-      marker.dataset.state=data.applicability==='uncertain' || data.result==='unproven' || data.result==='blocked'?'attention':
+      status.textContent=[gateNotes[id],gateEnums.result[data.result],incomplete&&say('chýbajú údaje','missing details')].filter(Boolean).join(' · ');
+      marker.dataset.state=gateNotes[id] || data.applicability==='uncertain' || data.result==='unproven' || data.result==='blocked'?'attention':
         incomplete?'pending':'recorded';
       if(scopesChanged && row.el.open) row.editor?.draw();
     }

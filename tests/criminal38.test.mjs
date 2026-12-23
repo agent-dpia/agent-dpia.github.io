@@ -62,8 +62,8 @@ test('Unrelated uses, an open question and a confirmed review do not raise a neg
 test('A separate Article 10 cue survives an Article 9 scope warning and links to the fixed source in either report language',()=>{
   const p=example('biometric'),s=p.screening;
   s.operation='Criminal records check and fingerprint identification';
-  const link='https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng/pdf#page=11';
   for(const lang of ['sk','en']) {
+    const link='https://eur-lex.europa.eu/legal-content/'+lang.toUpperCase()+'/TXT/PDF/?uri=CELEX%3A02016R0679-20160504#page=11';
     setLanguages(lang);
     const pattern=lang==='sk'?/Článok 10 GDPR/:/GDPR Article 10/;
     assert.ok(guidanceFor(p).checks.some(c=>c.scopeKey==='sensitive'));

@@ -1,4 +1,4 @@
-# AgentDPIA 0.3.3 beta
+# AgentDPIA 0.3.4 beta
 
 [Slovensky](README.md) · [English user guide](README.en.md)
 
@@ -25,6 +25,13 @@ Name the operation and choose any relevant areas. Indicate whether AI is involve
 - You can use the optional AI interview even for processing without AI. You select the scope when accepting the draft.
 
 ## When the tool flags an answer
+
+- Check related answers together as you first enter information. Earlier confirmations, contradictions or changed evidence may require a separate check. Restoring a backup keeps outstanding reviews.
+- In step 7, record the three parts of the legitimate interests assessment or reference an existing document, its scope and outcome. Distinguish purposes in the table when there are several. Completing a field does not establish that the cited law applies.
+- In step 9, distinguish approving an action from having a real opportunity to intervene before a decision takes effect. For solely automated decisions with significant effects, check the exception and safeguards.
+- If no DPO has been appointed, check whether one is required and record why in step 13. Keep the question open if you are awaiting the appointed DPO’s advice.
+- In steps 15 and 16, compare the assessment of risks with the proposed next action. Changes to permissions, a provider or a test may affect earlier findings. The original record remains visible. Confirming a review does not turn a failed test into a pass.
+- For platform work, check the definition, place of work and systems used by the platform. Follow up any description-based prompt with an explicit assessment. National guidance depends on the country recorded during screening, the date and the circumstances. The interface language does not determine the applicable law.
 
 All 12 areas offer examples of purposes and workflows. As you work through the 16 steps, use only examples that fit your processing. For instance, if you select **No** for sensitive data in a fingerprint attendance system, check whether the fingerprint uniquely identifies someone. Correct your answer or give your reasons, cite a specific source and confirm the review in screening. Leave the point open if unsure. In step 3 of the full DPIA, check the special categories follow-up too.
 
@@ -138,7 +145,9 @@ For each action, select the purposes it serves. Record permissions, how they are
 
 ## Data and backups
 
-Before importing, look for **AgentDPIA 0.3.3 beta** in the footer. The JSON backup records this release as `"appVersion": "0.3.3-beta"`. The `version` field identifies the backup format. The methodology has its own edition number, 0.4. Keep a copy of the original file.
+On first use the browser automatically stores app files and reference materials for offline use. Clearing site data can remove your records too. Back them up first.
+
+Before importing, look for **AgentDPIA 0.3.4 beta** in the footer. The JSON backup records this release as `"appVersion": "0.3.4-beta"`. The `version` field identifies the backup format. The methodology has its own edition number, 0.4. Keep a copy of the original file.
 
 Your DPIAs stay in the local storage associated with this browser, profile and app address. The app does not transmit them to the author, a server or a remote model. It includes no analytics. The author acquires no access to answers or rights to your DPIAs through the app. When you visit the app on GitHub Pages, GitHub logs [the visitor’s IP address](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security. The app asks the browser to disable spell checking in text fields. Also check the settings of your browser, keyboard and extensions. Opening an external source takes you to the publisher’s site.
 
@@ -160,7 +169,7 @@ Safari may remove local data after seven days of browser use without interaction
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 0.3.3 beta** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 0.3.4 beta** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

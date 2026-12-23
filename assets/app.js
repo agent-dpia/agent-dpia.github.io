@@ -1,3 +1,4 @@
+import {watchDecision} from './decision-review.js';
 import {appLabel,appVersion,displayVersion} from './version.js';
 import {assessmentView} from './scoped.js';
 import {askScope,scopeBar} from './profile-editor.js';
@@ -558,8 +559,8 @@ function projectsView() {
   if (list.length) tools.append(tile(action(phrase('Zálohovať všetky DPIA'), guarded(backupAll), 'toolcard', 'download'),
     phrase('Zahrnúť aj samostatné screeningy')));
   view.append(tools, div('privacy', icon('lock'), div('', h('strong', {}, phrase('Údaje zostávajú v tomto prehliadači.')),
-    language.ui === 'en' ? ' The app does not send them to a server. Browser storage and JSON backups are unencrypted. Keep your backups private. ' :
-      ' Aplikácia ich neposiela na server. Úložisko ani zálohy JSON nie sú šifrované. Zálohy uložte na chránené miesto. ', jump(phrase('Ako si vytvoriť zálohu'), 'settings'))));
+    language.ui === 'en' ? ' The app does not send them to a server. Browser storage and JSON backups are unencrypted. Keep your backups private. The app automatically saves its files for offline use. ' :
+      ' Aplikácia ich neposiela na server. Úložisko ani zálohy JSON nie sú šifrované. Zálohy uložte na chránené miesto. Aplikácia automaticky uloží aj svoje súbory na použitie offline. ', jump(phrase('Ako si vytvoriť zálohu'), 'settings'))));
   view.append(div('site-scope',scopeText(language.ui)));
   if (list.length) view.append(jump(t('home.demo', phrase('Pozrieť ukážku')), 'example', 'textlink', 'eye'));
   return view;
@@ -703,7 +704,7 @@ function editorTools(selected) {
 function fieldCard(f) {
   const baseWatch = changeWatcher(context(), f);
   const consent=f.id==='F25'?note(consentNote(language.ui),'amber'):null;
-  const basisReview=f.id==='F25'?h('div',{role:'status'}):null;
+  const basisReview=['F25','F26','F33','F56'].includes(f.id)?h('div',{role:'status'}):null;
   const a = active.fields[f.id];
   // An older record may already say “answered”. Show the effective state,
   // without rewriting its saved answer just because the user opened it.
@@ -716,10 +717,11 @@ function fieldCard(f) {
       if(edit)a.status='working';
     }
     basisReview.replaceChildren();
-    if(blocked || (gap && (a.choices.length || active.purposes?.length))) {
+    if(blocked || (gap && (a.choices.length || a.text.trim() || f.id==='F25' && active.purposes?.length))) {
       basisReview.append(note(gap || say('Skontrolujte otvorené úlohy a zmenené podklady.',
-        'Review open tasks and changed information.'),'amber'),jump(say('Doplniť podklady k právnemu základu',
-        'Complete the legal basis details'),'guide/F25/all','textlink','edit'));
+        'Review open tasks and changed information.'),'amber'),jump(f.id==='F25'?say('Doplniť podklady k právnemu základu',
+        'Complete the legal basis details'):say('Otvoriť otázku v sprievodcovi','Open question in the guide'),
+        f.id==='F56'?'simple/15':'guide/'+f.id+'/all','textlink','edit'));
     }
   }
   const watch=()=>{
@@ -1252,7 +1254,7 @@ function context() {
 function render() {
   const version = ++renderVersion;
   if (active && !active.screenOnly && !reviewWatches.has(active))
-    reviewWatches.set(active, combineWatchers(watchRiskReview(active),watchAdaptive(active)));
+    reviewWatches.set(active, combineWatchers(watchRiskReview(active),watchAdaptive(active),watchDecision(active)));
   // Never pick a project based on the URL alone.
   if (!active && location.hash && !['projects','example','settings','library','ai'].includes(route().split('/')[0]))
     history.replaceState(null, '', '#projects');

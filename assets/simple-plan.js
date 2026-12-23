@@ -268,7 +268,7 @@ export function focusFor(p, id, lang) {
       break;
     case 'F27':
       if (picked('F13', 6) || picked('F33', 6) || criterion('sensitive') || legal('b'))
-        return say('Overte osobitné kategórie údajov a zvlášť údaje o odsúdeniach a trestných činoch.',
+        return say('Overte osobitné kategórie údajov a zvlášť údaje o uznaní viny za trestné činy a priestupky.',
           'Check for special categories of data and separately for data about criminal convictions and offences.');
       break;
     case 'F02':
@@ -352,6 +352,9 @@ export function focusFor(p, id, lang) {
         return say('Ak zodpovedná osoba dala odporúčania, zaznamenajte reakciu organizácie.', 'If the data protection officer gave advice, record the organisation’s response.');
       break;
     case 'F53':
+      if(p.screening?.platform==='yes')return say(
+        'Pri potvrdenej platformovej práci doložte vyžiadanie stanovísk od pracujúcich aj ich zástupcov.',
+        'For confirmed platform work document how views were requested from people performing the work and their representatives.');
       if (vulnerable() || criterion('monitoring'))
         return say('Zvážte, ako môžu dotknutí ľudia bezpečne vyjadriť názor.', 'Consider how people affected can safely share their views.');
       break;

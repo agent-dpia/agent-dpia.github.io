@@ -5,6 +5,8 @@ import {basisCaption,basisOption} from './purposes.js';
 import {contextHistory} from './context-ledger.js';
 import {kindLabel} from './adaptive.js';
 import {signalText} from './follow-ups.js';
+import {getDecisionReview,subjectList} from './decision-review.js';
+import {legalStatement} from './legal-review.js';
 import {supplierText} from './supplier.js';
 import {followUps, auditIntro, auditRoute, recordedCues, reusedDetails} from './adaptive-report.js';
 import {decisionLabel, hasNote, openQuestions, provisional, sameText, taskText, decisionAdvice} from './report-progress.js';
@@ -222,6 +224,9 @@ export function generateReport(p, s, mode, issues, esc) {
       'See sections 1.1.b, 1.2 and 1.1.a for the purpose, process and people affected.') : '';
   const describeFirst = bodyOnly && operation && !bySection;
   const follow=followUps(p);
+  const validity=getDecisionReview(p,tr.locale,issues);
+  const checkText=id=>id==='F56'?validity.consultation : id==='F57'?validity.reason :
+    ['F19','F25','F26','F33'].includes(id)?legalStatement(p,id,tr.locale):'';
   const sections=new Map(s.nodes.flatMap(node=>node.fields.map(id=>[id,node.id])));
   const status=id=>{
     const row=follow.byId.get(id);
@@ -234,7 +239,7 @@ export function generateReport(p, s, mode, issues, esc) {
       response=fieldText(id==='F14' ? purposeView : p,item,tr),
       original=id==='F09' && (bodyOnly || (summary && mode==='all')) ?
         displayOperation(response,bodyOnly && bySection || cite) : response,
-      answer = [original, signalText(p,id,tr.locale),
+      answer = [original, signalText(p,id,tr.locale), checkText(id),
         !summary && recordedCues(row),
         !summary && supplierText(p,id,tr.locale),
         (!summary || mode==='summary') && reusedDetails(row,{p,sections,answer:original})].filter(Boolean).join('\n\n'),
@@ -308,7 +313,7 @@ export function generateReport(p, s, mode, issues, esc) {
   };
   const controlsFor = r => {
     const cs = related(r.id).filter(hasControl);
-    return cs.length ? cs.map(c => controlLabel + ' · ' + name(c) + ' · ' + controlState(c)) :
+    return cs.length ? cs.map(c => [controlLabel,name(c),controlState(c),validity.controlIds.has(c.id) && validity.reason].filter(Boolean).join(' · ')) :
       [tr('report.noControl', phrase('Priradenie opatrení treba preveriť.'))];
   };
   const before = r => [
@@ -318,6 +323,7 @@ export function generateReport(p, s, mode, issues, esc) {
   ];
   const after = r => [
     detail(tr('report.after', phrase('Po opatreniach')), riskState(r, issues)), stageInputs(r, 'residual'),
+    validity.riskIds.has(r.id) && validity.reason,
     estimate(r, 'residual').message,
     detail(tr('report.scopeAfter', phrase('Čo sa skutočne overilo')), r.residualScope),
     detail(tr('report.basisAfter', phrase('Dôvody a neistoty po opatreniach')), r.residualReason),
@@ -328,6 +334,7 @@ export function generateReport(p, s, mode, issues, esc) {
     const risks = related(c.id).filter(hasRisk);
     return lines([
       detail(tr('report.controlStatus', phrase('Zavedenie a skúška')), controlState(c)),
+      validity.controlIds.has(c.id) && validity.reason,
       risks.length ? detail(tr('report.associatedRisks', phrase('Prepojené riziká')), risks.map(name).join(' / ')) :
         tr('report.unlinked', phrase('Opatrenie nie je priradené k riziku. Preverte, čo chráni.')),
       c.description, c.reason, detail(controlFields.critical, controlEnums.critical[c.critical]),
@@ -382,8 +389,9 @@ export function generateReport(p, s, mode, issues, esc) {
     add(links('decision'));
     for (const gate of s.gates) {
       const data = p.gates[gate.id];
-      if (data.result === 'blocked' || data.result === 'unproven' || data.applicability === 'uncertain')
+      if (validity.gateNotes[gate.id] || data.result === 'blocked' || data.result === 'unproven' || data.applicability === 'uncertain')
         add(line(gate.title + ' · ' + gateEnums.result[data.result], lines([
+          validity.gateNotes[gate.id],
           data.applicability === 'uncertain' && tr('report.gateUncertain', phrase('Treba preveriť, či sa podmienka uplatní.')),
           data.reason, data.condition, ownerText(data), data.evidence
         ]) || tr('report.gateMissing', phrase('Doplňte dôvod a ďalší krok.'))));
@@ -521,6 +529,7 @@ export function generateReport(p, s, mode, issues, esc) {
             }
             if (substantive) add(line(gate.title, show(data, gateFields, gateEnums, esc) || phrase('Na posúdenie.')));
             else add('**' + gate.title + '** · ' + gateEnums.result[data.result] + (data.reason ? ' · ' + esc(data.reason) : ''));
+            if(validity.gateNotes[gate.id]) add(esc(validity.gateNotes[gate.id]));
             add(links(gate.id))
           }
           if (pending.length) add(line(label('Neposúdené podmienky rozhodnutia','Decision conditions awaiting review'),
@@ -585,6 +594,8 @@ export function generateReport(p, s, mode, issues, esc) {
     for (const x of g?.changes || []) add(line(phrase('Zmena · ') + x.field + ' · ' + x.date, esc([changeMessage(x), phrase('Pred zmenou'), displayPrevious(x), x
       .resolution ? phrase('Výsledok kontroly · ') + x.resolution : phrase('Na nové posúdenie')
     ].join('\n\n'))));
+    for (const row of g?.decisionReview?.history||[]) add(line(
+      label('Overenie po zmene','Review after a change')+' · '+row.at,esc(subjectList(row.flags,tr.locale)+' · '+row.note)));
     add(phrase('### Odpovede a zdroje'));
     add(auditIntro(follow));
     for (const item of s.fields) {
@@ -596,6 +607,8 @@ export function generateReport(p, s, mode, issues, esc) {
           ', '));
       add(questions[item.id][0]);
       add(esc(signalText(p,item.id,tr.locale)));
+      const statement=checkText(item.id);
+      if(statement) add(esc(statement));
       add(auditRoute(follow.byId.get(item.id),{p,esc,pin,f}));
       const used=contextHistory(p,item.id,tr.locale);
       if(used) add(line(label('Pôvod vloženého textu a kontroly','Inserted text and review history'),esc(used)));
@@ -708,6 +721,7 @@ export function generateReport(p, s, mode, issues, esc) {
         if (!substantive) add(phrase('Označenie · ') + esc(r.id));
         add(originText(recordSource(p,s,r,tr.locale),true));
         add(show(r, fields, enums, esc));
+        if(validity.reason && (validity.riskIds.has(r.id)||validity.controlIds.has(r.id))) add(esc(validity.reason));
         if (r.classes?.length) add(phrase('Druh podkladu · ') + r.classes.map(k => evidenceClasses[k]).join(' · '));
         for (const l of g?.links || [])
           if (l.from === r.id || l.to === r.id) {
@@ -726,6 +740,7 @@ export function generateReport(p, s, mode, issues, esc) {
     add(pin(base + '09-firemny-postup-a-prilohy.md#rozhodnutie', phrase('Metodika rozhodovania')));
     for (const gate of s.gates) {
       add('### ' + gate.id + ' ' + gate.title);
+      if(validity.gateNotes[gate.id]) add(esc(validity.gateNotes[gate.id]));
       add(show(p.gates[gate.id], gateFields, gateEnums, esc) || phrase('Na posúdenie.'));
       add(links(gate.id))
     }

@@ -4,12 +4,15 @@
 import {mode} from './profile.js';
 
 const neutralTitles = {
+  F27:['Osobitné kategórie a údaje podľa čl. 10 vrátane priestupkov','Special categories and Article 10 data including offences'],
   F19:['Postup a rozhodovanie','Process and decisions'],
   F21:['Prostriedky a aktíva','Resources and assets'],
   F22:['Prístup a oprávnenia','Access and permissions'],
   F23:['Úložiská a kópie','Storage and copies']
 };
 const commonQuestions = {
+  F27:['Máte popri právnom základe podľa čl. 6 aj podmienku podľa čl. 9 pre osobitné kategórie? Osobitne posúďte čl. 10 pri údajoch o uznaní viny za trestné činy a priestupky a o súvisiacich bezpečnostných opatreniach.',
+    'Alongside an Article 6 lawful basis, do you have an Article 9 condition for special categories? Assess Article 10 separately for criminal convictions, offences and related security measures.'],
   F01:['Kto určuje účel a podstatné prostriedky každej operácie v praxi? Uveďte prevádzkovateľa, prípadných spoločných prevádzkovateľov, kontaktné miesto a zodpovednú osobu, ak bola určená.',
     'Who actually determines the purpose and essential means of each operation? Identify the controller, any joint controllers, the contact point and the data protection officer if appointed.'],
   F15:['Môže niekto vrátane dodávateľa prepojiť zdroje alebo použiť údaje na ďalší účel? Ako posúdite zákonnosť každého ďalšieho použitia?',
@@ -59,6 +62,8 @@ const aiQuestions = {
 // A neutral choice describes only the applicable part of the corresponding
 // original option. A choice with no such part is withheld unless selected.
 const sharedOptions = {
+  'F13-06':['Osobitné kategórie údajov alebo údaje podľa čl. 10 vrátane priestupkov','Special categories of data or Article 10 data including offences'],
+  'F27-03':['Čl. 10 vrátane priestupkov · kontrola orgánom verejnej moci alebo zákonné povolenie so zárukami','Article 10 including offences · official control or legal authorisation with safeguards'],
   'F19-01':['Začiatok prípadu a posúdenie vstupu','Start of the case and review of the input'],
   'F19-02':null,
   'F19-03':['Použitie zariadenia alebo služby','Use of equipment or services'],

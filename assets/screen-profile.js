@@ -112,29 +112,46 @@ export function scopeIssue(p,key,row,lang) {
 
 // ÚOOÚ SR, national list under Art. 35(4), pp. 1–3. These are prompts to
 // assess applicability, not a match inferred from a category or a locale.
-export function skListGuidance(p,lang) {
+export function skListGuidance(p,lang,all=false) {
   const rows=[];
+  const text=[p.screening?.operation,p.screening?.sector].join(' ');
   const add=(sk,en)=>rows.push(lang==='en'?en:sk);
-  if(hasType(p,'biometric'))add(
+  if(all||hasType(p,'biometric'))add(
     'Bod 1 · Používate biometrické údaje na individuálnu identifikáciu a je splnené aspoň jedno kritérium WP248?',
     'Entry 1 · Are biometric data used for unique identification in combination with at least one WP248 criterion?');
-  if(hasType(p,'health'))add(
+  if(all||hasType(p,'health'))add(
     'Bod 2 · Ide o genetické údaje v spojení aspoň s jedným kritériom WP248?',
     'Entry 2 · Are genetic data processed in combination with at least one WP248 criterion?');
-  if(hasType(p,'gps'))add(
+  if(all||hasType(p,'gps'))add(
     'Bod 3 · Spracúvate lokalizačné údaje a je splnené aspoň jedno kritérium WP248?',
     'Entry 3 · Are location data processed in combination with at least one WP248 criterion?');
-  if(triggers.scoring.some(k=>has(p,k)))add(
-    'Body 5 a 8 · Ovplyvňuje hodnotenie vlastností človeka kvalitu či dostupnosť služby? Dochádza k profilovaniu systematickým hodnotením osobných údajov?',
-    'Entries 5 and 8 · Does assessing a person’s characteristics affect service quality or availability? Does systematic evaluation of personal data amount to profiling?');
-  if(['staff','camera','biometric','gps'].some(k=>hasType(p,k)))add(
+  if(all||/14\s*(ods|\(5)|neinformuj|indirect collection/iu.test(text))add(
+    'Bod 4 · Uplatní sa výnimka z informovania podľa čl. 14 ods. 5 písm. b), c) alebo d) GDPR a zároveň aspoň jedno kritérium WP248?',
+    'Entry 4 · Does an information exemption under GDPR Article 14(5)(b), (c) or (d) apply in combination with at least one WP248 criterion?');
+  if(all||triggers.scoring.some(k=>has(p,k))||p.screening?.criteria?.scoring?.answer==='yes'||/splátk|úver|credit|instalments?/iu.test(text)){
+    add('Bod 5 · Ovplyvňuje hodnotenie vlastností človeka kvalitu služby alebo možnosť poskytnúť mu ju?',
+      'Entry 5 · Does assessing a person’s characteristics affect service quality or whether they can receive a service?');
+    add('Bod 6 · Posudzujete dôveryhodnosť človeka systematickým hodnotením osobných údajov alebo ich hodnotením vo veľkom rozsahu?',
+      'Entry 6 · Do you assess trustworthiness through systematic or large-scale evaluation of personal data?');
+    add('Bod 7 · Posudzujete platobnú schopnosť človeka systematickým hodnotením osobných údajov alebo ich hodnotením vo veľkom rozsahu?',
+      'Entry 7 · Do you assess ability to pay through systematic or large-scale evaluation of personal data?');
+    add('Bod 8 · Profilujete ľudí systematickým hodnotením osobných údajov, napríklad pracovného výkonu, financií alebo pohybu?',
+      'Entry 8 · Do you profile people by systematically evaluating personal data such as work performance, finances or movement?');
+  }
+  if(all||['staff','camera','biometric','gps'].some(k=>hasType(p,k)))add(
     'Bod 9 · Sledujete prácu zamestnancov z vážnych dôvodov daných osobitnou povahou činnosti zamestnávateľa? Preverte systematickosť aj zraniteľné postavenie. Samotný záber pracovníka pri bráne nestačí na záver.',
     'Entry 9 · Is employees’ work monitored for serious reasons arising from the specific nature of the employer’s activities? Check systematic monitoring and vulnerability. An employee appearing at a gate alone does not settle this.');
-  if(p.screening?.criteria?.innovation?.answer==='yes')add(
+  if(all||/výskum|research/iu.test(text))add(
+    'Bod 10 · Ide o vedecký alebo historický výskum bez súhlasu dotknutej osoby v spojení aspoň s jedným kritériom WP248?',
+    'Entry 10 · Is scientific or historical research conducted without the person’s consent in combination with at least one WP248 criterion?');
+  if(all||p.screening?.criteria?.innovation?.answer==='yes')add(
     'Bod 11 · Ide o nové alebo inovatívne technológie v spojení aspoň s jedným kritériom WP248?',
     'Entry 11 · Are new or innovative technologies used in combination with at least one WP248 criterion?');
-  if(hasType(p,'camera'))add(
+  if(all||hasType(p,'camera'))add(
     'Bod 12 · Porovnajte účel a záber so systematickým kamerovým monitorovaním verejných priestorov v mestách, obciach a v mestskej a prímestskej verejnej doprave.',
     'Entry 12 · Compare purpose and coverage with systematic video monitoring of public spaces in towns, municipalities and urban or suburban public transport.');
+  if(all||/detektív|bezpečnostn\w* služ|private investigat|security servic|\bsbs\b/iu.test(text))add(
+    'Bod 13 · Monitorujú ľudí súkromní detektívi alebo súkromné bezpečnostné služby?',
+    'Entry 13 · Do private investigators or private security services monitor individuals?');
   return rows;
 }
