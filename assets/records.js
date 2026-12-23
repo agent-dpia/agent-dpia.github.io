@@ -1,4 +1,5 @@
-import {scopedTrial,isNeutral} from './universal-risks.js';
+import {scopedTrial,isNeutral,markOrigin,previewSource,recordSource} from './universal-risks.js';
+import {riskProposalSource} from './context-risks.js';
 import {taskFields} from './adaptive-state.js';
 import {syncDecisionChoice} from './decision-gap.js';
 import {phrase, bindLabels, t, lower} from './i18n.js';
@@ -72,7 +73,7 @@ import {
 
 import { catalogName, severity, probability } from './catalog-names.js';
 import {actionLinks} from './system-editor.js';
-import {ratingTools,deviationPrompt} from './rating-tools.js';
+import {ratingTools,deviationPrompt,independencePanel} from './rating-tools.js';
 
 const say = (sk, en) => t.locale === 'en' ? en : sk;
 
@@ -232,7 +233,10 @@ function add(ctx, type, source = '', parent = '') {
   if (p[type].length >= LIMITS.records) return notice(phrase('Dosiahli ste limit počtu záznamov.'));
   const item = types[type].create(source);
   // Explicit catalogue selection provides the editable label, never a risk judgement.
-  if (source && 'title' in item) item.title = catalogName(source,t,p);
+  if (source && 'title' in item) {
+    markOrigin(p,item,null,riskProposalSource(p,p.risks.find(r=>r.id===parent)));
+    item.title=label(recordSource(p,ctx.s,item,t.locale));
+  }
   p[type].push(item);
   if (parent) attachGuide(p).links.push({
     from: parent,
@@ -342,8 +346,12 @@ function catalog(ctx, type, id) {
     for (const [k, v] of suggestions) show.set(k, v);
   else
     for (const risk of p.risks) {
-      for (const key of matchedControls(s.risks.find(r => r.id === risk.sourceId))) show.set(key, phrase('Súvisí s rizikom „') + recordName(risk,
-        s) + phrase('“.'));
+      const source=riskProposalSource(p,risk);
+      for (const key of matchedControls(s.risks.find(r=>r.id===source))) {
+        const control=s.controls.find(c=>c.id===key);
+        if (control && previewSource(p,s,control,t.locale,null,source).title===control.title)
+          show.set(key, phrase('Súvisí s rizikom „') + recordName(risk,s) + phrase('“.'));
+      }
     }
   const query = h('input', {
     type: 'search',
@@ -434,10 +442,11 @@ function joins(ctx, type, obj, update, picker) {
   if (type === 'risks') {
     area.append(h('h3', {}, phrase('Ako znížite riziko?')));
     if (p.controls.length) area.append(div('picklist', p.controls.map(c => relation(obj, c))));
-    const picks = matchedControls(s.risks.find(x => x.id === obj.sourceId)).filter(id=>s.controls.some(c=>c.id===id));
+    const source=riskProposalSource(p,obj);
+    const picks = matchedControls(s.risks.find(x => x.id === source)).filter(id=>s.controls.some(c=>c.id===id));
     if (picks.length) area.append(fold(phrase('Návrhy ochrany pre toto riziko'), picks.map(id => {
-      const c = s.controls.find(x => x.id === id);
-      return div('pick-control', h('strong', {}, label(c)), fold(phrase('Ako ochranu overiť?'), para(trialFor(p,id)), sourceDetails(
+      const c = previewSource(p,s,s.controls.find(x=>x.id===id),t.locale,null,source);
+      return div('pick-control', h('strong', {}, label(c)), fold(phrase('Ako ochranu overiť?'), para(c.method||trialFor(p,id)), sourceDetails(
         phrase('Technický protokol a zdroje'), c.markdown, c.source.split('#')[0])), action(phrase('Pridať a prepojiť'), () => add(ctx,
         'controls', id, obj.id), 'soft', 'add'));
     })));
@@ -490,8 +499,10 @@ function reuse(ctx, type, r, k, box, cb) {
   const options = new Set();
   if (question && !(type === 'controls' && k === 'method') && p.fields[question].status !== 'na')
     options.add(fieldText(p, s.fields.find(x => x.id === question)));
-  if (k === 'title' && r.sourceId && !r.title) options.add(catalogName(r.sourceId,t,p));
-  if (type === 'controls' && k === 'method' && r.sourceId) options.add(trialFor(p,r.sourceId));
+  if(r.sourceId && (k==='title' && !r.title || type==='controls' && k==='method')) {
+    const source=recordSource(p,s,r,t.locale);
+    if(source && !source.context && !source.review)options.add(k==='title'?label(source):source.method||trial(r.sourceId));
+  }
   if (['owner', 'phase', 'horizon', 'configuration', 'scope'].includes(k) || (type === 'risks' && k === 'method'))
     for (const rec of [...p.risks, ...p.controls]) {
       if (rec !== r && rec[k] && !(k === 'method' && rec.description !== undefined)) options.add(rec[k]);
@@ -502,7 +513,8 @@ function reuse(ctx, type, r, k, box, cb) {
       if (input.value) return;
       r[k] = input.value = val;
       sync();
-      cb();
+      if(k==='owner')input.dispatchEvent(new Event('input'));
+      else cb();
       input.focus();
     }, 'reuse-value');
     const sync = () => sample.hidden = !!input.value;
@@ -688,7 +700,7 @@ function editView(ctx, type, index, focus) {
     changed,
     guarded,
     render
-  } = ctx, def = types[type], r = p[type][index], source = s[type]?.find(x => x.id === r.sourceId);
+  } = ctx, def = types[type], r = p[type][index], source = recordSource(p,s,r,t.locale);
   const check = div('record-state');
   const view = div('narrow', jump(def.name, type, 'textlink', 'back'), head(def.new.replace(phrase('Nové '), phrase('Upraviť ')).replace(phrase('Nový podklad'),
     phrase('Podklad k posúdeniu')), source ? label(source) : def.desc));
@@ -718,7 +730,8 @@ function editView(ctx, type, index, focus) {
   const details = fold(phrase('Odborné podrobnosti'), para(
     phrase('Pred rozhodnutím prejdite aj tieto časti. Zostávajú v kontrole úplnosti aj v dokumente.'), 'hint'));
   const detailBody = details.lastElementChild;
-  if (type === 'controls' && source) view.append(para(trialFor(p,source.id), 'guide-tip'));
+  if (type === 'controls' && source && !source.context && !source.review)
+    view.append(para(source.method || trial(source.id), 'guide-tip'));
   const panels = [];
   const go = i => {
     if (short && i > 0) details.open = true;
@@ -817,6 +830,10 @@ function editView(ctx, type, index, focus) {
     changed();
     location.hash = type;
   }), 'danger subtle')));
+  if(type==='controls') {
+    const verifier=view.querySelector('[data-key="verifier"]');
+    verifier.closest('label').after(independencePanel(view.querySelector('[data-key="owner"]'),verifier));
+  }
   if (focus) requestAnimationFrame(() => {
     if (view.isConnected && !focusKey(focus)) picker?.querySelector('input,a')?.focus();
   });

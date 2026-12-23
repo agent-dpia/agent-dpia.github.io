@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createProject,createRisk,createControl,exportMarkdown,uid,serializeBackup,validateBackup} from '../assets/model.js';
 import {newGuide,complete} from '../assets/guide.js';
 import {registerEditions} from '../assets/editions.js';
-import {setLanguages} from '../assets/i18n.js';
+import {setLanguages,calendarDate,tr} from '../assets/i18n.js';
 import {renderMarkdown} from '../assets/markdown.js';
 import {initReuse} from '../assets/reuse.js';
 import {freshScreening} from '../assets/screening.js';
@@ -113,13 +113,13 @@ test('Verification plans stay separate from implementation, observed results and
       const doc=report(restored,mode);
       for (const plan of Object.values(reuse.plans)) {
         assert.equal(occurrences(doc,plan.proof),1,mode);
-        assert.ok(doc.includes(plan.due));
+        assert.ok(doc.includes(mode==='plan'?calendarDate(plan.due,tr):plan.due));
       }
       assert.doesNotMatch(doc,/Observed result · Expected|Výsledok · Expected/);
     }
     const plan=report(restored,'plan');
     const first=plan.split('## Engineer A')[1].split('## ')[0];
-    assert.ok(first.includes(c.deadline) && first.includes(c.verifier) && first.includes(reuse.plans[c.id].proof));
+    assert.ok(first.includes(calendarDate(c.deadline,tr)) && first.includes(c.verifier) && first.includes(reuse.plans[c.id].proof));
     assert.ok(!first.includes(other.verifier) && !first.includes(reuse.plans[other.id].proof));
   }
   assert.deepEqual(restored,before);

@@ -1,5 +1,7 @@
 // Context-specific examples for the original catalogue IDs. These never replace the
 // versioned source files, edit a project or determine applicability or test success.
+import {sectorEntry,sectorEntries,sectorPriority} from './context-sector-risks.js';
+import {originalSchema} from './editions.js';
 import {mode,hasType,hasCapability} from './profile.js';
 
 const example = (articles,sk,en,paragraphs='') => ({articles,sk,en,paragraphs});
@@ -305,62 +307,149 @@ const aiSpecific={
       'Use unique fictional data in a test environment and inspect replies to unrelated questions.',
       'Test details do not appear in the inspected sample. Scope and limitations are recorded.'))
 };
-function entryFor(p,id) {
+function entryFor(p,id,riskId) {
   if(!p?.profile || !catalogIncludes(p,id))return null;
-  if(cameraId(p,id))return cameraId(p,id);
+  // C01 can be either a camera mask or a supplier check. Use the actual
+  // relationship when suggesting controls, even in a combined scope.
+  const special=cameraId(p,id)||sectorEntry(p,id);
+  if(special) {
+    if(riskId && controls[id] && (cameraPriority[riskId]||sectorPriority[riskId])!==id)return controls[id];
+    return special;
+  }
   if(mode(p)==='agent' && (writes(p)||!['R12','C12'].includes(id))) return null;
   return risks[id]||controls[id]||aiSpecific[id]||null;
 }
 export function catalogVariant(p,id,riskId) {
-  // A supplier's reuse of CCTV still needs a contract check, for instance.
-  // Reserve the filming-specific control draft for the scenario it addresses.
-  const entry=riskId && cameraControls[id] && cameraPriority[riskId]!==id && hasType(p,'camera')?
-    controls[id]:entryFor(p,id);
+  const entry=entryFor(p,id,riskId);
   return entry && [entry.sk,entry.en];
 }
 export const scopedTrial=(p,id,lang)=>choose(entryFor(p,id),lang)?.method||'';
 export const scopedName=(p,id,lang)=>choose(entryFor(p,id),lang)?.title||'';
+const variants=id=>({
+  general:risks[id]||controls[id],
+  camera:cameraRisks[id]||cameraControls[id],
+  sector:sectorEntries[id],
+  technology:aiSpecific[id]
+});
 export function defaultVariantName(id,name,lang) {
-  for(const entry of [risks[id],controls[id],aiSpecific[id],cameraRisks[id],cameraControls[id]]) {
+  for(const entry of Object.values(variants(id))) {
     if(entry && [entry.sk.title,entry.en.title].includes(name))return choose(entry,lang).title;
   }
   return '';
 }
+
+// An origin is an enumerated key into the bundled material. Neither links nor
+// source text come from the backup. A changed scope must not reassign the key.
+export function validOrigin(id,key) {
+  const entries=variants(id);
+  return !!id && typeof key==='string' && (key==='catalogue' || key==='context' ||
+    Object.hasOwn(entries,key) && !!entries[key]);
+}
+export function markOrigin(p,record,draft,riskId) {
+  const id=record.sourceId;
+  if(!id || !p?.profile)return;
+  const entry=entryFor(p,id,riskId);
+  for(const [key,candidate] of Object.entries(variants(id))) {
+    if(!candidate)continue;
+    if(draft ? [candidate.sk,candidate.en].some(row=>Object.keys(row).every(k=>draft[k]===row[k])) : entry===candidate) {
+      record.origin=key;
+      return;
+    }
+  }
+  // An authored proposal for a particular workflow can differ from both
+  // the specialist and the general catalogue row with this identifier.
+  record.origin=draft?'context':'catalogue';
+}
+// Use the very same variant for the preview and the record it creates.
+export function previewSource(p,s,item,lang,draft,riskId) {
+  const record={sourceId:item.id};
+  markOrigin(p,record,draft,riskId);
+  return recordSource(p,s,record,lang);
+}
+export function originalVariant(p,record) {
+  const id=record.sourceId;
+  if(record.origin)return record.origin;
+  if(!p?.profile)return 'catalogue';
+  // Older records have no key. Match unchanged text, or the exact saved
+  // proposal when there is one possible record and one such proposal.
+  const entries=Object.entries(variants(id)).filter(([,entry])=>entry);
+  const match=entries.filter(([,entry])=>[entry.sk,entry.en].some(row=>
+    Object.keys(row).some(k=>row[k] && row[k]===record[k])));
+  if(match.length===1)return match[0][0];
+  const rows=id[0]==='R'?p.risks:p.controls;
+  if(rows.filter(x=>x.sourceId===id).length===1) {
+    const history=p.guide?.context?.history?.filter(h=>h.action==='hint' && h.key.endsWith(':'+id))||[];
+    if(history.length===1) {
+      const h=history[0];
+      const saved=entries.find(([,entry])=>Object.values(choose(entry,h.lang)).join('\n')===h.value);
+      if(saved)return saved[0];
+    }
+  }
+  // No reliable match. Do not silently attribute a local edit to today's variant.
+  return 'review';
+}
 const video='https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_201903_video_devices_en_0.pdf';
-const file='03-katalog-opatreni-a-testov.md';
-const reference=(entry,en)=>{
-  const one=entry.paragraphs && /^\d+$/.test(entry.paragraphs);
-  const title=en?'Author adaptation':'Autorská úprava';
-  return title+' · [GDPR](04-register-zdrojov.md#gdpr) '+(en?'Arts. ':'čl. ')+entry.articles+
-    (entry.articles.includes('35(7)')?'':', 35(7)(c)–(d)')+(entry.paragraphs?
-      ' · [EDPB 3/2019]('+video+'#page='+(entry.paragraphs.startsWith('120')?'28':'31')+') '+
-      (en?(one?'para. ':'paras. '):(one?'bod ':'body '))+entry.paragraphs:'');
-};
+function reference(entry,en) {
+  const p=entry.paragraphs;
+  const page=p?.startsWith('120')?28:31;
+  const second=p?.endsWith('135')?32:p?.endsWith('131') && page===28?31:0;
+  const pageLink=(title,n)=>'['+title+']('+video+'#page='+n+')';
+  const articles=entry.articles+(entry.articles.includes('35(7)')?'':', 35(7)(c)–(d)');
+  return '[GDPR](04-register-zdrojov.md#gdpr) '+(en?'Arts. ':'čl. ')+articles+
+    (p?' · '+pageLink('EDPB 3/2019',page)+' '+(en?(/^\d+$/.test(p)?'para. ':'paras. '):(/^\d+$/.test(p)?'bod ':'body '))+p+
+      (second?' ('+pageLink((en?'p. ':'s. ')+second,second)+')':''):'');
+}
+function adapted(x,entry,lang,links=[]) {
+  const en=lang==='en',row=choose(entry,lang);
+  const principle=reference(entry,en);
+  const ref=(en?'Author adaptation':'Autorská úprava')+' · '+principle;
+  const details=x.testId ? [row.description,'**'+x.testId+'** · '+row.method,
+    (en?'**Success criterion**':'**Kritérium úspechu**')+' · '+row.criterion] :
+    [row.cause,(en?'**Harm to people**':'**Ujma pre ľudí**')+' · '+row.harm];
+  if(links.length)details.push((en?'**Possible safeguards**':'**Možné opatrenia**')+' · '+links.join(' · '));
+  return {...x,...row,universal:true,principle,refs:[ref],markdown:['## '+x.id+' '+row.title,...details,ref,
+    en?'These sources support the principles. The example and any test must be adapted and checked locally.':
+      'Zdroje sa týkajú uvedených zásad. Príklad aj prípadnú skúšku prispôsobte a overte pri konkrétnom spracúvaní.'].join('\n\n')};
+}
+
+export function recordSource(p,s,record,lang) {
+  const id=record.sourceId;
+  if(!id)return null;
+  const source=originalSchema(s);
+  const base=(id[0]==='R'?source.risks:source.controls).find(x=>x.id===id);
+  if(!base)return null;
+  const key=originalVariant(p,record);
+  if(key==='catalogue' && !isNeutral(p))return base;
+  const entry=variants(id)[key];
+  if(entry && !(key==='technology' && isNeutral(p)))return adapted(base,entry,lang);
+  // A customised workflow proposal, an untraceable older record or a
+  // technical record outside today's scope cannot use the current example.
+  const en=lang==='en',context=key==='context';
+  const title=context ? (en?'Workflow example':'Príklad pre konkrétny postup') :
+    (en?'Check the original example and its scope':'Overte pôvodný príklad a jeho rozsah');
+  const principle=reference({articles:'35(7)(c)–(d)'},en);
+  const ref=(context?(en?'Author adaptation':'Autorská úprava'):title)+' · '+principle;
+  const note=en?'Compare the recorded wording and evidence with the processing in scope.':
+    'Porovnajte uložené znenie a podklady s posudzovaným spracúvaním.';
+  // Keep the specialist bibliography in the audit of agent workflows,
+  // separately from the author’s example and the organisation’s evidence.
+  const lineage=context && mode(p)==='agent'?base:null;
+  return {id,testId:base.testId,source:base.source,universal:true,context,lineage,review:!context,
+    title,principle,refs:[ref],markdown:[ref,note].join('\n\n')};
+}
+
 export function scopedCatalog(p,s,lang='sk') {
   if(!p?.profile) return {risks:s.risks,controls:s.controls};
-  const en=lang==='en';
   const keep=x=>catalogIncludes(p,x.id);
   const available=new Set(s.controls.filter(keep).map(x=>x.id));
   const project=x=>{
     const entry=entryFor(p,x.id);
-    // Keep source links inside retained specialist rows consistent with this scope.
     if(!entry) return x;
-    const row=choose(entry,lang);
-    const test=!!x.testId;
-    const ref=reference(entry,en);
-    const general=test && cameraId(p,x.id) && controls[x.id];
-    const links=[...new Set([...x.markdown.split('|')[0].matchAll(/\[(C\d\d)\]/g)].map(m=>m[1]))].filter(k=>available.has(k));
-    const details=test ? [row.description,'**'+x.testId+'** · '+row.method,(en?'**Success criterion**':'**Kritérium úspechu**')+' · '+row.criterion] :
-      [row.cause,(en?'**Harm to people**':'**Ujma pre ľudí**')+' · '+row.harm,
-        (en?'**Possible safeguards**':'**Možné opatrenia**')+' · '+links.map(k=>'['+k+']('+file+'#'+k.toLowerCase()+')').join(', ')];
-    if(general) {
-      const base=choose(general,lang);
-      details.push((en?'**Other uses**':'**Ďalšie použitia**')+' · '+base.title,base.description,base.method,base.criterion,reference(general,en));
-    }
-    const refs=[ref,...(general?[reference(general,en)]:[]),...(isNeutral(p)?[]:x.refs.filter(r=>!r.startsWith('Author adaptation') && !r.startsWith('Autorská úprava')))];
-    return {...x,...row,universal:true,refs,markdown:['## '+x.id+' '+row.title,...details,ref,
-      en?'Adapt the example and its checks to the operation. The references support the principles.':
-        'Príklad a skúšky prispôsobte operácii. Zdroje podporujú uvedené zásady.'].join('\n\n')};
+    // Keep the relationship IDs for matchedControls(), without creating
+    // false cross-links to an unrelated specialist example.
+    const links=x.testId?[]:[...new Set([...x.markdown.split('|')[0].matchAll(/\[(C\d\d)\]/g)].map(m=>m[1]))]
+      .filter(id=>available.has(id)).map(id=>'['+id+'] '+(choose(entryFor(p,id,x.id),lang)?.title||s.controls.find(c=>c.id===id).title));
+    return adapted(x,entry,lang,links);
   };
   return {risks:s.risks.filter(keep).map(project),controls:s.controls.filter(keep).map(project)};
 }

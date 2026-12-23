@@ -1,3 +1,4 @@
+import {validOrigin} from './universal-risks.js';
 import {assessmentView} from './scoped.js';
 import {profileGap,validateProfile} from './profile.js';
 import {originalSchema} from './editions.js';
@@ -569,9 +570,11 @@ export function validateProject(p, schema, path = phrase('projekt')) {
     list(records, path + '.' + type);
     unique(records.map(r => r.id), path + '.' + type);
     for (const r of records) {
-      knownStrings(r, defs, enums, path + '.' + type, ['id', ...(sources ? ['sourceId'] : []), ...extra]);
+      const origin=sources && Object.hasOwn(r,'origin');
+      knownStrings(r, defs, enums, path + '.' + type, ['id', ...(sources ? ['sourceId'] : []), ...(origin?['origin']:[]), ...extra]);
       identity(r.id, path + '.' + type + '.id');
       if (sources && r.sourceId !== '' && !sources.some(s => s.id === r.sourceId)) invalid(path + '.' + type + '.sourceId');
+      if(origin && !validOrigin(r.sourceId,r.origin)) invalid(path + '.' + type + '.origin');
     }
   };
   checkRecords(p.risks, riskFields, riskEnums, 'risks', schema.risks);

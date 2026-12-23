@@ -1,5 +1,5 @@
 {
-  "version": "v3-a413f1e8ae4e11ea",
+  "version": "v3-fa8d0f8d3ccb9fac",
   "core": [
     "./",
     "./index.html",
@@ -34,6 +34,7 @@
     "./assets/compatibility.js",
     "./assets/components.js",
     "./assets/consistency.js",
+    "./assets/context-activities.js",
     "./assets/context-copy.js",
     "./assets/context-editor.js",
     "./assets/context-facts.js",
@@ -43,6 +44,7 @@
     "./assets/context-panel.css",
     "./assets/context-panel.js",
     "./assets/context-risks.js",
+    "./assets/context-sector-risks.js",
     "./assets/context-state.js",
     "./assets/context.css",
     "./assets/db.js",
@@ -65,6 +67,7 @@
     "./assets/inline-risk.js",
     "./assets/interview.css",
     "./assets/interview.js",
+    "./assets/jurisdiction.js",
     "./assets/known.js",
     "./assets/language-controls.js",
     "./assets/locales/en-messages.js",
@@ -103,6 +106,7 @@
     "./assets/screen-context.js",
     "./assets/screen-editor.js",
     "./assets/screen-links.js",
+    "./assets/screen-profile.js",
     "./assets/screen-steps.js",
     "./assets/screen.css",
     "./assets/screening.js",

@@ -1,5 +1,6 @@
 // Optional drafting aid for F19. These choices do not answer the separate
 // authority question and do not assign permissions or change a case record.
+import {activityOptions} from './context-activities.js';
 export const flowKeys=Object.freeze(['trigger','source','action','review','fallback']);
 
 // The person investigating a clip and the supervisor authorising an export
@@ -276,8 +277,11 @@ export function flowRows(profile,lang='sk') {
   const overrides=typeof profile==='string' && Object.hasOwn(profiles,profile)?profiles[profile]:{};
   return flowKeys.map(key=>{
     const {titles,options}=overrides[key]??common[key];
-    return {key,title:titles[local],options:options.map(({id,labels,sentences,authority})=>({
-      id,label:labels[local],sentence:sentences[local],...(authority?{authority}:{})
+    // Keep every declared option available to the backup validator, even
+    // after a change of scope. The editor filters them in availableRows.
+    const choices=profile==='process'?[...activityOptions(key),...options]:options;
+    return {key,title:titles[local],options:choices.map(({id,labels,sentences,authority,activity})=>({
+      id,label:labels[local],sentence:sentences[local],...(authority?{authority}:{}),...(activity?{activity}:{})
     }))};
   });
 }

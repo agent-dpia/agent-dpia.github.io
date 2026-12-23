@@ -111,3 +111,26 @@ export function ratingTools(ctx,r,fields,save) {
   refresh();
   return {view,refresh};
 }
+
+// A role match is a prompt for the reviewer, never proof that two people are identical.
+export function independenceHint(owner, verifier, lang='sk'){
+  const parts=text=>String(text||'').normalize('NFKC').toLowerCase().split(/[,;\n/&]|\s+(?:a|and|spolu s|with|together with)\s+/gu)
+    .map(x=>x.replace(/\s+/gu,' ').trim()).filter(Boolean);
+  const owners=new Set(parts(owner));
+  if(!parts(verifier).some(x=>owners.has(x)))return '';
+  return lang==='en'?'The same name or role appears in implementation and verification. Consider an independent check or document how impartiality is ensured.':
+    'Pri zavedení aj overení sa opakuje meno alebo rola. Zvážte nezávislú kontrolu alebo vysvetlite, ako zaistíte nestrannosť.';
+}
+export function independencePanel(ownerInput,verifierInput){
+  const element=el=>el?.matches('input,textarea')?el:el?.querySelector('input,textarea');
+  const owner=element(ownerInput), verifier=element(verifierInput);
+  const note=h('p',{class:'independence-hint',role:'status'});
+  const refresh=()=>{
+    const hint=independenceHint(owner?.value,verifier?.value,t.locale);
+    if(note.textContent!==hint)note.textContent=hint;
+    note.hidden=!hint;
+  };
+  for(const input of [owner,verifier])input?.addEventListener('input',refresh);
+  refresh();
+  return note;
+}

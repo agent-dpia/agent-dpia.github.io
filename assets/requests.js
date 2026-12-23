@@ -1,4 +1,5 @@
 // Request drafts stay local. Only the displayed, editable text leaves this view on the user's command.
+import {workplaceCheck,workplaceQuestion} from './jurisdiction.js';
 import {t, exportName, calendarDate} from './i18n.js';
 import {sameRole} from './defaults.js';
 import {flowKeys} from './assessment.js';
@@ -25,6 +26,7 @@ export function requestFor(p, id) {
         'Pri každom uveďte presnú položku, podmienky, zdroj, dátum a odôvodnenie.',
         'For each, give the relevant entry, conditions, source, date and reasons.');
   }
+  if(id==='F53' && workplaceCheck(p))return workplaceQuestion(t.locale);
   if (id !== 'F20') return '';
   const rows = (p.guide?.facts?.flows || []).flatMap((row, i) => {
     const missing = Object.entries(flowKeys).filter(([key]) => !row[key].trim()).map(([,label]) => label);

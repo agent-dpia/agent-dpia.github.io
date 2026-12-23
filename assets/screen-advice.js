@@ -32,16 +32,19 @@ const normalized=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase(
 const reviewWords={
   scoring:/\b(?:skore|skorov\w*|skoruj\w*|hodnot\w*|score\w*|scoring|rank\w*|evaluat\w*|profil\w*|bodov\w*)\b/,
   decision:/\b(?:automat\w*|zamiet\w*|odmiet\w*|vyrad\w*|reject\w*|declin\w*|denied|deny)\b/,
-  sensitive:/\b(?:zdrav\w*|diagno\w*|medic\w*|health\w*|biometri\w*)\b/,
-  vulnerable:/\b(?:deti|detom|detmi|dieta\w*|zamestn\w*|uchadzac\w*|kandidat\w*|nabor\w*|child\w*|minors?|staff|employee\w*|applicant\w*|candidate\w*|recruit\w*|hiring)\b/
+  monitoring:/\b(?:kamer\w*|camera\w*|cctv|gps|geoloka\w*|geoloca\w*|lokalizac\w*|track\w*|sledov\w*|sledu\w*|monitor\w*|surveill\w*|dochadzk\w*|attendance|poloha|polohu|location\w*)\b/,
+  sensitive:/\b(?:zdrav\w*|diagno\w*|medic\w*|health\w*|biometri\w*|odtlac\w*|fingerprint\w*|finger\s+prints?|geneti\w*|genom\w*|dna|duhovk\w*|iris|fac(?:e|ial)\s+(?:recognition|matching|identification)|rozpozna\w*\s+tvar\w*|tvarov\w*\s+biometri\w*)\b/,
+  vulnerable:/\b(?:deti|detom|detmi|detoch|dieta\w*|dets\w*|malolet\w*|neplnolet\w*|ziak\w*|skolak\w*|student\w*|pacient\w*|zamestn\w*|uchadzac\w*|kandidat\w*|nabor\w*|child\w*|minors?|pupils?|patients?|staff|employee\w*|applicant\w*|candidate\w*|recruit\w*|hiring)\b/
 };
 export const allNegative=s=>Object.keys(labels).every(key=>s.criteria[key].answer==='no');
-export function descriptionHint(s,locale='sk') {
+export function descriptionHint(s,locale='sk',checks=[]) {
   const say=textFor(locale);
   const description=normalized(s.operation);
-  const topics=Object.keys(reviewWords).filter(key=>s.criteria[key].answer==='no' && reviewWords[key].test(description));
+  // Prefer a concrete scope question or a documented review to a duplicate word hint.
+  const topics=Object.keys(reviewWords).filter(key=>s.criteria[key].answer==='no' && !s.criteria[key].scopeReview &&
+    !checks.some(item=>item.scopeKey===key) && reviewWords[key].test(description));
   if(!topics.length) return '';
-  return say('Niektoré slová v opise naznačujú, že treba preveriť záporné odpovede. Overte najmä ',
+  return say('Niektoré slová v opise naznačujú, že treba preveriť záporné odpovede. Témy na kontrolu · ',
     'Some words in the description suggest a second look at your negative answers. In particular, review ')+
     topics.map(key=>say(...labels[key])).join(', ')+say('. Ide o slovnú pomôcku. Význam viet posúďte sami.',
       '. This is a keyword hint. Check what the text actually means.');
@@ -163,6 +166,8 @@ export function screenAdvice(s,locale='sk',gaps=[]) {
     'Check whether a law covers this operation under Art. 35(10).'));
   if(unknown(s.legal.previous.answer)) check(3,say('Zistite, či využijete staršie posúdenie.',
     'Check whether an existing assessment will be used.'));
+  const scopeGaps=gaps.filter(gap=>gap.scopeKey).sort((a,b)=>Number(b.scopeKey==='sensitive')-Number(a.scopeKey==='sensitive'));
+  for(const gap of scopeGaps)checks.push({step:gap.step,text:gap.message,scopeKey:gap.scopeKey});
   for(const gap of gaps) if(gap.step>=1 && gap.step<=4 && !hasCheck(gap.step)) check(gap.step,gap.message);
   if(!hasCheck(2) && Object.values(s.criteria).some(row=>!filled(row.reason)))
     check(2,say('Doplňte dôvody pri signáloch rizika.','Add the reasons for the risk signals.'));
@@ -210,6 +215,14 @@ export function screenAdvice(s,locale='sk',gaps=[]) {
       say('Zdôvodnite záver a určte, pri akej zmene ho znovu posúdite.',
         'Record the reasons for your conclusion and the changes that would trigger a review.')]
   }[kind];
+  if(scopeGaps.length && kind==='unclear') {
+    title=say('Preverte odpovede podľa rozsahu','Check the answers against the scope');
+    summary=say('Povinnosť vykonať DPIA zostáva otvorená. Preverte odpovede „Nie“ v týchto oblastiach',
+      'The need for a DPIA remains open. Check the “No” answers in these areas')+
+      ' · '+scopeGaps.map(gap=>say(...labels[gap.scopeKey])).join(', ')+'.';
+    next=say('V kroku 2 upravte odpoveď alebo doložte, prečo platí. Pri neistote zvoľte „Preverujeme“.',
+      'In step 2, change your answer or document why it applies. If unsure, choose “Under review”.');
+  }
   if(reviewOnly) {
     title=say('Overte rozsah uplatnenia pravidiel','Review the scope of the applicable rules');
     summary=exception ? say('Vaše odpovede naznačujú, že by sa mohla uplatniť výnimka podľa čl. 35 ods. 10. Posúďte jej rozsah s príslušnými podkladmi.',
@@ -230,6 +243,9 @@ export function screenAdvice(s,locale='sk',gaps=[]) {
   else if(['unnecessary','voluntary'].includes(s.outcome) && direct) warning=say(
     'Zvolený záver sa rozchádza s označeným dôvodom povinnej DPIA. Overte rozsah a výnimky.',
     'The selected conclusion conflicts with an indicated mandatory ground. Check scope and exceptions.');
+  else if(['unnecessary','voluntary','exempt'].includes(s.outcome) && scopeGaps.length) warning=say(
+    'Záver zatiaľ nepovažujte za overený. Porovnajte záporné odpovede s rozsahom v kroku 2.',
+    'This conclusion still needs review. Compare the negative answers with the scope in step 2.');
   else if(s.outcome==='unnecessary' && kind==='recommend') warning=say(
     'Vysvetlite, prečo súbeh týchto signálov vo vašom prípade zrejme nepovedie k vysokému riziku.',
     'Explain why these signals together are unlikely to result in a high risk in your case.');

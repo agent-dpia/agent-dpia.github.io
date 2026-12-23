@@ -50,3 +50,7 @@ import './profile35.test.mjs';
 import './screen36.test.mjs';
 import './risk36.test.mjs';
 import './report36.test.mjs';
+import './screen37.test.mjs';
+import './sources37.test.mjs';
+import './context37.test.mjs';
+import './jurisdiction37.test.mjs';

@@ -7,7 +7,9 @@ import {testGap} from './action-details.js';
 import {questions, complete} from './guide.js';
 import {decisionGap, hasDecisionResponse} from './decision-gap.js';
 import {answerNote, decisionAdvice, decisionLabel, sameText, openQuestions} from './report-progress.js';
-import {guidanceFor, outcomeLabels} from './screening.js';
+import {independenceHint} from './rating-tools.js';
+import {workplaceCheck} from './jurisdiction.js';
+import {guidanceFor, outcomeLabels, screenIssues} from './screening.js';
 import {changeMessage} from './defaults.js';
 import {firstFollowUp} from './adaptive-report.js';
 import {reviewSources} from './context-ledger.js';
@@ -19,6 +21,15 @@ const unassigned = () => label('Treba určiť zodpovednú osobu', 'Assign an own
 const missingDate = () => label('Termín neurčený', 'No due date set');
 const workCounts = groups => join(...groups.map(group=>join(group.label,String(group.items.length))));
 const verifyPlan = (p,c) => p.guide?.reuse?.plans?.[c.id];
+// Normalise unambiguous Slovak calendar entries for display only. Preserve
+// free text, invalid dates and the exact wording in the user's record.
+export function actionDate(value) {
+  const match=/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/.exec(value);
+  if (!match) return calendarDate(value,tr);
+  const iso=match[3]+'-'+match[2].padStart(2,'0')+'-'+match[1].padStart(2,'0');
+  const formatted=calendarDate(iso,tr);
+  return formatted===iso ? value : formatted;
+}
 const dueOrder = (a, b) => (a.due || '9999').localeCompare(b.due || '9999');
 const gateOpen = gate => ['blocked', 'unproven'].includes(gate.result) || gate.applicability === 'uncertain';
 const gateLabel = gate => join(gateEnums.result[gate.result], gate.applicability === 'uncertain' &&
@@ -92,6 +103,7 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
   const risk = high[0] || p.risks.find(r => priority?.riskIds?.includes(r.id) || priority?.path.startsWith('risks.'+r.id+'.')) ||
     projected[0] || p.risks[0];
   const pending = tasks.slice().sort(dueOrder);
+  const briefTasks = pending.slice(0,3);
   const work=worklist(p,tr.locale,follow.items);
   const blocked = open.filter(g => p.gates[g.id].result === 'blocked');
   const focus = blocked[0] || open[0];
@@ -120,7 +132,7 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
   add('**' + label('Podklad pre vedenie', 'Decision brief') + '** · ' + reportDate(p.updatedAt) +
     ' · ' + (issues.length ? label('Otvorené body', 'Open items') : label('Na odbornú kontrolu','For expert review')));
   block(label('Rozhodnutie prevádzkovateľa o spustení', 'Controller’s launch decision'),
-    join(decisionLabel(p), d.actor, d.date),
+    join(decisionLabel(p), d.actor, actionDate(d.date)),
     conflict?.message,
     d.state && decisionGap(p,tr.locale) && label('Záznam rozhodnutia je neúplný. Preverte ho v DPIA.',
       'The decision record is incomplete. Check it in the DPIA.'),
@@ -140,10 +152,11 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
       changes.length && join(label('Zmena na kontrolu','Change to review'),changes.join(', ')),
       p.screening?.recheck && label('Opätovne posúďte záver screeningu.','Reassess the screening conclusion.'),
       reviewSources(p,'F51').length && label('Overte aktuálnosť rady DPO.','Check whether the DPO advice still applies.'),
-      label('Pred spustením overte, či pôvodné rozhodnutie ešte platí.',
+      d.state && label('Pred spustením overte, či pôvodné rozhodnutie ešte platí.',
         'Before launch, check whether the original decision still applies.'));
   block(label('Stav posúdenia','Assessment status'),
     adviceTitle && join(label('Odporúčanie AgentDPIA','AgentDPIA guidance'),adviceTitle),
+    ...(p.screening?screenIssues(p,tr).filter(x=>x.scopeKey).map(x=>x.message):[]),
     join(p.screening ? label('Záver prevádzkovateľa o potrebe DPIA','Controller’s conclusion on the need for a DPIA') :
       label('Potreba DPIA','Screening'),screen || pendingConclusion,
       p.screening?.recheck && label('Skorší záver treba znovu posúdiť.','Reassess the earlier conclusion.'),
@@ -177,9 +190,9 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
   const followThrough = c => {
     const plan = verifyPlan(p,c);
     return join(clean(c.owner) || unassigned(),
-      clean(c.deadline) ? join(label('Zavedenie','Implementation'),c.deadline) : missingDate(),
+      clean(c.deadline) ? join(label('Zavedenie','Implementation'),actionDate(c.deadline)) : missingDate(),
       clean(c.verifier) && join(label('Kontroluje','Verifier'),c.verifier),
-      clean(plan?.due) && join(label('Termín skúšky','Test due'),plan.due),
+      clean(plan?.due) && join(label('Termín skúšky','Test due'),actionDate(plan.due)),
       clean(plan?.proof) ? join(label('Očakávaný doklad','Expected evidence'),plan.proof) :
         label('Určte požadovaný doklad.','Specify the evidence needed.'),
       c.remediation, c.retest);
@@ -238,15 +251,18 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
     control && !byControl.has(control.id) && join(name(control),followThrough(control),testAction(control)),
     !focus && !control && !pending.length && !note.commitments && issues.length &&
       join(label('Preverte otvorené body v akčnom pláne.','Review open items in the action plan.'),
-        risk && review(risk) && join(name(risk),clean(risk.owner) || unassigned(),clean(risk.deadline) || missingDate())),
-    ...pending.slice(0,2).map(task => join(clean(task.owner) || unassigned(), calendarDate(task.due,tr) || missingDate(),
+        risk && review(risk) && join(name(risk),clean(risk.owner) || unassigned(),actionDate(clean(risk.deadline)) || missingDate())),
+    ...briefTasks.map(task => join(clean(task.owner) || unassigned(), actionDate(task.due) || missingDate(),
       task.question)),
     !pending.length && (note.commitments || note.safeguard || note.decision || d.conditions.trim()) &&
       label('Overte, či má každý záväzok zodpovednú osobu a termín.', 'Check that each commitment has an owner and due date.'),
+    pending.some(task=>task.field==='F53') && workplaceCheck(p) && !briefTasks.some(task=>task.field==='F53') &&
+      label('Otvorené · Prerokovanie kontroly na pracovisku a informovanie zamestnancov (§ 13 ods. 4).',
+        'Pending · Workplace consultation and employee information (§ 13(4)).'),
     workCounts(work),
     !focus && !priority && !control && !pending.length && firstFollowUp(follow));
   block(label('Ďalšia kontrola', 'Next review'),
-    note.review || label('Zatiaľ neurčená.', 'Not yet specified.'));
+    actionDate(note.review) || label('Zatiaľ neurčená.', 'Not yet specified.'));
   add(label('Výber zo záznamov. Úplné dôvody a podmienky overte v DPIA s prílohami a v akčnom pláne.',
     'Selected entries only. See the DPIA with supporting schedules and the action plan for all reasons and conditions.'));
 }
@@ -311,7 +327,7 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
   }
   if (areas.size) add([...areas].map(([title,steps])=>'- '+esc(join(title,steps))).join('\n'));
   for (const item of tasks) task(item.owner, item.question || label('Otvorená otázka','Open question'), [
-    join(label('Úloha ','Task ')+(p.guide.tasks.indexOf(item)+1),due(calendarDate(item.due,tr))),
+    join(label('Úloha ','Task ')+(p.guide.tasks.indexOf(item)+1),due(actionDate(item.due))),
     entry(label('Časti posúdenia','Assessment sections'),taskSections.get(item.id)),
     entry(label('Prijatá odpoveď na kontrolu','Reply to review'), item.reply)
   ], 1, item.due);
@@ -324,13 +340,14 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
     const plan=verifyPlan(p,c);
     task(c.owner, join(label('Opatrenie','Safeguard'),name(c)), [
       join(controlState(c), c.critical === 'yes' && label('Kritické pre fázu','Essential for this phase')),
-      c.deadline.trim() ? entry(label('Termín zavedenia','Implementation deadline'),c.deadline) :
+      c.deadline.trim() ? entry(label('Termín zavedenia','Implementation deadline'),actionDate(c.deadline)) :
         (!c.remediation.trim() && missingDate()), entry(label('Súvisiace riziká','Related risks'),risks.join(' / ')),
       sameText(c.method,c.criterion) ? entry(label('Postup a kritérium skúšky','Test method and criterion'),c.method) :
         entry(label('Postup skúšky','Test method'), c.method),
       !sameText(c.method,c.criterion) && entry(label('Kritérium','Test criterion'), c.criterion),
       entry(label('Kontroluje','Verifier'),c.verifier),
-      entry(label('Plánovaný termín skúšky','Planned test date'),plan?.due),
+      independenceHint(c.owner,c.verifier,tr.locale),
+      entry(label('Plánovaný termín skúšky','Planned test date'),actionDate(plan?.due)),
       entry(label('Očakávaný doklad','Expected evidence'),plan?.proof),
       entry(label('Dátum vykonanej skúšky','Test performed on'),c.date),
       entry(label('Výsledok','Observed result'), c.results),
@@ -361,7 +378,7 @@ export function actionPlan({p, s, follow, issues, warnings, tasks, name, related
     task(r.owner,join(label('Riziko','Risk'),name(r)),[
       ...new Set(review.map(x=>x.message)),
       entry(label('Opatrenia','Safeguards'),r.additionalControls),
-      entry(label('Realizácia','Implementation'),r.deadline),
+      entry(label('Realizácia','Implementation'),actionDate(r.deadline)),
       entry(label('Monitorovanie','Monitoring'),r.monitoring),
       entry(label('Ďalšia kontrola','Next review'),r.review)
     ],review.some(x=>x.severity === 'blocker') || r.legalHigh === 'yes' ? 0 : 2);

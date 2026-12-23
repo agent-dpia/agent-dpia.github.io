@@ -9,6 +9,8 @@ import {forgetSource} from './screen-links.js';
 import {allNegative,genericReason,genericSource} from './screen-advice.js';
 import {scopeText,legalLinks} from './scope.js';
 import {hasType} from './profile.js';
+import {scopeCheck,scopeHint,canConfirmScope,skListGuidance} from './screen-profile.js';
+import {isSlovakia,slovakLaw} from './jurisdiction.js';
 import {trackDraft} from './draft-check.js';
 import {screenExample,scalePanel,placePanel,placeReasonHint,placeDecision,placeDecisionHint} from './screen-context.js';
 import {sharedPanel,remainingQuestion,renumber,previousFacts,highHelp,adviceCard} from './screen-steps.js';
@@ -126,16 +128,22 @@ function question(group,key,i,row,changed,s,p) {
   const scale=!policy && key==='scale';
   const label=place?say('Sledovanie verejne prístupných miest','Monitoring publicly accessible areas'):
     (policy && remainingQuestion(s,key)) || (policy?legalLabels:criteriaLabels)[key];
-  const hint=(policy?legalHints:criteriaHints)[key];
+  const hint=[(policy?legalHints:criteriaHints)[key],!policy && scopeHint(p,key,t.locale)].filter(Boolean).join(' ');
+  const scope=!policy && scopeCheck(p,key,t.locale);
   const prefix=group+'-'+key;
   const details=div('screen-answer');
   const reason=field(msg('reason',phrase('Prečo?')),row,'reason',()=>{
     delete row.reviewReason;
+    delete row.scopeReview;
     paint();
     changed();
   },{id:prefix+'-reason',rows:2,
     attrs:{placeholder:place?placeReasonHint():phrase('Uveďte konkrétnu okolnosť alebo čo ešte treba zistiť.')}});
-  const source=field(msg('evidence',phrase('Podklad alebo odkaz')),row,'source',changed,{id:prefix+'-source',rows:2,
+  const source=field(msg('evidence',phrase('Podklad alebo odkaz')),row,'source',()=>{
+    delete row.scopeReview;
+    paint();
+    changed();
+  },{id:prefix+'-source',rows:2,
     attrs:{placeholder:phrase('Napríklad názov dokumentu, jeho verzia a konkrétna časť.')}});
   const sourcePanel=h('details',{class:'screen-proof',open:!!row.source},h('summary',{},phrase('Pridať podklad alebo odkaz')),source);
   const confirm=action(say('Dôvod stále platí','The reason still applies'),()=>{
@@ -148,8 +156,27 @@ function question(group,key,i,row,changed,s,p) {
   const check=div('reason-review',para(''),confirm);
   const vague=para(say('Vysvetlite, prečo odpoveď platí pre túto konkrétnu operáciu.',
     'Explain why this answer applies to this particular operation.'),'reason-review');
+  const scopeWarning=scope && div('scope-warning',
+    h('strong',{},scope.topics),para(scope.question),
+    para(say('Ak odpoveď „Nie“ platí, vysvetlite dôvod, uveďte konkrétny podklad a potvrďte kontrolu. Pri neistote zvoľte „Preverujeme“.',
+      'If “No” is correct, explain why, identify specific evidence and confirm your review. If unsure, choose “Under review”.')));
+  const reviewed=scope && choice(say('Po porovnaní s rozsahom a podkladmi potvrdzujem odpoveď „Nie“.','I checked the scope and evidence and confirm “No”.'),
+    row.scopeReview===true,on=>{
+      if(on && canConfirmScope(row))row.scopeReview=true;
+      else delete row.scopeReview;
+      paint();
+      changed();
+    });
+  const control=reviewed && reviewed.querySelector('input');
+  if(scope){
+    scopeWarning.dataset.scopeWarning=key;
+    control.dataset.scopeReview=key;
+    reviewed.classList.add('scope-review');
+    details.append(scopeWarning);
+  }
   details.append(check,reason,vague);
   if(!place)details.append(sourcePanel);
+  if(scope)details.append(reviewed);
   const answers=div('screen-picks');
   function paint() {
     details.hidden=!place && !hasContent(row);
@@ -159,14 +186,25 @@ function question(group,key,i,row,changed,s,p) {
       'The reason was given for “'+answerLabels[row.reviewReason]+'”. Update it or confirm it after review.');
     vague.hidden=!genericReason(row.reason);
     const required=policy && (['law','prior','previous'].includes(key) && row.answer==='yes' || key==='extra' && row.answer==='no');
-    if(required) sourcePanel.open=true;
-    sourcePanel.querySelector('summary').textContent=required?phrase('Potrebný podklad alebo odkaz'):phrase('Podklad alebo odkaz, ak ho máte');
-    source.querySelector('span').textContent=phrase('Zdroj a presné miesto v dokumente');
+    const mismatch=scope && row.answer==='no';
+    if(scope) {
+      scopeWarning.hidden=!mismatch || !!row.scopeReview;
+      reviewed.hidden=!mismatch;
+      control.disabled=!canConfirmScope(row);
+      control.checked=!!row.scopeReview;
+    }
+    if(required||mismatch) sourcePanel.open=true;
+    sourcePanel.querySelector('summary').textContent=required||mismatch?phrase('Potrebný podklad alebo odkaz'):phrase('Podklad alebo odkaz, ak ho máte');
+    source.querySelector('span').textContent=mismatch?
+      say('Čím to dokladáte? Napríklad rozsahom údajov v evidencii zo dňa…',
+        'What supports this? For example, identify the data fields in a dated register.'):
+      phrase('Zdroj a presné miesto v dokumente');
   }
   for(const [code,value] of Object.entries(answerLabels)) {
     if(code) answers.append(choice(value,code===row.answer,()=>{
       if(row.answer && code!==row.answer && row.reason.trim()) row.reviewReason??=row.answer;
       if(code===row.reviewReason) delete row.reviewReason;
+      delete row.scopeReview;
       row.answer=code;
       paint();
       changed();
@@ -189,13 +227,16 @@ function question(group,key,i,row,changed,s,p) {
 
 function countryForm(s,changed,p) {
   const rows=div('screen-countries');
-  const authority=legalLinks(language.ui).find(link=>link.id==='SK35');
+  const sources=legalLinks(language.ui);
+  const authority=sources.find(link=>link.id==='SK35');
+  const law=sources.find(link=>link.id==='SK339');
   const slovakia=authority && div('country-guide',
     external(authority.label+say(' · odkaz overený ',' · link checked ')+authority.checked,authority.url),
-    hasType(p,'camera')?para(say('V slovenskom zozname porovnajte účel a záber s bodom 12 o systematickom kamerovom monitorovaní verejných priestorov. Ak sa sleduje aj práca zamestnancov, preverte bod 9. Samotný záber pracovníka pri bráne túto otázku nevyrieši.',
-      'In the Slovak list compare the purpose and field of view with entry 12 on systematic video monitoring of public spaces. Check entry 9 if employees’ work is monitored. An employee appearing at the gate alone does not settle that question.'),'hint'):null);
+    skListGuidance(p,language.ui).map(text=>para(text,'hint')),
+    para(slovakLaw(language.ui),'hint'),
+    law?external(law.label,law.url):null);
   const scopeLink=()=>{
-    if(slovakia) slovakia.hidden=!s.countries.some(row=>/^(sk|sr|slovensko|slovak(ia| republic)|slovensk[áa] republika)$/i.test(row.country.trim()));
+    if(slovakia) slovakia.hidden=!s.countries.some(row=>isSlovakia(row.country));
   };
   const add=action(msg('addCountry',phrase('Pridať štát alebo úrad')),()=>{
     if(s.countries.length>=30) return;
@@ -352,7 +393,10 @@ export function screenView(ctx,id) {
   function touch() {
     if(step<5) delete s.zeroReviewed;
     if(step<5 && s.outcome && s.outcome!=='open') s.recheck=true;
-    if(step===1) delete s.shared;
+    if(step===1) {
+      delete s.shared;
+      for(const row of Object.values(s.criteria))delete row.scopeReview;
+    }
     if(!s.outcome || s.outcome==='open') delete s.recheck;
     p.screening=s;
     if(p.fields.F09.status!=='na') p.fields.F09.status=screenIssues(p).length?'working':'answered';
@@ -385,6 +429,11 @@ export function screenView(ctx,id) {
     if(step===2) form.append(...Object.values(cards));
     if(step===3) {
       const helper=div('risk-assessment-help');
+      const unresolved=screenIssues(projected).some(row=>row.scopeKey);
+      if(unresolved) form.append(callout(div('',
+        para(say('Pri porovnaní s rozsahom ostali otvorené odpovede „Nie“. Pred použitím prepojených odpovedí ich skontrolujte.',
+          'Some “No” answers still need to be checked against the scope. Review them before relying on linked answers.')),
+        jump(say('Vrátiť sa k signálom rizika','Return to risk indicators'),path(2),'textlink','back')),true));
       form.append(sharedPanel(s,cards,touch),cards.a,cards.b,cards.c,
         h('h2',{class:'screen-subtitle'},say('Predpisy a skoršie posúdenia','Laws and earlier assessments')),
         cards.law,cards.prior,cards.extra,cards.previous,

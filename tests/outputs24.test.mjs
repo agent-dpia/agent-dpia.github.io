@@ -58,8 +58,9 @@ test('an essential failed check and its effect are visible before reading the au
   }
   const brief=exportMarkdown(p,en,'brief');
   for(const entry of ['Decision brief','Revise or abandon','Director','Synthetic orders only.','QA-17','Projection','Medium',
-    'IT lead','2027-01-08','8 January 2027','Procurement','Open team tasks · 2']) assert.ok(brief.includes(entry),entry);
-  assert.doesNotMatch(brief,/Synthetic test transcript|Completed task/);
+    'IT lead','8 January 2027','Procurement','Open team tasks · 2']) assert.ok(brief.includes(entry),entry);
+  assert.doesNotMatch(brief,/Synthetic test transcript|Completed task|2027-01-08/);
+  assert.ok(brief.match(/8 January 2027/g).length>=2);
   assert.match(brief,/9 January 2027/);
   assert.match(exportMarkdown(p,en,'plan'),/12 January 2027/);
   assert.match(exportMarkdown(p,en,'dpia'),/19 December 2026/);
@@ -99,7 +100,7 @@ test('substantive DPIA retains the 45 template headings, source references and s
 test('action plan groups by owner, orders due dates and includes remedial work without completed tasks',()=>{
   setLanguages('en');
   const p=qa(), md=exportMarkdown(p,en,'plan');
-  for(const entry of ['## IT lead','## Procurement','## Support lead','2027-01-08','QA-17','Repeat on both accounts.',
+  for(const entry of ['## IT lead','## Procurement','## Support lead','8 January 2027','QA-17','Repeat on both accounts.',
     'Block access until fixed.','Retest with QA approval.','Check support access','When are prompts erased?'])
     assert.ok(md.includes(entry),entry);
   assert.equal(md.split('## Procurement').length,2);

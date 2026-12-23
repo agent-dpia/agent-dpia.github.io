@@ -103,6 +103,6 @@ test('Article 36 without recorded risks, consent under pressure and independent 
       assert.ok(doc.includes('2024/1689') && doc.includes(lang==='en'?'independent project':'nezávislý projekt'));
     }
     const audit=exportMarkdown(p,sk,'audit');
-    for(const row of legalLinks(lang)) assert.ok(audit.includes(row.url));
+    for(const row of legalLinks(lang)) assert.equal(audit.includes(row.url),!row.id.startsWith('SK'),row.id);
   }
 });

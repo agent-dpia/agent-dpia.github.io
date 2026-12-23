@@ -128,7 +128,9 @@ export function highHelp(s) {
 // short even when a screening was opened before answering the first question.
 export function adviceCard(p,stages,{record=false,continueAction=null}={}) {
   const a=guidanceFor(p);
-  const prompt=descriptionHint(p.screening,t.locale);
+  const prompt=descriptionHint(p.screening,t.locale,a.checks);
+  const recheck=a.checks.some(c=>c.scopeKey);
+  const firstStep=recheck?2:Math.min(...a.checks.map(x=>x.step));
   const titleId='advice-heading';
   const warning=div('advice-warning',icon('alert'),para(a.warning));
   warning.hidden=!a.warning;
@@ -139,7 +141,7 @@ export function adviceCard(p,stages,{record=false,continueAction=null}={}) {
       if (!groups.has(item.step)) groups.set(item.step,[]);
       groups.get(item.step).push(item.text);
     }
-    const items=[...groups].sort(([a],[b])=>a-b).map(([step,details])=>div('advice-check',
+    const items=[...groups].sort(([a],[b])=>Number(b===firstStep)-Number(a===firstStep)||a-b).map(([step,details])=>div('advice-check',
       jump(stages[step-1][0],'screening/'+step,'textlink','chevron'),
       ...details.map(x=>para(x))));
     checks.append(h('h3',{},say('Čo ešte preveriť','What to check')),items[0]);
@@ -150,8 +152,9 @@ export function adviceCard(p,stages,{record=false,continueAction=null}={}) {
       const select=document.querySelector('[data-zero-review]:not(:checked)') || document.querySelector('#screen-outcome');
       select.focus();select.scrollIntoView({block:'center'});
     },'textlink','edit');
-  const more=a.checks.length ? jump(a.reviewOnly?say('Skontrolovať podklady','Review evidence'):say('Doplniť informácie','Complete missing information'),
-    'screening/'+Math.min(...a.checks.map(x=>x.step)),'link-button soft','arrow'):null;
+  const more=a.checks.length ? jump(recheck?say('Prejsť na signály rizika','Go to risk indicators'):
+    a.reviewOnly?say('Skontrolovať podklady','Review evidence'):say('Doplniť informácie','Complete missing information'),
+    'screening/'+firstStep,'link-button soft','arrow'):null;
   const proceed=['recommend','required'].includes(a.kind);
   const primary=proceed && continueAction ? continueAction :
     (a.kind==='unclear' && !a.reviewOnly && more ? more : jumpToChoice);

@@ -1,4 +1,4 @@
-import {scopedTrial,catalogIncludes} from './universal-risks.js';
+import {markOrigin,previewSource,recordSource,catalogIncludes} from './universal-risks.js';
 import {verificationFields} from './reuse-editor.js';
 import {t} from './i18n.js';
 import {riskStory} from './risk-story.js';
@@ -9,10 +9,10 @@ import {attachGuide, suggested, matchedControls} from './guide.js';
 import {catalogName, recordTitle, severity, probability} from './catalog-names.js';
 import {controlEnums, riskEnums, evidenceEnums} from './definitions.js';
 import {estimate} from './assessment.js';
-import {ratingTools,deviationPrompt} from './rating-tools.js';
+import {ratingTools,deviationPrompt,independencePanel} from './rating-tools.js';
 import {trial} from './prompts.js';
 import {recordGap} from './record-gap.js';
-import {scenariosFor,safeguardsFor,rememberProposal} from './context-risks.js';
+import {scenariosFor,safeguardsFor,rememberProposal,riskProposalSource} from './context-risks.js';
 
 const say = (sk,en) => t.locale === 'en' ? en : sk;
 const riskName = (r,i) => (i+1) + ' · ' + (recordTitle(r).trim() || say('Riziko bez názvu','Untitled risk'));
@@ -164,7 +164,8 @@ function controlBody(ctx,c,update) {
   const copy=copyButton(c,'description',()=>p.fields.F47.text,
     say('Prevziať opis z odpovede','Use the description from my answer'),change);
   copy.button.dataset.copyNarrative='F47';
-  const test=c.sourceId && catalogIncludes(p,c.sourceId) && (scopedTrial(p,c.sourceId,t.locale)||trial(c.sourceId));
+  const source=recordSource(p,ctx.s,c,t.locale);
+  const test=source && catalogIncludes(p,c.sourceId) && (source.universal?source.method:trial(c.sourceId));
   const method=test ? copyButton(c,'method',()=>test,
     say('Použiť návrh ako plán skúšky','Use suggestion as test plan'),change) : null;
   const input=editFields(c,change);
@@ -207,6 +208,8 @@ function controlBody(ctx,c,update) {
     band(input('state',say('Zavedenie','Implementation'),controlEnums.state),
       input('validation',say('Výsledok skúšky','Test result'),controlEnums.validation)),
     alert,results,repair);
+  const verifier=box.querySelector('[data-key="verifier"]');
+  verifier.closest('.inline-band').after(independencePanel(box.querySelector('[data-key="owner"]'),verifier));
   if(p.evidence.length){
     box.append(fold(say('Pripojiť existujúce podklady','Link existing evidence'),p.evidence.map((e,i)=>{
       const attached=()=>links.findIndex(l=>l.from===c.id && l.to===e.id);
@@ -297,15 +300,16 @@ function recordEditor(ctx,n,onUpdate,view) {
   function proposals() {
     if(risks) return scenariosFor(p,t.locale);
     const r=selectedRisk();
-    return safeguardsFor(p,r,matchedControls(s.risks.find(x=>x.id===r?.sourceId)),t.locale);
+    const id=riskProposalSource(p,r);
+    return safeguardsFor(p,r,matchedControls(s.risks.find(x=>x.id===id)),t.locale);
   }
+  const itemFor=(item,draft)=>previewSource(p,s,item,t.locale,draft,risks?null:riskProposalSource(p,selectedRisk()));
   function proposalCard(draft) {
     const {id:code,reason,fields,added}=draft;
-    const item=s[type].find(x=>x.id===code);
+    const item=itemFor(s[type].find(x=>x.id===code),fields);
     const line=(label,text)=>div('case-line',h('strong',{},label),para(text));
-    const sourceLabel=item.universal?say('Pôvodná metodika','Original method'):say('Katalóg','Catalogue');
-    const sources=div('case-links',jump(sourceLabel+' · '+code,ctx.sourceRoute(item.source),'textlink','guide'));
-    if(!risks) sources.append(jump(say('Skúška','Test')+' · '+item.testId,
+    const sources=item.universal?null:div('case-links',jump(say('Katalóg','Catalogue')+' · '+code,ctx.sourceRoute(item.source),'textlink','guide'));
+    if(sources && !risks) sources.append(jump(say('Skúška','Test')+' · '+item.testId,
       ctx.sourceRoute(item.source.split('#')[0]+'#'+item.testId.toLowerCase()),'textlink'));
     const body=div('case-body',para(reason,'hint'),
       risks ? [
@@ -364,14 +368,18 @@ function recordEditor(ctx,n,onUpdate,view) {
     gap.hidden=!gap.textContent;
   }
   function loadSources() {
-    const risk=p.risks.find(r=>r.id===target.value);
-    const matched=risks?[...suggested(p).keys()]:matchedControls(s.risks.find(r=>r.id===risk?.sourceId));
+    const riskId=risks?null:riskProposalSource(p,selectedRisk());
+    const matched=risks?[...suggested(p).keys()]:matchedControls(s.risks.find(r=>r.id===riskId));
     source.replaceChildren(pick(risks?say('Vlastné riziko','Custom risk'):say('Vlastné opatrenie','Custom safeguard'),''));
     const matches=new Set(matched);
     const recommended=h('optgroup',{label:say('Návrhy pre vás','Suggestions for this case')});
     const other=h('optgroup',{label:say('Katalóg','Catalogue')});
-    for (const code of matches) if(s[type].some(x=>x.id===code)) recommended.append(pick(catalogName(code,t,p),code));
-    for (const item of s[type]) if (!matches.has(item.id)) other.append(pick(catalogName(item.id,t,p),item.id));
+    const display=item=>risks?catalogName(item.id,t,p):itemFor(item).title;
+    for (const code of matches) {
+      const item=s[type].find(x=>x.id===code);
+      if(item)recommended.append(pick(display(item),code));
+    }
+    for (const item of s[type]) if (!matches.has(item.id)) other.append(pick(display(item),item.id));
     if(recommended.children.length) source.append(recommended);
     source.append(other);
     source.value='';
@@ -380,11 +388,12 @@ function recordEditor(ctx,n,onUpdate,view) {
   }
   function preview() {
     add.disabled=!risks && !target.value;
-    const item=s[type].find(x=>x.id===source.value);
-    const reason=item && (risks?suggested(p).get(item.id):scopedTrial(p,item.id,t.locale)||trial(item.id));
+    const row=s[type].find(x=>x.id===source.value);
+    const item=row && itemFor(row);
+    const reason=item && (risks?suggested(p).get(item.id):item.method||trial(item.id));
     tip.replaceChildren();
     if(item) {
-      tip.append(document.createTextNode(catalogName(item.id,t,p)));
+      tip.append(document.createTextNode(item.universal?item.title:catalogName(item.id,t,p)));
       if(reason) tip.append(para(reason));
       tip.append(item.universal?sourceDetails(say('Otvoriť zdroj','Open source'),item.markdown,item.source.split('#')[0]):jump(say('Otvoriť zdroj','Open source'),ctx.sourceRoute(item.source),'textlink','guide'));
     } else if (add.disabled) tip.textContent=say('Najprv vyberte riziko.','Choose a risk first.');
@@ -403,10 +412,11 @@ function recordEditor(ctx,n,onUpdate,view) {
       card.removeEventListener('toggle',show);
       const {box,sync}=risks?riskBody(ctx,r,changed):controlBody(ctx,r,changed);
       const route=type+'/'+i;
-      const item=s[type].find(x=>x.id===r.sourceId);
+      const item=recordSource(p,s,r,t.locale);
+      if(item?.universal)card.append(sourceDetails(say('Príklad a zdroje','Example and sources'),item.markdown,item.source.split('#')[0]));
       card.append(box,div('inline-actions',
         jump(say('Podrobný záznam','Detailed record'),route,'textlink','edit'),
-        item && jump(item.universal?say('Pôvodná metodika','Original method'):say('Zdroj návrhu','Suggestion source'),
+        item && !item.universal && jump(say('Zdroj návrhu','Suggestion source'),
           ctx.sourceRoute(item.source),'textlink','guide'),
         action(say('Späť na súhrn','Back to summary'),view.back,'textlink','list'),
         action(say('Odstrániť','Remove'),()=>remove(r),'textlink')));
@@ -464,7 +474,8 @@ function recordEditor(ctx,n,onUpdate,view) {
         'Draft history is full. Add the record in your own words.'));
       Object.assign(row,draft.fields);
     }
-    else if(code) row.title=catalogName(code,t,p);
+    markOrigin(p,row,draft?.fields,risks?null:riskProposalSource(p,selectedRisk()));
+    if(!draft && code)row.title=recordSource(p,s,row,t.locale)?.title||catalogName(code,t,p);
     if (!risks) g.links.push({from:target.value,to:row.id});
     items.push(row);
     source.value='';

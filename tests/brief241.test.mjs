@@ -47,7 +47,7 @@ test('management counts four incomplete risks once each and reports projections 
       'Iba predpoklad po zmene · 1','Odhady po skúške · 0','Iba predpoklad po zmene · Stredné',
       'V rozhodnutí je povolenie fázy','Záver k čl. 36 chýba.'
     ];
-    for (const item of required.concat('SCREEN-ADVICE','Ops','2027-01-19')) assert.ok(brief.includes(item),item);
+    for (const item of required.concat('SCREEN-ADVICE','Ops',report==='en'?'19 January 2027':'19. januára 2027')) assert.ok(brief.includes(item),item);
     assert.doesNotMatch(brief,/undefined|\bnull\b/);
   }
   assert.deepEqual(p,original);

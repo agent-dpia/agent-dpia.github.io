@@ -1,3 +1,4 @@
+import {workplaceCheck,workplaceQuestion,workplaceNote,sensitiveScope,specialDataNote,hasSlovakia,slovakLaw} from './jurisdiction.js';
 import {basisGuide,interestHelp,cameraRetention} from './basis-guide.js';
 import {pendingDraft,resolveDraft} from './draft-check.js';
 import {relevantLinks,employmentConsent,consentNote} from './scope.js';
@@ -312,6 +313,32 @@ function editor(ctx,id,main,onUpdate,advance) {
       attrs:{placeholder:say('Opíšte svoj prípad vlastnými slovami…','Describe your case in your own words…')}});
     let skip=new Set();
     if(main && native) box.append(readOnlyContext(p,id));
+    if(main && id==='F51' && workplaceCheck(p)){
+      const assigned=outstanding(p,'F53');
+      const create=action(say('Neviem, vytvoriť úlohu','Unsure, create a task'),async()=>{
+        if(pendingDraft() && !await resolveDraft())return;
+        if(await makeTask(ctx,'F53',workplaceQuestion(language.ui),'','stay'))ctx.render();
+      },'textlink','clock');
+      create.dataset.workplaceTask='';
+      box.append(div('jurisdiction-card workplace-check',
+        h('h3',{},say('Slovensko · Kontrola na pracovisku','Slovakia · Workplace monitoring')),
+        para(workplaceQuestion(language.ui)),para(workplaceNote(language.ui),'hint'),
+        div('simple-actions',jump(say('Zaznamenať v časti 5.2','Record in section 5.2'),'simple/13/F53','textlink','edit'),
+          assigned?jump(say('Otvorená úloha','Open task'),'todo/task/'+assigned.id,'textlink','clock'):create)));
+    }
+    if(main && id==='F38' && hasSlovakia(p)){
+      box.append(div('jurisdiction-card standard-check',
+        h('h3',{},say('Slovensko · Bezpečnostné štandardy','Slovakia · Security standards')),
+        para(say('Ktoré normy a štandardy sú pre túto prevádzku primerané? Uveďte, ako ste ich využili pri posúdení a opatreniach.',
+          'Which standards are proportionate here? Explain how they informed this assessment and the safeguards.')),
+        fold(say('Pravidlo a účinnosť','Rule and effective date'),para(slovakLaw(language.ui)))));
+    }
+    if(main && ['F13','F25'].includes(id) && sensitiveScope(p)){
+      box.append(div('jurisdiction-card special-check',
+        h('h3',{},say('Osobitné kategórie údajov','Special categories of data')),
+        para(specialDataNote(p,language.ui)),
+        jump(say('Preveriť podmienku podľa čl. 9 v kroku 3','Check the Article 9 condition in step 3'),'simple/3/F27','textlink','chevron')));
+    }
     if(main && id==='F25'){
       basis=basisGuide(p,f,edit);
       box.append(basis.panel);
@@ -470,11 +497,11 @@ export function simpleView(ctx,id,selected) {
   const extras=(n===14?adminRelated:related)(ctx,others,selected,editor);
   const main=editor(ctx,key,true,extras.update,advance);
   const next=tagged('simple-next',action([main.primaryText,icon('arrow')],main.confirm,'primary'));
-  const profile=contextCopy(activeProfile(p),language.ui);
+  const profile=contextCopy(activeProfile(p),language.ui,p);
   const tip=profile.prompts[key];
   const illustration=para(profile.examples[key]||step.example,'prose');
   if(key==='F19') main.box.addEventListener('contextfocus',()=>{
-    illustration.textContent=contextCopy(activeProfile(p),language.ui).examples[key]||step.example;
+    illustration.textContent=contextCopy(activeProfile(p),language.ui,p).examples[key]||step.example;
   });
   const sidebar=h('aside',{class:'simple-side'},
     rail.panel,

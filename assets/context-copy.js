@@ -1,5 +1,8 @@
 // Fictional illustrations for the existing F14 choices and main questions.
 // No field defaults, decision rules, legal conclusions or service lookups.
+import {activityCopy} from './context-activities.js';
+import {hasType} from './profile.js';
+import {sectorEntry,sectorPriority} from './context-sector-risks.js';
 const profiles={
   camera:{
     title:['Kamery pri vstupe','Cameras at an entrance'],
@@ -430,9 +433,54 @@ const profiles={
   }
 };
 
-export function contextCopy(key,lang='sk') {
+export function contextCopy(key,lang='sk',p=null) {
   const profile=typeof key==='string' && Object.hasOwn(profiles,key) ? profiles[key] : profiles.other;
   const i=lang==='en'?1:0;
   const select=rows=>Object.fromEntries(Object.entries(rows).map(([field,pair])=>[field,pair[i]]));
-  return {title:profile.title[i],purpose:profile.purpose[i],examples:select(profile.examples),prompts:select(profile.prompts)};
+  const copy={title:profile.title[i],purpose:profile.purpose[i],examples:select(profile.examples),prompts:select(profile.prompts)};
+  // Until an AI purpose has been chosen, illustrate the underlying activity.
+  // An explicit choice of how AI is used takes precedence over that example.
+  if(key!=='process' && key!=='other')return copy;
+  const camera=key==='other' && hasType(p,'camera')?contextCopy('camera',lang):null;
+  const activity=activityCopy(p,lang);
+  if(!camera && !activity)return copy;
+  copy.title=camera?.title||activity.title;
+  copy.purpose=camera?.purpose||activity.purpose;
+  copy.examples.F19=camera?.examples.F19||activity.workflow;
+  if(key==='other') {
+    copy.examples.F19+=' '+(i?'The role of AI and who checks its output still need to be described.':
+      'Úlohu AI a zodpovednosť za kontrolu jej výstupu ešte treba opísať.');
+    return copy;
+  }
+  // Keep the remaining illustrations independent of the contact-change
+  // example used when no particular activity is known.
+  const say=(sk,en)=>i?en:sk;
+  Object.assign(copy.examples,{
+    F13:activity.source,
+    F01:say('Naša organizácia určuje účel, rozsah údajov aj lehoty. Rozdelenie úloh pri podpore ešte overujeme.',
+      'Our organisation sets the purpose, data scope and retention periods. Support roles still need checking.'),
+    F20:[activity.source,activity.action,say('Miesta uloženia kópií a lehoty výmazu ešte preverujeme.',
+      'We are still checking where copies are stored and when they are erased.')].join(' '),
+    F25:say('Osobitne posudzujeme právny základ hlavného účelu a uchovávania dokladov o vykonaných úkonoch.',
+      'We are checking the legal basis for the main purpose separately from the basis for keeping evidence of actions taken.'),
+    F41:say('Porovnávame výsledky s postupom, ktorý používa menej údajov a neukladá celú históriu.',
+      'We compare results with a process that uses fewer details and avoids storing the full history.'),
+    F47:say('V skúšobnej evidencii overíme, či pracovník otvorí iba záznamy, ktoré potrebuje.',
+      'We will use a test register to check that each member of staff can open only the records they need.'),
+    F51:say('Ešte čakáme na stanovisko zodpovednej osoby k rozsahu údajov a menej rušivému postupu.',
+      'We are awaiting DPO advice on the data required and a less intrusive alternative.'),
+    F03:copy.title+say(', položka 7 v evidencii, postup verzie 1.1.',', register entry 7, procedure version 1.1.'),
+    F56:say('Najprv preveríme, či ochrana funguje a či aj po jej zavedení ostáva vysoké riziko.',
+      'We will first check whether safeguards work and whether a high risk remains.'),
+    F57:say('Pred rozhodnutím o spustení vedenie čaká na výsledky skúšok.',
+      'Management is awaiting test results before deciding on launch.')
+  });
+  const id=Object.keys(sectorPriority).find(id=>sectorEntry(p,id));
+  if(id){
+    const locale=i?'en':'sk';
+    const {cause,harm}=sectorEntry(p,id)[locale];
+    copy.examples.F43=cause+' '+harm;
+    copy.examples.F47=sectorEntry(p,sectorPriority[id])[locale].method;
+  }
+  return copy;
 }

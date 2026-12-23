@@ -20,6 +20,14 @@ Name the operation and choose any relevant areas. Indicate whether AI is involve
 - The catalogue and completeness checks follow the same scope. Add any further risks. The full original methodology, including AI examples, is available under **Sources**. Adapted prompts, labels and scenarios are editorial wording with the original identifiers. Check the history and supporting files before sharing.
 - You can use the optional AI interview even for processing without AI. You select the scope when accepting the draft.
 
+## When the tool flags an answer
+
+All 12 areas offer examples of purposes and workflows. As you work through the 16 steps, use only examples that fit your processing. For instance, if you select **No** for sensitive data in a fingerprint attendance system, check whether the fingerprint uniquely identifies someone. Correct your answer or give your reasons, cite a specific source and confirm the review in screening. Leave the point open if unsure. In step 3 of the full DPIA, check the special categories follow-up too.
+
+Enter countries according to the competent authorities. The interface language does not set jurisdiction. When relevant to a Slovak workplace, you can add a task in step 13 to check employee monitoring. Address it in section 5.2 separately from seeking views under GDPR Article 35(9).
+
+Distinguish the source for a principle, the authors’ suggested risk or test and your own evidence of effectiveness. If the same person implements and checks a safeguard, consider a second reviewer or explain how you ensure impartiality.
+
 ## Working through the six topics
 
 Select a topic or any of the 16 main questions in **Overview**. The guide covers purpose and operation, people and data, lawfulness and rights, risks and safeguards, consultations, then the decision and review. The original step numbers remain in Help and the action plan. Follow the data journey in the second topic and check the reason for the assessment in the third. You can also start with a separate screening.
@@ -124,6 +132,8 @@ For each action, select the purposes it serves. Record permissions, how they are
 
 ## Data and backups
 
+Use version 3.2 or later for backups containing the origin of tailored examples or confirmations of screening checks. When an older record has no clear origin, check the selected variant and source.
+
 Your DPIAs stay in the local storage associated with this browser, profile and app address. The app does not transmit them to the author, a server or a remote model. It includes no analytics. The author acquires no access to answers or rights to your DPIAs through the app. A web host may record ordinary requests for public files when the app loads or updates. Opening an external source takes you to the publisher’s site.
 
 **The app does not encrypt browser storage or exports.** Protect your device, profile, clipboard and downloads. Standard export filenames include the date and omit the assessment name. Files can contain sensitive data and descriptions of weaknesses. Check the entire file before sharing. Only enter what you need. The evidence register records descriptions and storage locations. Keep attachments separately. A browser can erase local data, especially in private browsing or when storage is cleared.
@@ -144,7 +154,7 @@ Safari may remove local data after seven days of browser use without interaction
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 3.1.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 3.2.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

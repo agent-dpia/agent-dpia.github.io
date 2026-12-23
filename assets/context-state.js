@@ -1,6 +1,7 @@
 // An optional writing aid. Canonical F14/F19 answers and evidence remain the
 // only report inputs. Changing the preview or display language cannot confirm them.
 import {mode,hasType,hasCapability} from './profile.js';
+import {applies} from './context-activities.js';
 import {flowRows,flowKeys,singleChoice} from './context-flow.js';
 
 export const profileKeys=Object.freeze(['F14-07','F14-06','hiring','F14-08','F14-09','F14-10','other']);
@@ -51,6 +52,7 @@ export function clearDraft(p,key) {
 // A non-writing model can still feed a separate rule-based decision (e.g.
 // an application rejected below a score), which belongs in the human review.
 function outsideScope(p,item) {
+  if(item.activity) return !applies(p,item.activity);
   return p?.profile && !hasCapability(p,'act') &&
     (item.id==='change' || item.authority==='auto' && item.id!=='reject');
 }

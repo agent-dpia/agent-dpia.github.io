@@ -64,18 +64,19 @@ export function changeScope(p,profile,lang){
   if(p.profile && ['ai','types','capabilities'].every(k=>String(p.profile[k])===String(profile[k])))return false;
   const prior=profileText(p,lang);
   const before=mode(p)==='none'?(lang==='en'?'without AI':'bez AI'):'';
-  const change=lang==='en'?'The scope has changed. Check the workflow, previous choices, risks, safeguards and decision.':
-    'Rozsah sa zmenil. Skontrolujte postup, skoršie voľby, riziká, opatrenia a rozhodnutie.';
+  const change=lang==='en'?'The scope has changed. Check the workflow, previous choices, risks, safeguards and any recorded decision.':
+    'Rozsah sa zmenil. Skontrolujte postup, skoršie voľby, riziká, opatrenia a prípadné rozhodnutie.';
   if(p.guide && p.guide.changes.length>=500)throw Error(say('História zmien je plná. Najprv uložte zálohu.','Change history is full. Back up the record first.'));
   p.profile=profile;
   if(p.screening){
     if(p.screening.outcome && p.screening.outcome!=='open') p.screening.recheck=true;
     delete p.screening.zeroReviewed;
+    for(const row of Object.values(p.screening.criteria)) delete row.scopeReview;
   }
   if(p.guide){
     p.guide.changes.unshift({id:'h_'+crypto.randomUUID(),date:new Date().toISOString(),field:'F19',message:change,
       previous:[prior,before].filter(Boolean).join(' · ')+' → '+profileText(p,lang)+(mode(p)==='none'?(lang==='en'?' · without AI':' · bez AI'):''),resolution:''});
-    for(const id of ['F09','F10','F13','F14','F15','F16','F19','F20','F21','F22','F23','F25','F32','F33','F38','F41','F43','F47','F48','F51','F56','F57']){
+    for(const id of ['F09','F10','F13','F14','F15','F16','F19','F20','F21','F22','F23','F25','F27','F32','F33','F38','F41','F43','F47','F48','F51','F53','F54','F56','F57']){
       const a=p.fields[id];
       if(['answered','na'].includes(a.status))a.status='working';
     }
@@ -93,6 +94,6 @@ export function scopeBar(ctx){
     catch(err){ctx.notice(err.message);}
   },'textlink','edit');
   return div('profile-bar no-print',edit,
-    h('span',{class:'profile-info'},p.profile?profileText(p,language.ui):say('Vyberte rozsah pre tento záznam','Choose the scope for this record')),
+    h('span',{class:'profile-info'},p.profile?profileText(p,language.ui):say('Vyberte rozsah pre tento záznam. Dovtedy zostanú pôvodné otázky. Po výbere sa odpovede zachovajú a dotknuté závery skontrolujete znova.','Choose the scope for this record. Until then, the original questions remain. Selecting a scope keeps your answers and flags affected conclusions for review.')),
     text?div('profile-check',icon('info'),text):null);
 }

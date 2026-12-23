@@ -6,6 +6,8 @@ import {language} from './i18n.js';
 import {plainOption} from './guide.js';
 import {LIMITS} from './model.js';
 import {contextCopy} from './context-copy.js';
+import {activityFor} from './context-activities.js';
+import {hasType} from './profile.js';
 import {composeFlow} from './context-flow.js';
 import {profiles,availableRows,plainProfile,activeProfile,draftOnly,chooseDraftProfile,selectProfile,profileKeys,secondaryUses,
   singleChoice,draftLimit,draftFor,saveRow,clearDraft,flowCheck} from './context-state.js';
@@ -68,12 +70,15 @@ export function purposePicker(ctx,f,edit,insert,update) {
   function sample() {
     const key=activeProfile(p);
     example.replaceChildren();
-    if(!key || !profiles(p).length) return;
-    const profile=copy(key);
+    const scoped=key==='other' && (activityFor(p)||hasType(p,'camera'));
+    if(!key || (!profiles(p).length && !scoped)) return;
+    const profile=contextCopy(key,language.ui,p);
     example.append(div('context-note',heading(say('Príklad na úpravu','Example to adapt')+' · '+profile.title),
       tag(para(profile.purpose,'prose'),'purposeSample'),
       tag(action(say('Použiť ako základ odpovede','Use as a starting point'),()=>insert(profile.purpose),'soft','add'),'usePurpose'),
-      para(say('Príklad je vymyslený. Upravte ho podľa toho, čo skutočne robíte.',
+      para(scoped?say('Vymyslený príklad opisuje účel. Doplňte, kde a ako používate AI.',
+        'This fictional example describes the purpose. Add where and how you use AI.'):
+        say('Príklad je vymyslený. Upravte ho podľa toho, čo skutočne robíte.',
         'This example is fictional. Edit it to match what you actually do.'),'hint')));
   }
   function showFocus() {
@@ -250,6 +255,8 @@ export function flowEditor(ctx,insert) {
     const key=activeProfile(p);
     if(!key) {body.append(storedDrafts(ctx));return;}
     const rows=availableRows(p,key,language.ui);
+    const profile=contextCopy(key,language.ui,p);
+    const scoped=key==='other' && (activityFor(p)||hasType(p,'camera'));
     const count=h('span',{class:'context-count',role:'status'});
     const preview=tag(para('','prose'),'flowPreview');
     const warning=div('context-warning');
@@ -289,8 +296,9 @@ export function flowEditor(ctx,insert) {
         say('Starší návrh obsahuje úkon mimo zvoleného rozsahu. Upravte výber alebo rozsah posúdenia.',
           'A previous draft includes an action outside the current scope. Review your selection or the scope.') : conflictText(),true));
     };
-    body.append(div('context-top',heading(profiles(p).length?say('Priebeh úlohy','Task outline')+' · '+copy(key).title:
+    body.append(div('context-top',heading(profiles(p).length||scoped?say('Priebeh úlohy','Task outline')+' · '+profile.title:
       say('Pomoc s opisom úlohy','Help describing a task')),count),
+      scoped?fold(say('Vymyslený príklad priebehu úlohy','Fictional workflow example'),para(profile.examples.F19,'prose')):null,
       para(say('Vyberte iba to, čo platí, alebo dopíšte vlastnú vetu. Návrh sa uloží osobitne pre tento účel.',
         'Pick only what applies or add your own sentence. The draft is saved separately for this purpose.'),'hint'),
       div('context-rows',rows.map((row,i)=>outlineRow(ctx,key,row,i,refresh))),

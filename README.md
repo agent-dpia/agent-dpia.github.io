@@ -19,6 +19,14 @@ Pomenujte spracúvanie, označte relevantné oblasti a uveďte, či pri ňom pou
 - Cez **Rozsah** môžete upraviť výber aj po screeningu. Záznamy zostanú uložené. Skoršie voľby, stanoviská, riziká a záver skontrolujte pred ďalším použitím. Staršie záznamy bez tohto výberu zachovávajú pôvodný režim, kým im rozsah výslovne neurčíte.
 - Katalóg a kontrola úplnosti pracujú s rovnakým výberom. Pridajte aj vlastné riziká. Úplná pôvodná metodika vrátane technických príkladov o AI je vždy prístupná v časti **Zdroje**. Názvy v sprievodcovi, otázky a scenáre prispôsobené rozsahu sú autorské formulácie so zachovanými identifikátormi. Pri zdieľaní skontrolujte aj históriu a súbory so zdrojmi.
 
+## Čo robiť pri upozornení
+
+Každá z 12 oblastí ponúka vlastné príklady účelu a priebehu. V 16 krokoch si vyberte len to, čo u vás skutočne platí. Ak napríklad pri dochádzke odtlačkom označíte **Nie** pri citlivých údajoch, preverte, či odtlačok slúži na jedinečnú identifikáciu. Odpoveď opravte alebo v screeningu uveďte dôvod, konkrétny podklad a potvrďte kontrolu. Pri neistote nechajte bod otvorený. V kroku 3 úplnej DPIA skontrolujte aj doplnenie o osobitných kategóriách.
+
+Krajiny zadávajte podľa pôsobnosti príslušných orgánov. Jazyk rozhrania ich neurčuje. Pri slovenskom pracovisku sa v relevantných prípadoch dá z kroku 13 pridať úloha na preverenie kontroly zamestnancov. V časti 5.2 ju vyhodnoťte oddelene od zisťovania názorov podľa čl. 35 ods. 9 GDPR.
+
+Pri riziku alebo skúške odlíšte odborný zdroj zásady, príklad autorov a vlastný dôkaz účinnosti. Ak rovnaká osoba zavádza aj kontroluje opatrenie, zvážte druhého overovateľa alebo vysvetlite, ako zabezpečíte nestrannú kontrolu.
+
 ## Ako prejsť šesť tém
 
 V **Prehľade** si vyberte tému alebo priamo jednu zo 16 hlavných otázok. Sprievodca prechádza od účelu a fungovania cez ľudí a údaje, zákonnosť a práva, riziká a ochranu až po konzultácie a rozhodnutie. Pôvodné čísla krokov sú pri pomôckach a v akčnom pláne. Cestu údajov riešite v druhej téme, dôvod posúdenia v tretej. Samostatný screening môžete vykonať už predtým.
@@ -123,6 +131,8 @@ Pri každom úkone vyberte účely, ktorým slúži. Zaznamenajte oprávnenia, s
 
 ## Údaje a zálohy
 
+Zálohy obsahujúce pôvod prispôsobených návrhov alebo potvrdenia kontroly rozporov otvárajte vo verzii 3.2 alebo novšej. Pri staršom zázname bez jednoznačného pôvodu skontrolujte zvolený variant a zdroj.
+
 Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adresy aplikácie. Aplikácia ich neposiela autorovi, serveru ani vzdialenému modelu a neobsahuje analytiku. Autor prostredníctvom aplikácie nezískava prístup k odpovediam ani práva k vypracovaným DPIA. Správca webu môže zaznamenať bežné požiadavky na verejné súbory pri načítaní alebo aktualizácii. Otvorenie externého zdroja vedie na stránku jeho vydavateľa.
 
 **Aplikácia úložisko ani exporty nešifruje.** Chráňte zariadenie, profil, schránku a stiahnuté súbory. Bežný názov exportu zahŕňa dátum a vynecháva názov posúdenia. Obsah môže zahŕňať citlivé údaje a opis slabín. Pred zdieľaním skontrolujte celý súbor. Vkladajte len potrebné informácie. Pri podkladoch sa zaznamenáva opis a miesto uloženia. Prílohy uchovajte osobitne. Prehliadač môže lokálne údaje vymazať, najmä v súkromnom režime alebo pri čistení úložiska.
@@ -143,7 +153,7 @@ V Safari môžu miestne dáta po siedmich dňoch používania prehliadača bez i
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 3.1.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 3.2.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

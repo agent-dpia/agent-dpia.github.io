@@ -1,4 +1,5 @@
 import {profileGap} from './profile.js';
+import {scopeIssue,canConfirmScope,scopeCheck} from './screen-profile.js';
 import {phrase, bindLabels, materialRoot, t, tr, calendarDate} from './i18n.js';
 // Canonical screening answers for the short record, F09 and the K02 worksheet.
 // These labels and consistency checks are editorial aids. They never decide for the controller.
@@ -148,10 +149,16 @@ export function validateScreening(p, api) {
     keys(s[group],Object.keys(template[group]),path);
     for (const [k,row] of Object.entries(s[group])) {
       const rowPath = path + '.' + k;
-      keys(row,Object.hasOwn(row,'reviewReason')?[...Object.keys(blank()),'reviewReason']:Object.keys(blank()),rowPath);
+      const allowed=Object.keys(blank());
+      if(Object.hasOwn(row,'reviewReason'))allowed.push('reviewReason');
+      const reviewed=group==='criteria' && Object.hasOwn(row,'scopeReview');
+      if(reviewed)allowed.push('scopeReview');
+      keys(row,allowed,rowPath);
       checkChoice(row.answer,answers,rowPath+'.answer');
       str(row.reason,rowPath+'.reason');
       str(row.source,rowPath+'.source');
+      if(reviewed && (row.scopeReview!==true || !scopeCheck(p,k,'en') || !canConfirmScope(row)))
+        invalid(rowPath+'.scopeReview');
       if (Object.hasOwn(row,'reviewReason') &&
           (!['yes','no','open'].includes(row.reviewReason) || !row.answer || !present(row.reason)))
         invalid(rowPath+'.reviewReason');
@@ -197,6 +204,10 @@ export function screenIssues(p, translate = t) {
   function checkRows(group, labels, step) {
     for (const [key,label] of Object.entries(labels)) {
       const row = s[group][key];
+      if(group==='criteria') {
+        const scope=scopeIssue(p,key,row,translate.locale);
+        if(scope)issues.push(scope);
+      }
       if (group === 'legal' && !applies(s,key)) {
         if (hasEntry(row)) flag(step,'inactive',phrase('Skontrolujte ponechanú odpoveď k výnimke. {label}'), {label});
         continue;
@@ -305,6 +316,8 @@ function decisionRows(s,group,translate) {
       cite, labels[key], valueOf(options,row.answer,translate), row.reason.trim(),
       row.reviewReason && (translate.locale==='en'?'Reason from an earlier answer. Review pending.':'Dôvod zo skoršej odpovede čaká na kontrolu.'),
       line(translate('screening.source',phrase('Zdroj')),row.source),
+      row.scopeReview && (translate.locale==='en'?'Reviewer confirmed the negative answer against the scope and evidence.':
+        'Používateľ potvrdil zápornú odpoveď po porovnaní s rozsahom a podkladmi.'),
       inactive && translate('screening.inactive',phrase('Odpoveď mimo aktuálneho postupu treba preveriť.'))
     ].filter(Boolean).join(' · ');
   }
@@ -328,10 +341,11 @@ export function guidanceFor(p,translate=t,gaps=screenIssues(p,translate)) {
   return screenAdvice(effectiveScreening(p.screening,translate.locale),translate.locale,gaps);
 }
 
-function adviceText(p,translate) {
-  const advice=guidanceFor(p,translate);
+function adviceText(p,translate,issues=screenIssues(p,translate),includeScope=false) {
+  const advice=guidanceFor(p,translate,issues);
   return join((translate.locale==='en'?'AgentDPIA guidance':'Odporúčanie AgentDPIA')+' · '+advice.title,
-    screeningLimit(translate.locale), descriptionHint(p.screening,translate.locale), zeroStatus(p.screening,translate.locale));
+    screeningLimit(translate.locale), descriptionHint(p.screening,translate.locale,advice.checks), zeroStatus(p.screening,translate.locale),
+    ...(includeScope?issues.filter(issue=>issue.scopeKey).map(issue=>issue.message):[]));
 }
 
 function zeroStatus(s,locale) {
@@ -354,7 +368,7 @@ export function screenPrompts(p, translate = t) {
     v4:join(law.law,law.prior,law.extra),
     v5:join(...Object.values(decisionRows(s,'criteria',translate))),
     v6:law.previous,
-    v7:join(conclusion(s,translate),adviceText(p,translate))
+    v7:join(conclusion(s,translate),adviceText(p,translate,screenIssues(p,translate),true))
   };
 }
 
@@ -384,7 +398,7 @@ export function screenText(p, translate = t) {
       phrase('čl. 35 ods. 5 – ')+valueOf(choices,c.excluded,translate),calendarDate(c.date,translate)
     ].filter(Boolean).join(' · ');
   });
-  return join(context(s,translate),conclusion(s,translate),adviceText(p,translate),
+  return join(context(s,translate),conclusion(s,translate),adviceText(p,translate,issues),
     line(translate('screening.positive',phrase('Označené kritériá WP248')),noted.join(', ')),
     line(translate('screening.articles',phrase('Kladné odpovede podľa článku 35 ods. 1 a 3')),articles.join(', ')),
     ...states,
@@ -417,12 +431,15 @@ export function screenReport(p,schema,esc) {
     '**Podklady sa zmenili. Pred použitím záveru znovu posúďte, či zodpovedá aktuálnemu postupu.**');
   plain(tr('screening.report.limit',phrase('Tento záznam zachytáva odôvodnenie potreby DPIA. Nenahrádza úplnú DPIA ani rozhodnutie o spustení spracúvania.')));
   plain(context(s,tr));
+  if(issues.some(issue=>issue.scopeKey))plain(tr.locale==='en'?
+    'Review pending · Negative answers conflict with the selected scope or lack a supporting explanation. Do not rely on the recorded conclusion yet.':
+    'Treba preveriť · Záporné odpovede sa rozchádzajú s rozsahom alebo chýba ich doložené vysvetlenie. Na zaznamenaný záver sa zatiaľ nespoliehajte.');
   const advice=guidanceFor(p,tr,issues);
   const en=tr.locale==='en';
   blocks.push('## '+(en?'AgentDPIA guidance':'Odporúčanie AgentDPIA'));
   plain(advice.title);
   plain(screeningLimit(tr.locale));
-  plain(descriptionHint(s,tr.locale));
+  plain(descriptionHint(s,tr.locale,advice.checks));
   plain(zeroStatus(s,tr.locale));
   plain(advice.summary);
   if(advice.reasons.length) plain(advice.reasons.map(r=>'• '+r).join('\n'));
@@ -480,6 +497,9 @@ export function screenReport(p,schema,esc) {
     phrase('[Register zdrojov](podklady/dpia-agenticka-ai/04-register-zdrojov.md)'));
   blocks.push(phrase('[GDPR](https://eur-lex.europa.eu/eli/reg/2016/679) · čl. 35 ods. 1 až 6, 10 a 11. ')+
     phrase('Pri výnimke tiež čl. 6 ods. 1 písm. c) a e).'));
+  if(issues.some(issue=>issue.scopeKey) || Object.values(s.criteria).some(row=>row.scopeReview))
+    plain(en?'Scope checks are editorial prompts based on WP248 rev.01, III.B.a and GDPR Arts. 4(14), 9 and 35. A selected type alone does not determine the need for a DPIA.':
+      'Kontroly rozsahu sú autorské pomôcky podľa WP248 rev.01, III.B.a a čl. 4 bodu 14, čl. 9 a 35 GDPR. Samotný výber typu neurčuje povinnosť vykonať DPIA.');
   blocks.push(phrase('[WP248 rev.01](https://ec.europa.eu/newsroom/article29/items/611236/en/) · III.A až III.C, s. 7–14. ')+
     phrase('Kritériá sú v časti III.B.a na s. 9–11 anglickej verzie.'));
   blocks.push(phrase('[Šablóna a vysvetľujúci dokument EDPB](https://www.edpb.europa.eu/public-consultations/template-for-data-protection-impact-assessment_en) ')+

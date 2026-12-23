@@ -1,3 +1,4 @@
+import {sensitiveGap} from './jurisdiction.js';
 import {mode} from './profile.js';
 import {conflictingAnswer} from './context-state.js';
 import {selectionRisks} from './context-risks.js';
@@ -234,6 +235,10 @@ export function fieldGap(p, id) {
     g = p.guide;
   if (id === 'F09' && p.screening) return screeningGap(p);
   const en=t.locale==='en';
+  if (id==='F13'){
+    const gap=sensitiveGap(p,t.locale);
+    if(gap)return gap;
+  }
   if (uncertainCue(p,id)) return en?'Clarify the uncertain answer first.':'Najprv overte odpoveď označenú „Neviem“.';
   const blocked=routingGap(p,id,t.locale);
   if(blocked) return blocked;

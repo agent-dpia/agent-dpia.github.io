@@ -11,6 +11,8 @@ import {changeMessage} from './defaults.js';
 import {displayPrevious} from './consistency.js';
 import {projectedSheet} from './projections.js';
 import {hasType} from './profile.js';
+import {recordSource} from './universal-risks.js';
+import {workplaceCheck, workplaceQuestion} from './jurisdiction.js';
 import { recordTitle as localTitle, catalogName, severity, probability } from './catalog-names.js';
 import {
   answerStates,
@@ -63,6 +65,23 @@ export const recordName = (x, s, translate = t) => localTitle(x)?.trim() || (x.s
   x.content?.trim() || translate('report.unnamed', phrase('Záznam bez názvu'));
 const pin = (path, label = phrase('Zdroj')) => '[' + label + '](' + materialRoot() + path + ')';
 const base = 'dpia-agenticka-ai/';
+const fullRef=value=>value.replaceAll('](04-register-zdrojov.md', '](' + materialRoot() + base + '04-register-zdrojov.md');
+// Only an unadapted catalogue entry is a direct source for its original
+// narrative and test. For a variant, cite the basis of its principles.
+function originText(src, audit=false) {
+  if(!src)return '';
+  if(!src.universal) {
+    const links=pin(src.source,src.id)+(src.testId?' · '+
+      pin(src.source.split('#')[0]+'#'+src.testId.toLowerCase(),label('Skúška ','Test ')+src.testId):'');
+    return audit?[links,...src.refs.map(fullRef)].join('\n\n'):label('Zdroj návrhu','Source of example')+' · '+links;
+  }
+  const ids=[src.id,src.testId].filter(Boolean).join(' / ');
+  const trace=audit?label('Väzba na metodiku','Methodology mapping')+' · '+ids+' · '+src.title+'  \n':'';
+  const source=trace+fullRef(src.refs[0]);
+  if(!audit || !src.lineage)return source;
+  const title=label('Podklady pôvodnej položky katalógu','References for the original catalogue entry');
+  return [source,title+' · '+src.lineage.title,...src.lineage.refs.map(fullRef)].join('\n\n');
+}
 const line = (label, val) => val ? '**' + label + '**\n\n' + val + '\n\n' : '';
 
 // Keep line breaks in structured answers when rendering Markdown to print.
@@ -111,6 +130,7 @@ const ownerText = item => detail(tr('report.owner', phrase('Zodpovedá')), item.
 
 // Missing information is neither evidence nor an exclusion. These short
 // editorial prompts describe the gap without asserting facts from free text.
+const viewsPrompt=['Ako ste získali a zohľadnili názory ľudí alebo ich zástupcov? Ak ste ich neoslovili, vysvetlite dôvod.','How were the views of people or their representatives sought and considered? If you did not ask them, explain why.'];
 function missingSection(node,p,follow) {
   const pending=node.fields.map(id=>follow.byId.get(id)).filter(Boolean);
   if(node.fields.some(id=>p.fields[id].status==='na'))
@@ -154,7 +174,7 @@ function missingSection(node,p,follow) {
     '4.2.b':['Posúďte zostávajúce riziká a odlíšte predpoklady od výsledkov skúšok.','Assess residual risks, separating projections from test results.'],
     '4.2.c':['Určte zodpovednosti, termíny a podklady k overeniu.','Assign owners, deadlines and evidence for verification.'],
     '5.1':['Zaznamenajte radu zodpovednej osoby a reakciu prevádzkovateľa alebo vysvetlite absenciu rady.','Record DPO advice and the controller’s response or explain why advice is absent.'],
-    '5.2':['Ako ste získali a zohľadnili názory ľudí alebo ich zástupcov? Ak ste ich neoslovili, vysvetlite dôvod.','How were the views of people or their representatives sought and considered? If you did not ask them, explain why.']
+    '5.2':viewsPrompt
   };
   const prompt = label(...(details[node.id] || ['Doplňte posúdenie tejto časti.','Complete the assessment for this section.']));
   const refs=node.id==='2.2.a' ? [
@@ -415,11 +435,7 @@ export function generateReport(p, s, mode, issues, esc) {
     const extraResidual = presentFields(riskFields,['additionalControls','sideEffects','deadline','authority','decision','dpo','monitoring','refs']);
     const extraControl = presentFields(controlFields,['scope','criticalReason','testBranch','configuration',
       'prerequisites','observability','testData','cases','repetitions','positive','negative','metric','horizon','date','review','refs']);
-    const reference = record => {
-      const src = (hasRisk(record) ? s.risks : s.controls).find(x=>x.id === record.sourceId);
-      if (src) add(label('Zdroj návrhu','Source of example')+' · '+pin(src.source,src.id) +
-        (src.testId ? ' · ' + pin(src.source.split('#')[0] + '#' + src.testId.toLowerCase(),label('Skúška ','Test ')+src.testId) : ''));
-    };
+    const reference = record => add(originText(recordSource(p,s,record,tr.locale)));
     if (s.fields.some(f=>!complete(p,f.id))) add(label(
       'Otvorené kroky a doplnenia podľa ďalšieho postupu nájdete za záverom v časti 6.',
       'Open steps and follow-ups grouped by next action appear after the conclusion in section 6.'));
@@ -457,6 +473,12 @@ export function generateReport(p, s, mode, issues, esc) {
             detail(label('Termín zavedenia','Implementation deadline'),c.deadline) || label('Termín neurčený','No due date set'),
             detail(controlFields.verifier,c.verifier)
           ].filter(Boolean).join(' · '))).join('\n'));
+        if (id === 'F53' && workplaceCheck(p) && (!complete(p,id) || tasks.some(task=>task.field===id))) {
+          if (!complete(p,id)) add(line(label('Názory dotknutých osôb · čl. 35 ods. 9 GDPR',
+            'Views of data subjects · GDPR Article 35(9)'),label(...viewsPrompt)));
+          add(line(label('Na overenie · Zákonník práce SR § 12 ods. 2 a § 13 ods. 4',
+            'Check required · Slovak Labour Code § 12(2) and § 13(4)'),workplaceQuestion(tr.locale)));
+        }
         if (id === 'F52')
           add(line(label('K stanovisku DPO v zázname rozhodnutia','DPO advice in the decision record'),
             readable(esc(decisionAdvice(p)))));
@@ -639,17 +661,25 @@ export function generateReport(p, s, mode, issues, esc) {
         }
     }
     group(label('Výber rizík','Risk selection'));
+    if(s.risks.some(r=>r.universal))add(label(
+      'Pri autorských príkladoch zdroje vysvetľujú zásady. Konkrétnu situáciu, spôsob skúšky a výsledky doložte vlastnými podkladmi.',
+      'For adapted examples the sources explain the principles. Provide your own evidence for the situation, test method and results.'));
     const unassessed = [];
     for (const r of s.risks) {
       const d = p.dispositions[r.id];
-      const local = [...new Set(p.risks.filter(x=>x.sourceId===r.id).map(names))];
+      const recordsForId=p.risks.filter(x=>x.sourceId===r.id);
+      const local = [...new Set(recordsForId.map(names))];
       if (substantive && !d.status && !d.reason.trim() && !local.length) {
-        unassessed.push(pin(r.source,r.title));
+        unassessed.push(r.universal ? r.title+' · '+fullRef(r.principle) : pin(r.source,r.title));
         continue;
       }
       const title=local.length ? local.join(' / ') : r.title;
-      const source = title===r.title ? pin(r.source,r.id) :
-        pin(r.source,label('Príklad z katalógu ','Catalogue example ')+r.id+' · '+r.title);
+      const origins=recordsForId.length?recordsForId.map(x=>recordSource(p,s,x,tr.locale)):[r];
+      const source=[...new Set(origins.map(src=>{
+        if(src.universal)return (substantive?'':src.id+' · ')+fullRef(src.refs[0]);
+        return title===src.title?pin(src.source,src.id) :
+          pin(src.source,label('Príklad z katalógu ','Catalogue example ')+src.id+' · '+src.title);
+      }))].join(' · ');
       add('**' + title + '** · ' + ({
         '': phrase('Otvorené'),
         yes: phrase('Relevantné'),
@@ -657,7 +687,8 @@ export function generateReport(p, s, mode, issues, esc) {
         uncertain: phrase('Neisté')
       })[d.status] + ' · ' + source + (d.reason ? '\n\n' + esc(d.reason) : ''));
     }
-    if (unassessed.length) add(line(label('Neposúdené scenáre','Scenarios still to assess') + ' · ' + unassessed.length, unassessed.join(' · ')));
+    if (unassessed.length) add(line(label('Neposúdené scenáre','Scenarios still to assess') + ' · ' + unassessed.length,
+      unassessed.map(title=>'- '+title).join('\n')));
     for (const [label, arr, fields, enums] of [
         [phrase('Riziká pre ľudí'), p.risks, riskFields, riskEnums],
         [phrase('Opatrenia a skúšky'), p.controls, controlFields, controlEnums],
@@ -670,12 +701,7 @@ export function generateReport(p, s, mode, issues, esc) {
       for (const r of arr) {
         section(recordTitle(r));
         if (!substantive) add(phrase('Označenie · ') + esc(r.id));
-        const src = [...s.controls, ...s.risks].find(x => x.id === r.sourceId);
-        if (src) {
-          add(pin(src.source, src.id) + (src.testId ? ' · ' + pin(src.source.split('#')[0] + '#' + src.testId.toLowerCase(), src.testId) :
-            ''));
-          add(src.refs.join('\n\n').replaceAll('](04-register-zdrojov.md', '](' + materialRoot() + base + '04-register-zdrojov.md'))
-        }
+        add(originText(recordSource(p,s,r,tr.locale),true));
         add(show(r, fields, enums, esc));
         if (r.classes?.length) add(phrase('Druh podkladu · ') + r.classes.map(k => evidenceClasses[k]).join(' · '));
         for (const l of g?.links || [])

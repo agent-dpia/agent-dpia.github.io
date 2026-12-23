@@ -2,7 +2,8 @@
 // a risk assessment, test result or new source. Only an explicit user action
 // copies the displayed narrative fields to a native record.
 import {mode,hasCapability,hasType} from './profile.js';
-import {catalogVariant,catalogIncludes,isNeutral,cameraPriority} from './universal-risks.js';
+import {catalogVariant,catalogIncludes,isNeutral,cameraPriority,markOrigin,originalVariant} from './universal-risks.js';
+import {sectorEntry,sectorPriority} from './context-sector-risks.js';
 import {activeProfile} from './context-state.js';
 import {contextCopy} from './context-copy.js';
 import {rememberUse} from './context-ledger.js';
@@ -549,6 +550,14 @@ export function selectionRisks(p,lang='sk') {
     if(hasType(p,'hiring') || hasType(p,'decision') || hasCapability(p,'score') || hasCapability(p,'recommend'))
       group('R04 R05','Preverte účinnosť kontroly a porovnajte podobné prípady.',
         'Check how effective the review is and compare equivalent cases.');
+    if(hasType(p,'biometric'))group('R18','Preverte, či pri poruche alebo servisnom zásahu neunikne biometrická šablóna.',
+      'Check whether a fault or maintenance visit could expose a biometric template.');
+    if(hasType(p,'gps'))group('R03','Preverte hranicu medzi pracovnou a súkromnou jazdou vrátane údajov odosielaných oneskorene.',
+      'Check what happens between work and private trips, including delayed uploads.');
+    if(hasType(p,'health'))group('R22','Overte, ako výpadok ovplyvní prístup k aktuálnym údajom pacienta.',
+      'Check how an outage affects access to current patient records.');
+    if(hasType(p,'children'))group('R07','Preverte, ako dieťa pochopí účel a prípadnú možnosť odmietnuť.',
+      'Check how a child understands the purpose and any option to decline.');
     if(hasType(p,'staff') || hasType(p,'gps'))group('R06 R03','Preverte rozsah sledovania a ďalšie použitie záznamov.',
       'Check the extent of monitoring and further use of records.');
     if(hasType(p,'children'))group('R07 R10','Preverte, či dieťa rozumie svojim možnostiam a koho ďalšieho sa údaje týkajú.',
@@ -586,6 +595,26 @@ function exampleProfile(p){
   const key=activeProfile(p)||'other';
   return key==='other' && hasType(p,'hiring') && p.fields.F14.status!=='na' && !isNeutral(p)?'hiring':key;
 }
+// A catalogue ID can have different local variants. A generic control
+// already recorded against an unrelated risk is not a camera or sector test.
+function matchesOffer(p,id,template) {
+  const proposal={sourceId:id};
+  markOrigin(p,proposal,template[0]);
+  return record=>{
+    if(template.some(row=>row.title===record.title.trim()))return true;
+    if(record.sourceId!==id)return false;
+    if(!p.profile)return true;
+    return originalVariant(p,record)===proposal.origin;
+  };
+}
+export function riskProposalSource(p,risk) {
+  if(!risk)return null;
+  const id=risk.sourceId;
+  if(!id)return 'custom';
+  const specific=(hasType(p,'camera') && cameraPriority[id])?'camera':sectorEntry(p,id)?'sector':'';
+  if(specific && (risk.origin || risk.title || risk.cause || risk.harm) && originalVariant(p,risk)!==specific)return 'custom';
+  return id;
+}
 export function scenariosFor(p,lang='sk') {
   if(p.fields.F43.status==='na') return [];
   const key=exampleProfile(p);
@@ -597,11 +626,11 @@ export function scenariosFor(p,lang='sk') {
     if(proposed.has(id) || p.dispositions[id]?.status==='no') return;
     if(!catalogIncludes(p,id))return;
     const variant=catalogVariant(p,id);
-    const template=neutral || (hasType(p,'camera') && cameraPriority[id]) || (id==='R12'&&variant)
+    const template=neutral || sectorEntry(p,id) || (hasType(p,'camera') && cameraPriority[id]) || (id==='R12'&&variant)
       ? variant : lines[id]||extra[id]||variant;
     if(!template)return;
     const fields={...say(...template)};
-    const added=p.risks.some(r=>r.sourceId===id || template.some(s=>s.title===r.title.trim()));
+    const added=p.risks.some(matchesOffer(p,id,template));
     proposed.set(id,{id,fields,added,reason,from});
   };
   const enabled=k=>p.fields[k].status!=='na';
@@ -645,9 +674,12 @@ export function scenariosFor(p,lang='sk') {
 export function safeguardsFor(p,risk,matched,lang='sk') {
   if(!risk || !p.risks.includes(risk) || p.fields.F47.status==='na') return [];
   const key=exampleProfile(p);
-  const camera=hasType(p,'camera') && cameraPriority[risk.sourceId];
-  const specificCase=specific[key]?.[risk.sourceId];
-  const local=camera ? [camera,...catalogVariant(p,camera)] :
+  const source=riskProposalSource(p,risk);
+  const camera=hasType(p,'camera') && cameraPriority[source];
+  const sector=sectorEntry(p,source) && sectorPriority[source];
+  const specificCase=specific[key]?.[source];
+  const paired=camera || sector;
+  const local=paired ? [paired,...catalogVariant(p,paired,source)] :
     (mode(p)==='ai' && key==='F14-07' && risk.sourceId==='R13')?null:specificCase;
   const say=(sk,en)=>pick(lang,sk,en);
   const linked=new Set(p.guide?.links?.filter(l=>l.from===risk.id).map(l=>l.to));
@@ -657,13 +689,15 @@ export function safeguardsFor(p,risk,matched,lang='sk') {
   for(const id of ids) {
     const tailored=local?.[0]===id;
     if(!catalogIncludes(p,id))continue;
-    const pair=tailored?local.slice(1):catalogVariant(p,id,risk.sourceId)||plans[id];
+    const pair=tailored?local.slice(1):catalogVariant(p,id,source)||plans[id];
     if(!pair) continue;
     const fields={...say(...pair)};
-    const same=p.controls.filter(c=>c.sourceId===id || pair.some(s=>s.title===c.title.trim()));
+    const same=p.controls.filter(matchesOffer(p,id,pair));
     const added=same.some(c=>linked.has(c.id));
     const reason=tailored && camera ? say('Príklad pre kamerový systém. Skúšku prispôsobte skutočným funkciám.',
       'Video surveillance example. Adapt the test to the enabled functions.') :
+      tailored && sector ? say('Skúšku upravte podľa svojej prevádzky a použite vymyslené údaje.',
+        'Adapt the check to your operation and use fictional data.') :
       tailored ? say('Návrh pre vybrané použitie AI','Suggestion for the selected use')+' · '+contextCopy(key,lang).title :
       risk.sourceId ? say('Opatrenie súvisí so situáciou v katalógu.','The catalogue links this safeguard to the scenario.') :
       say('Všeobecný návrh pre vlastné riziko. Skontrolujte, či znižuje opísanú ujmu.',

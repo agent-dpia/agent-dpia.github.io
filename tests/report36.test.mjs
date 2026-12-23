@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createProject,createControl,createRisk,exportMarkdown} from '../assets/model.js';
-import {setLanguages,tr} from '../assets/i18n.js';
+import {setLanguages,tr,calendarDate} from '../assets/i18n.js';
 import {registerEditions} from '../assets/editions.js';
 import {newGuide} from '../assets/guide.js';
 import {initReuse} from '../assets/reuse.js';
@@ -64,16 +64,16 @@ test('All critical checks include an owner, schedule and expected evidence, sepa
     assert.ok(brief.includes(lang==='sk'?'Čaká na rozhodnutie':'Awaiting a decision'));
     assert.ok(brief.includes(lang==='sk'?'Rozhodnutie nie je zaznamenané':'No decision recorded'));
     for (const c of p.controls) {
-      for(const field of [c.title,c.owner,c.deadline,plans[c.id].proof,plans[c.id].due])
+      for(const field of [c.title,c.owner,calendarDate(c.deadline,tr),plans[c.id].proof,calendarDate(plans[c.id].due,tr)])
         assert.ok(brief.includes(field),field);
     }
   }
   assert.deepEqual(p,snapshot);
 });
 
-test('Local risk names lead the selection. The catalogue example is identified as a source.',()=>{
+test('Local risk names lead the selection. The adapted example cites its own principles.',()=>{
   const p=camera();
-  const risk=Object.assign(createRisk('R10'),{title:'Footpath by the gate',method:referenceMethod(sk)});
+  const risk=Object.assign(createRisk('R10'),{title:'Footpath by the gate',method:referenceMethod(sk),origin:'camera'});
   p.risks.push(risk);
   Object.assign(p.dispositions.R10,{status:'yes',reason:'The gate camera includes the public path.'});
   for(const lang of ['sk','en']) {
@@ -84,8 +84,9 @@ test('Local risk names lead the selection. The catalogue example is identified a
     assert.ok(md.includes(lang==='sk'?'Stupnica AgentDPIA':'AgentDPIA scale'));
     assert.ok(exportMarkdown(p,sk,'audit').includes(referenceMethod(sk)));
     assert.ok(part.includes('**'+risk.title+'**'));
-    assert.ok(part.includes(lang==='sk'?'Príklad z katalógu R10':'Catalogue example R10'));
-    assert.doesNotMatch(part,/\[R01\]/);
-    assert.match(part,/02-katalog-rizik\.md#r01/);
+    assert.ok(part.includes(lang==='sk'?'Autorská úprava':'Author adaptation'));
+    assert.match(part,/EDPB 3\/2019.*#page=31\) (bod|para\.) 129/);
+    assert.match(part,/04-register-zdrojov\.md#gdpr/);
+    assert.doesNotMatch(part,/0[23]-katalog-/);
   }
 });

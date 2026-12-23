@@ -3,6 +3,7 @@
 import {createProject, createRisk, createControl, validateProject, LIMITS, uid} from './model.js';
 import {newGuide} from './guide.js';
 import {freshCountry, freshScreening} from './screening.js';
+import {markOrigin} from './universal-risks.js';
 import {catalogName} from './catalog-names.js';
 import {createLocalizer} from './i18n.js';
 
@@ -225,11 +226,13 @@ export function createInterviewProject(draft, schema, lang='sk', edited=new Set(
     const risk = createRisk(id);
     riskIds.set(id,risk.id);
     Object.assign(risk,{title:catalogName(id,translate,project),type:schema.risks.find(r=>r.id===id).type,harm,refs});
+    markOrigin(project,risk);
     project.risks.push(risk);
   }
   for (const {id,description,refs,risks} of measures) {
     const control = createControl(id);
     Object.assign(control,{title:catalogName(id,translate,project),description,refs});
+    markOrigin(project,control);
     project.controls.push(control);
     for (const risk of risks) project.guide.links.push({from:riskIds.get(risk),to:control.id});
   }

@@ -18,3 +18,11 @@ dialog.profile-dialog>.actions{position:sticky;bottom:-16px;background:white;pad
 .profile-check svg{flex:none}
 @media(max-width:600px){dialog.profile-dialog{padding:18px 16px 16px}.profile-grid{grid-template-columns:1fr;gap:5px}.profile-grid label{padding:7px 9px;font-size:.9rem}[data-profile=ai] .profile-grid{grid-template-columns:1fr 1fr}[data-profile=ai] label:last-child{grid-column:1/-1}}
 @media print{.profile-bar{display:none}}
+
+.independence-hint,.jurisdiction-card{grid-column:1/-1;margin:8px 0;padding:14px 16px;border-radius:12px;line-height:1.55;font-size:.95rem;overflow-wrap:anywhere}
+.independence-hint{background:#fff5e3;color:#763f10;border-left:3px solid #d88a26}
+.jurisdiction-card{background:#f1f8f6;border:1px solid #ccdeda;display:grid;gap:8px}
+.jurisdiction-card h3{font:650 1.03rem/1.35 var(--sans)}
+.jurisdiction-card p,.jurisdiction-card h3{margin:0}
+.jurisdiction-card .simple-actions{margin-top:0}
+.jurisdiction-card a,.jurisdiction-card button{white-space:normal;text-align:left}

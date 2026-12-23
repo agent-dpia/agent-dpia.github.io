@@ -1,5 +1,6 @@
 // Routing for the short guide. A cue is a user statement about this assessment.
 // It never supplies a substantive answer, a legal finding or an exclusion.
+import {workplaceCheck,workplaceQuestion,workplaceNote,sensitiveScope,specialDataNote} from './jurisdiction.js';
 import {mode,hasType,hasCapability} from './profile.js';
 import {hasDecisionResponse} from './decision-gap.js';
 import {recordGap} from './record-gap.js';
@@ -231,7 +232,7 @@ export function ruleFor(p,id,lang='sk') {
       const flag=picked('F13',6) || legal('b')==='yes';
       const sensitive=signal('F13')==='yes' || ['yes','open'].includes(criterion('sensitive'));
       const source=lines(signalInfo('F13'),screen.criteria?.sensitive?.reason,screen.legal?.b?.reason);
-      const why=say('Citlivý obsah správy môže byť širší pojem. Osobitné kategórie a trestné údaje vyžadujú samostatnú kontrolu.',
+      const why=sensitiveScope(p)?specialDataNote(p,lang):say('Citlivý obsah správy môže byť širší pojem. Osobitné kategórie a trestné údaje vyžadujú samostatnú kontrolu.',
         'A private message can cover many things. Check special categories and criminal offence data separately.');
       const details=joined(
         (special || a.special==='yes') && say('Ktoré osobitné kategórie sa vyskytnú a aká výnimka a podmienky sa uplatnia?',
@@ -248,7 +249,7 @@ export function ruleFor(p,id,lang='sk') {
         return conflict(why,details,source,keys);
       // Financial records and private messages may trigger the screening
       // criterion without constituting special category or criminal data.
-      if (bothNo && (sensitive || legal('b')==='open' || g.facts?.sensitive==='open'))
+      if (bothNo && (sensitiveScope(p) || sensitive || legal('b')==='open' || g.facts?.sensitive==='open'))
         return show('ask',why,say('Aké citlivé informácie ste preverili a prečo nepatria ani do jednej skupiny?',
           'What sensitive information did you check and why does neither category apply?'),source);
       if (bothNo && signal('F13')!=='unsure')
@@ -256,6 +257,9 @@ export function ruleFor(p,id,lang='sk') {
           'You ruled out both kinds of data, including in inputs and inferences.',source);
       if (special || criminal || a.special==='yes' || a.criminal==='yes' || picked('F13',6))
         return show('ask',why,details,source,keys);
+      if(sensitiveScope(p) && signal('F13')==='no') return show('ask',why,
+        say('Vysvetlite, ktoré údaje a účely ste preverili a prečo sa čl. 9 neuplatní. Ak sa uplatní, opravte odpoveď v kroku 3.',
+          'Describe the data and purposes checked and why Article 9 does not apply. If it applies, correct the step 3 answer.'),source,keys);
       return check(keys,why,details,source,[a.special,a.criminal].includes('unsure') || (bothNo && signal('F13')==='unsure'));
     }
 
@@ -593,6 +597,10 @@ export function ruleFor(p,id,lang='sk') {
     }
 
     case 'F53':
+      if(workplaceCheck(p))return show('ask',workplaceNote(lang),say(
+        'Ako získate názory ľudí alebo ich zástupcov, prípadne prečo ich neoslovíte? ',
+        'How will you seek people’s views or those of their representatives, or why will you not do so? ')+workplaceQuestion(lang),
+        lines(note('F18'),screen.criteria?.vulnerable?.reason));
       return ask('Názory ľudí môžu odhaliť dôsledky, ktoré tím pri návrhu prehliadol.',
         'People’s views may reveal effects the design team overlooked.',
         'Je vhodné osloviť dotknutých ľudí alebo ich zástupcov? Ako ich bezpečne zapojíte, prípadne prečo ich neoslovíte?',

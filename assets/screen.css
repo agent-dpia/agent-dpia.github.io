@@ -159,3 +159,11 @@
   .advice-icon svg{width:19px;height:19px}
   .screen-body .screen-advice{margin-inline:-5px}
 }
+.screen-answer .scope-warning {
+  background:#fff2dc;color:#713808;border-left:3px solid #b65b12;
+  border-radius:10px;padding:12px 16px;margin:12px 0;overflow-wrap:anywhere
+}
+.screen-answer .scope-warning p {margin:5px 0 0;font-size:.95rem}
+.screen-answer .scope-review {display:flex;margin-top:12px;white-space:normal;overflow-wrap:anywhere;font-size:.92rem}
+.screen-answer .scope-review:has(:checked) {background:var(--mint);color:var(--deep)}
+.screen-answer .scope-review:has(:disabled) {cursor:default;background:var(--soft);color:var(--dim)}
