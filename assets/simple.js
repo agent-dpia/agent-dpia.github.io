@@ -1,5 +1,5 @@
 import {workplaceCountryMissing,workplaceCheck,workplaceQuestion,workplaceNote,sensitiveScope,specialDataNote,hasSlovakia,slovakLaw} from './jurisdiction.js';
-import {basisGuide,interestHelp,cameraRetention} from './basis-guide.js';
+import {basisGuide,interestHelp,cameraRetention,lawFields} from './basis-guide.js';
 import {pendingDraft,resolveDraft} from './draft-check.js';
 import {relevantLinks,employmentConsent,consentNote} from './scope.js';
 import {contextPanel,reviewAlert,readOnlyContext} from './context-panel.js';
@@ -203,7 +203,7 @@ function editor(ctx,id,main,onUpdate,advance) {
       'Add a record or indicate that you are waiting for information.');
   };
   paint();
-  let law,consent,basis,follow,refreshDraft=()=>{};
+  let updateLaw,consent,basis,follow,refreshDraft=()=>{};
   function edit() {
     refreshDraft();
     if(basis){
@@ -212,7 +212,7 @@ function editor(ctx,id,main,onUpdate,advance) {
     }
     if (a.status!=='waiting') a.status='working';
     if (consent) consent.hidden=!employmentConsent(p);
-    if (law) law.hidden=!a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
+    updateLaw?.();
     error.replaceChildren();
     watch();
     paint();
@@ -438,10 +438,8 @@ function editor(ctx,id,main,onUpdate,advance) {
     if (id==='F25') {
       const facts=g.facts || openFacts();
       const touch=()=>{g.facts=facts;edit();};
-      law=div('simple-law',
-        field(say('Predpis a konkrétne ustanovenie','Law and specific provision'),facts,'law',touch,{rows:2}),
-        field(say('Na ktorý účel sa povinnosť vzťahuje a prečo?','Which purpose does this duty cover, and why?'),facts,'link',touch,{rows:2}));
-      law.hidden=!a.choices.includes('F25-03') && !facts.law && !facts.link;
+      const law=div('simple-law');
+      updateLaw=lawFields(law,()=>a.choices,facts,touch);
       consent=div('employment-consent',callout(consentNote(language.ui),true));
       consent.hidden=!employmentConsent(p);
       box.append(consent,law);

@@ -20,7 +20,7 @@ const update = /aktualizujte AgentDPIA|update AgentDPIA/i;
 test.afterEach(()=>setLanguages('sk'));
 
 test('A release stamp is independent of the backup format for one, all and recovery exports',()=>{
-  assert.equal(appVersion,'0.3.2-beta');
+  assert.equal(appVersion,'0.3.3-beta');
   assert.equal(appVersion,read('package.json').version);
   const p=sample(), q=createProject(schema,'Office');
   for (const projects of [[p],[q],...createBackupBatches([p,q],schema)]){
@@ -39,8 +39,8 @@ test('A release stamp is independent of the backup format for one, all and recov
 test('Beta release comparisons respect the core version and pre-release order',()=>{
   const b=envelope();
   for(const [newer,versions] of [
-    [true,['0.3.2-beta.2','0.3.2-rc.1','0.3.2','0.3.3-alpha','0.10.0','1.0.0']],
-    [false,['0.3.2-beta','0.3.2-alpha','0.3.1','0.2.10','0.3.1-rc.2']]
+    [true,['0.3.3-beta.2','0.3.3-rc.1','0.3.3','0.3.4-alpha','0.10.0','1.0.0']],
+    [false,['0.3.3-beta','0.3.3-alpha','0.3.1','0.2.10','0.3.1-rc.2']]
   ]) {
     for (const version of versions) {
       assert.equal(validAppVersion(version),true,version);
@@ -69,7 +69,7 @@ test('Later compatible writers are accepted. Unknown fields or a newer format pr
   for(const lang of ['sk','en']){
     setLanguages(lang,lang==='en'?'sk':'en');
     const message=lang==='en'?/newer version.*update AgentDPIA.*Nothing was imported/:/novšej verzie.*aktualizujte AgentDPIA.*Nič sa neimportovalo/;
-    const b={...envelope(),appVersion:'0.3.2-beta.2'};
+    const b={...envelope(),appVersion:'0.3.3-beta.2'};
     assert.deepEqual(restore(b).projects,b.projects);
     assert.throws(()=>restore({...b,next:true}),message);
     const next=envelope();
@@ -77,8 +77,8 @@ test('Later compatible writers are accepted. Unknown fields or a newer format pr
     assert.throws(()=>restore({...next,version:8}),message);
     b.projects[0].risks[0].moreDetail='Example';
     assert.throws(()=>restore(b),message);
-    assert.throws(()=>restore({...b,appVersion:'0.3.2'}),message);
-    for (const version of [appVersion,'0.3.2-alpha','0.3.1','0.2.10']){
+    assert.throws(()=>restore({...b,appVersion:'0.3.3'}),message);
+    for (const version of [appVersion,'0.3.3-alpha','0.3.1','0.2.10']){
       assert.throws(()=>restore({...b,appVersion:version}),e=>!update.test(e.message));
     }
   }
@@ -87,8 +87,8 @@ test('Later compatible writers are accepted. Unknown fields or a newer format pr
 test('An alleged newer app version cannot bypass content checks or disguise malformed or unsafe input',()=>{
   const b={...envelope(),appVersion:'9.0.0'};
   const ordinary=e=>!update.test(e.message) && /Neplatná záloha/.test(e.message);
-  for(const appVersion of [null,23,{},'00.3.2','0.3','2.3.4.5','9.0.1\n','<script>','9'.repeat(100),
-    '0.3.2 beta','0.3.2-','0.3.2-beta.','0.3.2-beta..2','0.3.2-beta.02','0.3.2-<beta>']){
+  for(const appVersion of [null,23,{},'00.3.3','0.3','2.3.4.5','9.0.1\n','<script>','9'.repeat(100),
+    '0.3.3 beta','0.3.3-','0.3.3-beta.','0.3.3-beta..2','0.3.3-beta.02','0.3.3-<beta>']){
     assert.throws(()=>restore({...b,appVersion}),ordinary);
   }
   for(const overrides of [{version:'8'},{version:-1},{version:7.5},{format:'third-party',version:8},

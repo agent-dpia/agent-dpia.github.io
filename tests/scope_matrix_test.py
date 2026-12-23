@@ -184,7 +184,12 @@ def matrix(browser, lang):
                     assert not re.search(r'dpia-agenticka-ai%2F0[23]-katalog',md)
                     assert ('339/2026' in md)==sk
                 elif conflicts:
-                    assert tr('Porovnajte „Nie“','Check “No”') in md
+                    # Explicit selections take precedence over a generic scope hint.
+                    if kind in ('biometric','health'):
+                        assert tr('v kroku 3 DPIA uvádzate citlivé údaje',
+                                  'step 3 of the DPIA indicates sensitive data') in md
+                    if conflicts != 'sensitive':
+                        assert tr('Porovnajte „Nie“','Check “No”') in md
             assert not errors,errors[:3]
             print('PASS',lang,kind,'steps=16 followups=41 headings=45, scope flags',len(visible),flush=True)
     except Exception:

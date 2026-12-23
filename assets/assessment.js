@@ -118,6 +118,9 @@ export const openFacts = () => ({
   sensitive: '',
   flows: []
 });
+// Article 6(3) applies to both 6(1)(c) and 6(1)(e). The fields record
+// the user's evidence without deciding whether the cited law is sufficient.
+export const needsLaw = choices => choices.includes('F25-03') || choices.includes('F25-05');
 export function factsText(p, id) {
   if (id === 'F09' && p.screening) return '';
   const d = p.guide?.facts;
@@ -135,7 +138,7 @@ export function factsText(p, id) {
 export function factsGap(p, id) {
   if (id === 'F09' && p.screening) return '';
   const d = p.guide?.facts;
-  if (id === 'F25' && p.fields.F25.choices.includes('F25-03') && (!d?.law.trim() || !d?.link.trim()))
+  if (id === 'F25' && needsLaw(p.fields.F25.choices) && (!d?.law.trim() || !d?.link.trim()))
     return phrase('Doplňte konkrétny predpis, ustanovenie a súvislosť s účelom.');
   if (id === 'F20' && d?.flows.some(row => Object.values(row).some(v => !v.trim())))
     return phrase('Chýbajúce údaje doplňte alebo pokračujte s úlohou na overenie. Krok zostane otvorený.');

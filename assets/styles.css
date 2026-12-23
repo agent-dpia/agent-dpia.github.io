@@ -655,8 +655,28 @@ small {
   letter-spacing: -.008em
 }
 
+.beta-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 11px;
+  align-items: center;
+  font-size: .88rem;
+  line-height: 1.4;
+  color: var(--dim);
+  margin: 14px 0 18px
+}
+
+.beta-note strong {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--deep);
+  background: #d9f1e8;
+  white-space: nowrap
+}
+
 .welcome .actions {
-  margin-top: 31px;
+  margin-top: 18px;
   gap: 13px
 }
 

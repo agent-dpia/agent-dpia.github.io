@@ -1,6 +1,7 @@
 // Primary answers stay in the original fields. This trace only records deliberate
 // insertions and review events. Neither edits nor updates rewrite a user's answer.
 import {groups} from './simple-plan.js';
+import {screeningMismatch} from './screen-profile.js';
 
 export const mainFields=groups.map(([id])=>id);
 export const stepNumber=id=>mainFields.indexOf(id)+1;
@@ -57,13 +58,14 @@ export function watchContext(p,before,after) {
     (before[id].fact!==after[id].fact || before[id].supplier!==after[id].supplier ||
       before[id].status==='answered' && after[id].status!=='answered')));
   const permissionsChanged=before.F22 && before.F22.fact!==after.F22.fact;
-  if(!changed.size && !permissionsChanged) return;
-  // Do not reopen an existing screening on first entry of a blank field.
-  // Later material edits must invalidate the recommendation in every view.
+  const mismatch=screeningMismatch(p);
+  if(!changed.size && !permissionsChanged && !mismatch) return;
+  // First entries do not reopen screening unless a structured answer
+  // contradicts it. Include replies in the follow-ups outside mainFields.
   const revision=src=>changed.has(src) && before[src].fact!==after[src].fact &&
     (before[src].recorded || ['answered','na'].includes(before[src].status));
   const scopeChanged=['F13','F14','F19'].some(revision) || permissionsChanged && (before.F22.recorded || !!p.decision.state);
-  if(scopeChanged && p.screening?.outcome && p.screening.outcome!=='open') {
+  if((scopeChanged || mismatch) && p.screening?.outcome && p.screening.outcome!=='open') {
     p.screening.recheck=true;
     delete p.screening.zeroReviewed;
     if(p.fields.F09.status==='answered') after.F09.status=p.fields.F09.status='working';

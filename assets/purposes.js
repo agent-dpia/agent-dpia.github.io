@@ -43,7 +43,21 @@ bindLabels(() => {
 });
 export const basisChoices = (translate=t) => Object.fromEntries(
   Object.entries(basisNames).map(([k,v])=>[k,translate('purposes.basis.'+(k || 'empty'),v)]));
+// Display the choice as made. The source labels include instructions to
+// supply evidence or run a balancing test, never evidence of completion.
+export function basisOption(id, translate=t) {
+  const letter='abcdef'[Number(id.slice(-2))-1];
+  return basisChoices(translate)[letter]+' 6(1)('+letter+')';
+}
+export const basisCaption = (lang=t.locale) => lang==='en'?'Legal bases under consideration':'Zvažované právne základy';
 const label = (key, translate) => translate('purposes.label.'+key,names[key]);
+function purposeLabel(row,key,translate) {
+  if (row.basis==='c' || row.basis==='e') {
+    if (key==='source') return translate.locale==='en'?'Law and specific provision':'Predpis a konkrétne ustanovenie';
+    if (key==='reason') return translate.locale==='en'?'Connection to the purpose':'Súvislosť s účelom';
+  }
+  return label(key,translate);
+}
 const unresolvedBasis = row => !row.basis || ['unknown','other'].includes(row.basis);
 const missing = (row, key) => key === 'basis' ? unresolvedBasis(row) : !row[key].trim();
 
@@ -82,7 +96,7 @@ export function purposeGapGroups(p, fieldId, translate=t) {
   for (const [i,row] of (p.purposes || []).entries()) {
     const open=missingKeys(row,fieldId);
     if (open.length) groups.push({id:row.id,item:number(i,translate),
-      fields:open.map(key=>({key,label:label(key,translate)}))});
+      fields:open.map(key=>({key,label:purposeLabel(row,key,translate)}))});
   }
   return groups;
 }
@@ -103,7 +117,7 @@ function basisText(row,translate) {
 }
 function line(row,key,translate) {
   const value = key === 'basis' ? basisText(row,translate) : row[key].trim();
-  return value && label(key,translate)+' · '+value;
+  return value && purposeLabel(row,key,translate)+' · '+value;
 }
 function lines(row,fields,translate) {
   return fields.map(key=>line(row,key,translate)).filter(Boolean).join('\n');
@@ -124,7 +138,7 @@ export function purposeText(p,fieldId,translate=t) {
       heading(row,i,translate),
       lines(row,fields,translate),
       open.length && translate('purposes.pending',phrase('Na overenie · {fields}'),{
-        fields:open.map(k=>label(k,translate)).join(' · ')
+        fields:open.map(k=>purposeLabel(row,k,translate)).join(' · ')
       })
     ].filter(Boolean).join('\n'));
   }

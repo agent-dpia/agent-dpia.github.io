@@ -1,5 +1,6 @@
 // WP248 rev.01 III.B.a and GDPR Art. 35(3). A missing necessary fact
 // can rule out a specific example. It cannot rule out Art. 35(1).
+import {conflictingField} from './screen-profile.js';
 const cases = {a:['scoring'], b:['sensitive','scale'], c:['monitoring','scale']};
 const names = {
   scoring:['bez hodnotenia ľudí','no evaluation of people'],
@@ -16,18 +17,23 @@ function applicable(s,key,source) {
     && !Object.values(s.legal[key]).some(v=>v.trim())
     && !(key==='a' && s.criteria.decision.answer==='yes');
 }
-export function offerCases(s) {
+// A historical link is still valid backup data. Suspend its use if the
+// answer it depends on conflicts with the full assessment.
+export function disputedLink(p,key,source) {
+  return !!p && !!(conflictingField(p,source) || key==='a' && conflictingField(p,'decision'));
+}
+export function offerCases(s,p) {
   const available={};
   for (const [key,inputs] of Object.entries(cases)) {
     if (s.shared?.[key]) continue;
-    const source=inputs.find(k=>applicable(s,key,k));
+    const source=inputs.find(k=>applicable(s,key,k) && !disputedLink(p,key,k));
     if (source) available[key]=source;
   }
   return available;
 }
 
-export function confirmCases(s,visible=Object.keys(cases)) {
-  const additions=offerCases(s);
+export function confirmCases(s,visible=Object.keys(cases),p) {
+  const additions=offerCases(s,p);
   for (const k of Object.keys(additions)) if (!visible.includes(k)) delete additions[k];
   if (Object.keys(additions).length) s.shared={...s.shared,...additions};
 }
@@ -51,11 +57,11 @@ export function caseBasis(source,locale) {
 
 // Keep source wording and evidence in a single place. An imported link cannot
 // erase a manual answer or supply an affirmative legal finding.
-export function effectiveScreening(s,locale='sk') {
+export function effectiveScreening(s,locale='sk',p) {
   if (!s?.shared) return s;
   const legal={...s.legal};
   for (const [key,source] of Object.entries(s.shared)) {
-    if (!applicable(s,key,source)) continue;
+    if (!applicable(s,key,source) || disputedLink(p,key,source)) continue;
     const reason=(locale==='en'?'Confirmed using the earlier answer':'Potvrdené podľa skoršej odpovede')+' · '+caseBasis(source,locale)+'.';
     legal[key]={answer:'no',reason,source:''};
   }

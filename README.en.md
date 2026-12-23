@@ -1,4 +1,4 @@
-# AgentDPIA 0.3.2 beta
+# AgentDPIA 0.3.3 beta
 
 [Slovensky](README.md) · [English user guide](README.en.md)
 
@@ -8,9 +8,13 @@ For the English interface, append `?lang=en` to the app address, for example `ht
 
 AgentDPIA supports GDPR assessments. Check prohibitions and risk classification under the EU AI Act (EU) 2024/1689 separately. This independent project and its outputs are neither official tools nor opinions of the Slovak data protection authority, the EDPB or any other authority.
 
-[Report a bug on GitHub](https://github.com/agent-dpia/agent-dpia.github.io/issues) · Issues are public. Include the app version, browser and steps using fictional data. Keep real records, personal information, screenshots of actual cases and backups private.
+**Use fictional data to test this beta.**
 
 ## Assessment scope
+
+If you rule out sensitive data during screening and then select health data in step 3, compare both answers. Correct the inconsistent choice and review the linked answers, reasons and conclusion. This warning can also appear after restoring a backup. The app preserves your earlier decision for review. It compares specific selections. Check your narrative separately.
+
+In step 7, record the specific legal provision and its connection to the purpose for both a legal obligation and a public task. Selecting a legal basis does not establish that its conditions have been met.
 
 Name the operation and choose any relevant areas. Indicate whether AI is involved. Areas can overlap. Your choices tailor the prompts, examples, risk scenarios and suggested tests. They do not determine any legal conclusion. Check significant decisions separately, including those based on fixed rules without AI.
 
@@ -134,13 +138,13 @@ For each action, select the purposes it serves. Record permissions, how they are
 
 ## Data and backups
 
-Before importing, look for **AgentDPIA 0.3.2 beta** in the footer. The JSON backup records this release as `"appVersion": "0.3.2-beta"`. The `version` field identifies the backup format. The methodology has its own edition number, 0.4. Keep a copy of the original file.
+Before importing, look for **AgentDPIA 0.3.3 beta** in the footer. The JSON backup records this release as `"appVersion": "0.3.3-beta"`. The `version` field identifies the backup format. The methodology has its own edition number, 0.4. Keep a copy of the original file.
 
-Your DPIAs stay in the local storage associated with this browser, profile and app address. The app does not transmit them to the author, a server or a remote model. It includes no analytics. The author acquires no access to answers or rights to your DPIAs through the app. A web host may record ordinary requests for public files when the app loads or updates. Opening an external source takes you to the publisher’s site.
+Your DPIAs stay in the local storage associated with this browser, profile and app address. The app does not transmit them to the author, a server or a remote model. It includes no analytics. The author acquires no access to answers or rights to your DPIAs through the app. When you visit the app on GitHub Pages, GitHub logs [the visitor’s IP address](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security. The app asks the browser to disable spell checking in text fields. Also check the settings of your browser, keyboard and extensions. Opening an external source takes you to the publisher’s site.
 
 **The app does not encrypt browser storage or exports.** Protect your device, profile, clipboard and downloads. Standard export filenames include the date and omit the assessment name. Files can contain sensitive data and descriptions of weaknesses. Check the entire file before sharing. Only enter what you need. The evidence register records descriptions and storage locations. Keep attachments separately. A browser can erase local data, especially in private browsing or when storage is cleared.
 
-- For one DPIA, choose **Document → JSON backup**. For all assessments, choose **My DPIAs → Back up all DPIAs**.
+- For one DPIA, choose **Document → JSON backup**. For all assessments, choose **My DPIAs → Back up all DPIAs**. If another tab saved a newer version, an individual backup includes the newer saved record and a warning appears. Reopen the record before editing. Save any draft in the tab where you wrote it first.
 - Choose **Restore from backup** to restore your work. The app checks the file and creates new copies after you confirm. The limit is 100 assessments and 20 MiB per file. For a larger backup, download and restore all offered parts.
 - Import supports compatible formats 2–7 that use the same methodology and question identifiers, including older backups without an app version. If a backup uses a newer format or contains unsupported fields from a newer release, save your work, connect to the internet and update the app. Keep the original file and do not clear site data. For an invalid file, check that you have a complete JSON backup.
 - If saving fails, **keep the tab open and avoid opening another copy** until you save or export the draft. Changes in conflicting tabs are not merged automatically. The emergency export of an incompatible or oversized original record supports separate recovery with technical assistance.
@@ -156,7 +160,7 @@ Safari may remove local data after seven days of browser use without interaction
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 0.3.2 beta** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 0.3.3 beta** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

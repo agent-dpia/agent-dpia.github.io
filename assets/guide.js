@@ -12,7 +12,7 @@ import {changeMessage} from './defaults.js';
 import {consistencyIssues} from './consistency.js';
 import {screeningGap} from './projections.js';
 import {screenIssues, screenText} from './screening.js';
-import {purposeText, purposeGaps} from './purposes.js';
+import {purposeText, purposeGaps, basisOption} from './purposes.js';
 import { actionGap, systemDescription, actionIssues } from './system.js';
 import { significantAutomation, criticalAction } from './project.js';
 import { catalogName, recordTitle } from './catalog-names.js';
@@ -21,6 +21,7 @@ import { skQuestions, friendly } from './locales/sk-guide.js';
 // definitions and option identifiers used in storage, backups and the audit annex.
 import {
   estimate,
+  needsLaw,
   factsText,
   factsGap
 } from './assessment.js';
@@ -190,7 +191,7 @@ export function extraText(p, id, translate = t) {
   return [sender, system].filter(Boolean).join('\n\n');
 }
 // Explanations in the guide are keyed to the immutable option IDs.
-// The audit annex always uses the source wording.
+// The legal basis is displayed separately from any evidence of its assessment.
 export function plainOption(o,translate=t) {
   const value=o.universal?o.label.trim():translate('options.'+o.id,
     phrase(friendly[o.id]) || o.label.replace(/^(?:Príklad na konkretizovanie: |Example to adapt – )/, '')).trim();
@@ -212,7 +213,8 @@ export const plainTitle = (f, translate = t) => f.universal ? f.title : translat
   F51: phrase('Rada zodpovednej osoby')
 })[f.id] || f.title);
 export function selection(f, a, translate = t) {
-  return f.options.filter(o => a.choices.includes(o.id)).map(o=>plainOption(o,translate));
+  return f.options.filter(o => a.choices.includes(o.id)).map(o=>
+    f.id==='F25' ? basisOption(o.id,translate) : plainOption(o,translate));
 }
 export function fieldText(p, f, translate = t) {
   const a = p.fields[f.id];
@@ -359,8 +361,10 @@ export function checks(p) {
     if(p.fields.F36.status==='na' && p.purposes.some(row=>row.basis==='a')) flag('fields.F36.conflict',phrase('Pri niektorom účele ste uviedli súhlas. Preverte jeho podmienky.'), 'guide/F36');
   }
   if(p.system?.actions.length) actionIssues(p,(message,i,route)=>flag('actions.'+i+'.conflict',message,route));
-  if (g?.facts && (g.facts.law || g.facts.link) && !picked('F25', 3)) flag('fields.F25.conflict',
-    phrase('Pri právnom základe zostal predpis bez voľby právnej povinnosti. Skontrolujte dôvod a uložený text.'), 'guide/F25');
+  if (g?.facts && (g.facts.law || g.facts.link) &&
+      (p.fields.F25.status==='na' || !needsLaw(p.fields.F25.choices))) flag('fields.F25.conflict',
+    t.locale==='en'?'A provision is still recorded without a legal obligation or public task selected. Review the saved details.':
+      'Predpis zostal uložený bez výberu právnej povinnosti alebo verejnej úlohy. Skontrolujte dôvod a uložený text.', 'guide/F25');
   if (significantAutomation(p.system)) {
     if (!complete(p, 'F33'))
       flag('fields.F33.conflict',phrase('Systém vykonáva samostatný úkon. Overte jeho účinok na človeka a možnosť zasiahnuť ešte pred rozhodnutím.'), 'guide/F33');

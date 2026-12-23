@@ -2,9 +2,28 @@ import {h,field,modal,button} from './ui.js';
 import {div,para,choice,action,jump,fold} from './components.js';
 import {language} from './i18n.js';
 import {basisChoices} from './purposes.js';
+import {needsLaw} from './assessment.js';
 import {hasType} from './profile.js';
 import {LIMITS} from './model.js';
 const say=(sk,en)=>language.ui==='en'?en:sk;
+// Keep the same facts in the short guide and the detailed guide. Do not lose
+// a draft when the user changes the selected basis or switches language.
+export function lawFields(panel,choices,facts,touch) {
+  const link=field('',facts,'link',touch,{rows:2});
+  const label=link.querySelector('span');
+  panel.append(h('strong',{},say('Právny základ podľa čl. 6 ods. 3 GDPR','Legal basis under GDPR Article 6(3)')),
+    field(say('Predpis a konkrétne ustanovenie','Law and specific provision'),facts,'law',touch,{rows:2}),link);
+  const update=()=>{
+    const ids=choices();
+    panel.hidden=!needsLaw(ids) && !facts.law && !facts.link;
+    label.textContent=ids.includes('F25-03') && !ids.includes('F25-05') ?
+      say('Na ktorý účel sa povinnosť vzťahuje a prečo?','Which purpose does this duty cover, and why?') :
+      say('Ako predpis súvisí s účelom a prečo je spracúvanie potrebné?',
+        'How does the provision relate to the purpose and why is this processing necessary?');
+  };
+  update();
+  return update;
+}
 const tips=[
   ['Môže človek slobodne odmietnuť a súhlas odvolať bez ujmy?','Can the person freely refuse and withdraw consent without detriment?'],
   ['Je to nutné na splnenie zmluvy s daným človekom alebo na kroky pred zmluvou na jeho žiadosť?','Is it necessary to perform a contract with that person or take steps at their request before a contract?'],

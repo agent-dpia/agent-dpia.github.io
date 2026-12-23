@@ -27,7 +27,8 @@ bindLabels(() => {
     },
     [phrase('Právne oddelenie')]: {
       F09: phrase('Ktoré okolnosti a pravidlá rozhodujú o potrebe DPIA v našom prípade?'),
-      F25: phrase('Ktoré ustanovenie nám ukladá túto povinnosť a na ktorý účel sa vzťahuje?'),
+      F25: t.locale==='en'?'Which provision sets out the legal obligation or public task, and which purpose does it cover?':
+        'Z ktorého ustanovenia vyplýva povinnosť alebo verejná úloha a na ktorý účel sa vzťahuje?',
       F27: phrase('Ako vybavíme správy s údajmi o zdraví a aké podmienky musíme splniť?')
     }
   };

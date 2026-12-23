@@ -26,8 +26,8 @@ with sync_playwright() as pw:
         try:
             page.goto(BASE+'?lang='+lang)
             def tr(sk,en):return sk if lang=='sk' else en
-            assert release=='0.3.2-beta'
-            expect(page.locator('.footline > span').first).to_have_text('AgentDPIA 0.3.2 beta')
+            assert release=='0.3.3-beta'
+            expect(page.locator('.footline > span').first).to_have_text('AgentDPIA 0.3.3 beta')
             def click(sk,en):
                 page.get_by_role('button',name=tr(sk,en),exact=False).first.click()
             def upload(data):
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
             }""")
             assert data['appVersion']==release
             click('Obnoviť zo zálohy','Restore from backup')
-            future=dict(data,appVersion='0.3.2')
+            future=dict(data,appVersion='0.3.3')
             upload(dict(future,futureSetting=True))
             warning=page.locator('.import-error')
             expect(warning).to_contain_text(tr('aktualizujte AgentDPIA','update AgentDPIA'))
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
             expect(warning).not_to_contain_text(tr('aktualizujte AgentDPIA','update AgentDPIA'))
             expect(page.locator('.project-card')).to_have_count(0)
             upload(future)
-            expect(page.locator('dialog[open]').last).to_contain_text('AgentDPIA 0.3.2')
+            expect(page.locator('dialog[open]').last).to_contain_text('AgentDPIA 0.3.3')
             expect(page.locator('dialog[open]').last).not_to_contain_text('beta')
             click('Potvrdiť import','Confirm import')
             expect(page.locator('.project-card')).to_have_count(1)
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
             click('Obnoviť zo zálohy','Restore from backup')
             upload(saved)
             prompt=page.locator('dialog[open]').last
-            expect(prompt).to_contain_text(tr('Vytvorené v AgentDPIA 0.3.2 beta','Created in AgentDPIA 0.3.2 beta'))
+            expect(prompt).to_contain_text(tr('Vytvorené v AgentDPIA 0.3.3 beta','Created in AgentDPIA 0.3.3 beta'))
             expect(prompt).not_to_contain_text(release)
             click('Potvrdiť import','Confirm import')
             expect(page.locator('.project-card')).to_have_count(2)

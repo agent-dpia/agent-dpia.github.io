@@ -2,7 +2,7 @@
   "id": "./",
   "name": "AgentDPIA",
   "short_name": "AgentDPIA",
-  "description": "AgentDPIA 0.3.2 beta · A GDPR impact assessment guide for processing with or without AI.",
+  "description": "AgentDPIA 0.3.3 beta · A GDPR impact assessment guide for processing with or without AI.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

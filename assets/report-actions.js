@@ -120,11 +120,13 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
   const review = r => warnings.some(x=>x.riskIds?.includes(r.id) || x.path.startsWith('risks.'+r.id+'.'));
   // Use the longer Slovak preposition for štyri, šesť, sedem, sto and their compounds.
   const ratio = (count, total) => count + label(/^(?:[467]\d?|1[467]|1\d\d)$/.test(total) ? ' zo ' : ' z ', ' of ') + total;
+  const gaps=p.screening ? screenIssues(p,tr) : [];
+  const needsReview=p.screening?.recheck || gaps.some(x=>x.guideField);
   const screen = p.screening ? p.screening.outcome && outcomeLabels[p.screening.outcome] :
     [...new Set([clean(p.worksheets.k02.prompts.v7), clean(p.fields.F09.text)])].filter(Boolean).join(' · ');
   // The guidance is generated from the screening facts. Neither an unanswered
   // screening nor an old screening outcome constitutes a launch decision.
-  const adviceTitle = p.screening && guidanceFor(p,tr).title;
+  const adviceTitle = p.screening && guidanceFor(p,tr,gaps).title;
   const pendingConclusion = label('Čaká na rozhodnutie', 'Awaiting a decision');
   const article = p.gates.G04;
 
@@ -156,10 +158,11 @@ export function decisionBrief({p, s, follow, issues, warnings, tasks, name, add,
         'Before launch, check whether the original decision still applies.'));
   block(label('Stav posúdenia','Assessment status'),
     adviceTitle && join(label('Odporúčanie AgentDPIA','AgentDPIA guidance'),adviceTitle),
-    ...(p.screening?screenIssues(p,tr).filter(x=>x.scopeKey).map(x=>x.message):[]),
+    ...gaps.filter(x=>x.scopeKey).map(x=>x.message),
     join(p.screening ? label('Záver prevádzkovateľa o potrebe DPIA','Controller’s conclusion on the need for a DPIA') :
-      label('Potreba DPIA','Screening'),screen || pendingConclusion,
-      p.screening?.recheck && label('Skorší záver treba znovu posúdiť.','Reassess the earlier conclusion.'),
+      label('Potreba DPIA','Screening'),needsReview && screen && p.screening.outcome!=='open'
+        ? label('Skorší záver treba znovu posúdiť.','Reassess the earlier conclusion.')
+        : screen || pendingConclusion,
       !complete(p,'F09') && label('Screening má otvorené body','Screening has open items')),
     p.risks.length ? join(label('Riziká s chýbajúcim hodnotením','Risks without a complete rating'),ratio(unrated,p.risks.length)) :
       !note.risk && label('Scenáre rizík zatiaľ chýbajú.', 'No risk scenarios recorded yet.'),

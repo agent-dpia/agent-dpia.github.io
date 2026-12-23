@@ -1,4 +1,5 @@
 import {employmentConsent,consentNote,registerPanel} from './scope.js';
+import {needsLaw} from './assessment.js';
 import {phrase, bindLabels, t} from './i18n.js';
 import {h,field,button,confirmAction} from './ui.js';
 import {action,div,fold,jump,para,callout} from './components.js';
@@ -59,7 +60,7 @@ export function purposeReview(p,form,lawPanel) {
   };
   function update() {
     const groups=purposeGapGroups(p,'F25');
-    const law=p.fields.F25.choices.includes('F25-03') ?
+    const law=needsLaw(p.fields.F25.choices) ?
       [...lawPanel.querySelectorAll('textarea')].filter(input=>!input.value.trim()) : [];
     const count=groups.reduce((n,g)=>n+g.fields.length,law.length);
     panel.hidden=!count;
@@ -85,7 +86,7 @@ export function purposeReview(p,form,lawPanel) {
           control:card.querySelector('[data-purpose-field="'+key+'"]'),label
         })),name));
       }
-      if (law.length) sections.push(group(say('Právna povinnosť v ďalších poznámkach','Legal obligation in additional notes'),
+      if (law.length) sections.push(group(say('Právny predpis v ďalších poznámkach','Legislation in additional notes'),
         law.map(control=>({control,label:control.labels[0].querySelector('span').textContent}))));
     }
     list.replaceChildren(...sections);
