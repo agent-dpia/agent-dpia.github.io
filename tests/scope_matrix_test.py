@@ -1,4 +1,5 @@
 """Twelve processing profiles, in each language, from screening to draft and backup."""
+from pathlib import Path
 import json
 import os
 import re
@@ -44,6 +45,16 @@ def matrix(browser, lang):
             'V skúšobnej prevádzke sa kontroluje iba jedna lokalita.',
             'The test covers a single site only.'))
 
+    # A missing optional node must never become visible placeholder text.
+    def check_step(n):
+        for width in (1280,360):
+            p.set_viewport_size({'width':width,'height':880})
+            text = loc('body').inner_text()
+            leaked = re.search(r'(?<!\w)(?:null|undefined|NaN)(?!\w)|\[object Object\]',text)
+            assert not leaked,(lang,kind,n,width,leaked.group())
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(lang,kind,n,width)
+        p.set_viewport_size({'width':1280,'height':850})
+
     def move(n):
         loc('#simple-pick').click()
         loc(f'.simple-map .simple-row[href="#simple/{n}"]').click()
@@ -61,6 +72,7 @@ def matrix(browser, lang):
         return job.value.path().read_text(encoding='utf-8-sig')
 
     samples = set()
+    app_version=json.loads((Path(__file__).resolve().parents[1]/'package.json').read_text())['version']
     p.goto(base+'?lang='+lang,wait_until='networkidle')
     expect(loc('#offline-state')).to_contain_text(tr('Pripravené offline','Ready offline'),timeout=85000)
     p.wait_for_function('()=>!!navigator.serviceWorker.controller')
@@ -77,10 +89,17 @@ def matrix(browser, lang):
             loc('dialog input[name=scope-ai][value=no]').check()
             button('Začať screening','Start screening')
             loc('#screen-controller').fill('Test')
-            loc('#screen-operation').fill(tr('Príklad na overenie rozsahu','Scope test')+' '+kind)
+            operation = tr('Výpis z registra trestov','Criminal records check') if kind=='other' else tr('Príklad na overenie rozsahu','Scope test')+' '+kind
+            loc('#screen-operation').fill(operation)
             loc('#screen-sector').fill('Test')
             button('Pokračovať','Continue')
             expect(loc('.screen-item')).to_have_count(9)
+            cue=loc('[data-question="criteria-sensitive"] [data-art10]')
+            expect(cue).to_have_count(int(kind=='other'))
+            if kind=='other':
+                expect(cue).to_be_visible()
+                expect(cue).to_have_attribute('href',re.compile(r'#page=11$'))
+                expect(loc('[data-question="criteria-sensitive"] input:checked')).to_have_count(0)
             for item in loc('.screen-item').all():
                 no(item.get_attribute('data-question'))
             visible=loc('[data-scope-warning]:visible').evaluate_all('xs=>xs.map(x=>x.dataset.scopeWarning)')
@@ -101,6 +120,7 @@ def matrix(browser, lang):
             button('Pokračovať','Continue')
             expect(loc('.screen-advice')).to_have_attribute('data-kind','unclear' if conflicts else 'none')
             expect(loc('#screen-outcome')).to_have_value('')
+            expect(loc('.screen-advice [data-art10]')).to_have_count(int(kind=='other'))
             button('Pokračovať do úplnej DPIA','Continue to full DPIA')
             expect(loc('dialog[open] input[name=transfer]:checked')).to_have_count(0)
             button('Pokračovať do DPIA','Continue to DPIA')
@@ -110,8 +130,10 @@ def matrix(browser, lang):
             samples.add(example)
             loc('[data-use-purpose]').click()
             expect(loc('#simple-text')).to_have_value(example)
+            check_step(1)
             move(2)
             expect(loc('[data-flow-key]')).to_have_count(5)
+            check_step(2)
             if kind!='camera':
                 for row in loc('[data-flow-key]').all():
                     reveal(row.locator(f'input[value=scope{kind}]')).check()
@@ -139,15 +161,15 @@ def matrix(browser, lang):
                     expect(loc('.inline-record [data-key=verifier]')).to_have_value('')
                 if n==13:
                     expect(loc('.workplace-check')).to_have_count(int(kind in ['camera','staff','biometric','gps']))
-                if n in [1,3,7,10,12,13]:
-                    p.set_viewport_size({'width':360,'height':880})
-                    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(kind,n)
-                    p.set_viewport_size({'width':1280,'height':850})
+                    expect(loc('.country-missing')).to_have_count(0)
+                check_step(n)
             loc('.simple-side a[href="#simple/review"]').click()
             expect(loc('.review-item')).to_have_count(41)
             loc('.simple-review a[href="#document"]').first.click()
             expect(loc('#print-document')).to_be_visible()
-            data=json.loads(download('Záloha JSON','JSON backup'))['projects'][0]
+            backup=json.loads(download('Záloha JSON','JSON backup'))
+            assert backup['appVersion']==app_version
+            data=backup['projects'][0]
             assert data['profile']==dict(ai='no',types=[kind],capabilities=[])
             assert not data['decision']['state'] and not data['screening']['outcome']
             if risk:

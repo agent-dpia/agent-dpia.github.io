@@ -1,5 +1,5 @@
 {
-  "version": "v3-fa8d0f8d3ccb9fac",
+  "version": "v3-261852abf9e3d6a6",
   "core": [
     "./",
     "./index.html",
@@ -133,6 +133,7 @@
     "./assets/updates.js",
     "./assets/vendor/marked.LICENSE.md",
     "./assets/vendor/marked.esm.js",
+    "./assets/version.js",
     "./assets/worklist.js",
     "./assets/workspace.css",
     "./assets/workspace.js",

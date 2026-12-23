@@ -24,7 +24,9 @@ Name the operation and choose any relevant areas. Indicate whether AI is involve
 
 All 12 areas offer examples of purposes and workflows. As you work through the 16 steps, use only examples that fit your processing. For instance, if you select **No** for sensitive data in a fingerprint attendance system, check whether the fingerprint uniquely identifies someone. Correct your answer or give your reasons, cite a specific source and confirm the review in screening. Leave the point open if unsure. In step 3 of the full DPIA, check the special categories follow-up too.
 
-Enter countries according to the competent authorities. The interface language does not set jurisdiction. When relevant to a Slovak workplace, you can add a task in step 13 to check employee monitoring. Address it in section 5.2 separately from seeking views under GDPR Article 35(9).
+If the description mentions a criminal records check, screening prompts you to consider [GDPR Article 10](https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng/pdf#page=11). The keyword hint does not change your answers or the outcome. Check what the text means in context.
+
+Enter countries according to the competent authorities. For CCTV, employee monitoring, GPS or biometrics, you can fill in a missing country directly from step 13 and return to your draft answer. The interface language does not set jurisdiction. When relevant to a Slovak workplace, you can add a task in step 13 to check employee monitoring. Address it in section 5.2 separately from seeking views under GDPR Article 35(9).
 
 Distinguish the source for a principle, the authors’ suggested risk or test and your own evidence of effectiveness. If the same person implements and checks a safeguard, consider a second reviewer or explain how you ensure impartiality.
 
@@ -132,7 +134,7 @@ For each action, select the purposes it serves. Record permissions, how they are
 
 ## Data and backups
 
-Use version 3.2 or later for backups containing the origin of tailored examples or confirmations of screening checks. When an older record has no clear origin, check the selected variant and source.
+Check the version in the footer before importing. **Open backups created by AgentDPIA 3.2.1 in version 3.2.1 or later.** The backup format number (`version`) and the app release that wrote the file (`appVersion`) are separate. Older releases may reject the new field. When an older record has no clear origin, check the selected variant and source.
 
 Your DPIAs stay in the local storage associated with this browser, profile and app address. The app does not transmit them to the author, a server or a remote model. It includes no analytics. The author acquires no access to answers or rights to your DPIAs through the app. A web host may record ordinary requests for public files when the app loads or updates. Opening an external source takes you to the publisher’s site.
 
@@ -140,7 +142,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 
 - For one DPIA, choose **Document → JSON backup**. For all assessments, choose **My DPIAs → Back up all DPIAs**.
 - Choose **Restore from backup** to restore your work. The app checks the file and creates new copies after you confirm. The limit is 100 assessments and 20 MiB per file. For a larger backup, download and restore all offered parts.
-- Import supports compatible backup formats 2–7 that use the same methodology and question identifiers. Backups with the new scope use format 7. Restore them in version 3.0 or later. Restore records containing linked screening responses or a pending conclusion review with AgentDPIA 2.11 or a compatible later version. Keep an original backup before updating.
+- Import supports compatible formats 2–7 that use the same methodology and question identifiers, including older backups without an app version. If a backup uses a newer format or contains unsupported fields from a newer release, save your work, connect to the internet and update the app. Keep the original file and do not clear site data. For an invalid file, check that you have a complete JSON backup.
 - If saving fails, **keep the tab open and avoid opening another copy** until you save or export the draft. Changes in conflicting tabs are not merged automatically. The emergency export of an incompatible or oversized original record supports separate recovery with technical assistance.
 - Pages on the same origin may share access to storage. Separate paths alone cannot isolate sensitive information. Check the entire web origin, who administers it and your browser extensions.
 
@@ -154,7 +156,7 @@ Safari may remove local data after seven days of browser use without interaction
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 3.2.0** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 3.2.1** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

@@ -1,4 +1,5 @@
 import {validOrigin} from './universal-risks.js';
+import {appVersion,validAppVersion,isNewerApp} from './version.js';
 import {assessmentView} from './scoped.js';
 import {profileGap,validateProfile} from './profile.js';
 import {originalSchema} from './editions.js';
@@ -54,9 +55,9 @@ import {
   decisionEnums
 } from './definitions.js';
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
-// Current validators bound the JSON representation of these five values below
-// 2048 bytes, including escaped/unpaired UTF-16. Reserving them makes the budget
-// invariant under import suffixes/UUIDs, renames, timestamps and saved revisions.
+// The five mutable project values and the release stamp fit in the reserved
+// 2048 bytes, including escaped/unpaired UTF-16. An app update must not make
+// an existing project at the 20 MiB boundary impossible to restore or save.
 export const PROJECT_METADATA_RESERVE_BYTES = 2048;
 const MUTABLE_METADATA = ['id', 'name', 'createdAt', 'updatedAt', 'revision'];
 const utf8Bytes = value => new TextEncoder().encode(value).byteLength;
@@ -186,18 +187,20 @@ export function createEvidence() {
   };
 }
 
-function backupEnvelope(projects) {
+function backupEnvelope(projects, stamp = {appVersion}) {
   return JSON.stringify({
     format: 'agentdpia-app',
     version: projects.some(p=>p.profile) ? 7 : projects.some(usesNewFormat) ? 6 : projects.some(p => p.system) ? 5 : projects.some(p => p.guide?.facts || p.guide?.firstPass) ? 4 : 3,
+    ...stamp,
     methodology: '0.4',
     exportedAt: new Date().toISOString(),
     projects
   }, null, 2);
 }
+const stampBytes = utf8Bytes(backupEnvelope([])) - utf8Bytes(backupEnvelope([], {}));
 export function projectBudgetBytes(project) {
   const actualBytes = utf8Bytes(backupEnvelope([project]));
-  const metadataBytes = MUTABLE_METADATA.reduce((sum, key) => sum + utf8Bytes(JSON.stringify(project[key])), 0);
+  const metadataBytes = MUTABLE_METADATA.reduce((sum, key) => sum + utf8Bytes(JSON.stringify(project[key])), stampBytes);
   if (metadataBytes > PROJECT_METADATA_RESERVE_BYTES) throw Error(phrase('Metadata DPIA presahujú rezervu obnoviteľnej zálohy.'));
   return actualBytes - metadataBytes + PROJECT_METADATA_RESERVE_BYTES;
 }
@@ -221,6 +224,7 @@ export function serializeRecovery(projects, reason) {
   return JSON.stringify({
     format: 'agentdpia-recovery',
     version: 1,
+    appVersion,
     exportedAt: new Date().toISOString(),
     reason,
     rawProjects: projects
@@ -252,8 +256,10 @@ export function createBackupBatches(projects, schema) {
   return batches;
 }
 
-function invalid(path, detail = phrase('neplatná hodnota')) {
-  throw Error(`${phrase("Neplatná záloha: ")}${path} — ${detail}${phrase(". Nič sa neimportovalo.")}`);
+class AdditionalFieldsError extends Error {}
+
+function invalid(path, detail = phrase('neplatná hodnota'), Type = Error) {
+  throw new Type(`${phrase("Neplatná záloha: ")}${path} — ${detail}${phrase(". Nič sa neimportovalo.")}`);
 }
 
 function record(value, path) {
@@ -264,7 +270,10 @@ function record(value, path) {
 function keys(value, expected, path) {
   record(value, path);
   const actual = Object.keys(value);
-  if (actual.length !== expected.length || actual.some(k => !expected.includes(k))) invalid(path, phrase('neznáme alebo chýbajúce polia'));
+  if (actual.length !== expected.length || actual.some(k => !expected.includes(k))) {
+    const onlyExtra = actual.length > expected.length && expected.every(k => Object.hasOwn(value,k));
+    invalid(path, phrase('neznáme alebo chýbajúce polia'), onlyExtra ? AdditionalFieldsError : Error);
+  }
 }
 
 function str(value, path, max = LIMITS.text) {
@@ -595,6 +604,12 @@ export function validateProject(p, schema, path = phrase('projekt')) {
   if (projectBudgetBytes(p) > MAX_BACKUP_BYTES) throw new ProjectBudgetError();
   return p;
 }
+function updateRequired() {
+  throw Error(t.locale === 'en'
+    ? 'This backup uses a newer version of AgentDPIA or its backup format. Connect to the internet, update AgentDPIA and try the import again. Nothing was imported.'
+    : 'Záloha je z novšej verzie AgentDPIA alebo používa novší formát. Pripojte sa na internet, aktualizujte AgentDPIA a skúste import zopakovať. Nič sa neimportovalo.');
+}
+
 export function validateBackup(text, schema) {
   if (typeof text !== 'string' || new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES) invalid(phrase('súbor'), phrase('limit je 20 MiB'));
   let b;
@@ -607,13 +622,32 @@ export function validateBackup(text, schema) {
     if (e.message.startsWith(phrase('Neplatná záloha'))) throw e;
     invalid('JSON', phrase('súbor nie je platný JSON'));
   }
-  keys(b, ['format', 'version', 'methodology', 'exportedAt', 'projects'], phrase('záloha'));
-  if (!((b.format === 'agentdpia-app' && [3, 4, 5, 6, 7].includes(b.version)) || (b.format === 'dpia-pracovna' && b.version === 2)) || b
-    .methodology !== '0.4')
+  record(b, phrase('záloha'));
+  const modern = b.format === 'agentdpia-app';
+  const legacy = b.format === 'dpia-pracovna' && b.version === 2;
+  const stamped = Object.hasOwn(b,'appVersion');
+  if (!legacy && !(modern && Number.isSafeInteger(b.version) && b.version >= 3))
     invalid(phrase('verzia'), phrase('nepodporovaný formát/verzia'));
+  if (stamped && (!modern || !validAppVersion(b.appVersion))) invalid('appVersion');
   timestamp(b.exportedAt, 'exportedAt');
   list(b.projects, 'projects', LIMITS.projects);
   if (!b.projects.length) invalid('projects', phrase('prázdny import'));
+  b.projects.forEach((p,i) => record(p,'projects.' + i));
+  if (modern && b.version > 7) updateRequired();
+  if (b.methodology !== '0.4') invalid(phrase('verzia'), phrase('nepodporovaný formát/verzia'));
+  // A later writer may still use the same schema. Validate all records first,
+  // keeping bad data and unsupported field extensions distinct. Never strip fields.
+  try {
+    keys(b, ['format','version','methodology','exportedAt','projects', ...(stamped ? ['appVersion'] : [])], phrase('záloha'));
+    validateBackupProjects(b, schema);
+  } catch (error) {
+    if (error instanceof AdditionalFieldsError && isNewerApp(b.appVersion)) updateRequired();
+    throw error;
+  }
+  return b;
+}
+
+function validateBackupProjects(b, schema) {
   if (b.version < 7 && b.projects.some(p=>p && Object.hasOwn(p,'profile'))) invalid(phrase('verzia'));
   if (b.version < 6 && b.projects.some(p=>p && usesNewFormat(p))) invalid(phrase('verzia'));
   if (b.version < 5 && b.projects.some(p => p?.system)) invalid(phrase('verzia'));
@@ -621,7 +655,6 @@ export function validateBackup(text, schema) {
   if (b.version === 2 && b.projects.some(p => p && Object.hasOwn(p, 'guide'))) invalid(phrase('verzia'));
   unique(b.projects.map(p => p.id), 'projects');
   b.projects.forEach((p, i) => validateProject(p, schema, 'projects.' + i));
-  return b;
 }
 export function prepareImport(projects, schema) {
   return projects.map(p => {

@@ -54,3 +54,6 @@ import './screen37.test.mjs';
 import './sources37.test.mjs';
 import './context37.test.mjs';
 import './jurisdiction37.test.mjs';
+import './backup38.test.mjs';
+import './country38.test.mjs';
+import './criminal38.test.mjs';

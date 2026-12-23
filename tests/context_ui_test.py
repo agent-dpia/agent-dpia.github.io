@@ -87,6 +87,10 @@ def journey(browser, lang):
         expect(answer).to_have_value(original)
         find('#simple-next').click()
 
+        expect(find('.context-outline')).to_be_visible()
+        for width in (360,1280):
+            page.set_viewport_size({'width':width,'height':880})
+            assert not {'null','undefined','NaN'}.intersection(find('.context-outline').inner_text().split())
         for key, value in zip(keys, ids):
             control = reveal(option(key, value))
             expect(control).not_to_be_checked()

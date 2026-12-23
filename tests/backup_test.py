@@ -17,7 +17,54 @@ with sync_playwright() as pw:
         return page.evaluate("""async targets=>{const core=await import('./assets/model.js'),{openStore}=await import('./assets/db.js'),{projectAtBudget}=await import('./tests/budget-fixture.mjs');const schema=await(await fetch('./data/schema.json')).json();const projects=targets.map((target,i)=>projectAtBudget(core,schema,target,{name:'Hranica '+(i+1)}));const store=await openStore();await store.insertMany(projects);const result=(await store.list()).map(p=>({id:p.id,name:p.name,revision:p.revision}));store.close();return result}""",targets)
     def valid_download(page,path):
         text=path.read_text();assert path.stat().st_size<=20*1024*1024
+        assert json.loads(text)['appVersion']==release
         return page.evaluate("""async text=>{const core=await import('./assets/model.js');const schema=await(await fetch('./data/schema.json')).json();return core.validateBackup(text,schema).projects.map(p=>p.id)}""",text)
+    release=json.loads((Path(__file__).resolve().parents[1]/'package.json').read_text())['version']
+    def version_check(lang):
+        context=browser.new_context(accept_downloads=True)
+        page=context.new_page()
+        try:
+            page.goto(BASE+'?lang='+lang)
+            def tr(sk,en):return sk if lang=='sk' else en
+            def click(sk,en):
+                page.get_by_role('button',name=tr(sk,en),exact=False).first.click()
+            def upload(data):
+                page.locator('#import-file').set_input_files({
+                    'name':'example.json','mimeType':'application/json','buffer':json.dumps(data).encode()})
+            data=page.evaluate("""async()=>{
+                const core=await import('./assets/model.js');
+                const schema=await (await fetch('./data/schema.json')).json();
+                return JSON.parse(core.serializeBackup([core.createProject(schema,'Gate')],schema));
+            }""")
+            assert data['appVersion']==release
+            click('Obnoviť zo zálohy','Restore from backup')
+            future=dict(data,appVersion='9.0.0')
+            upload(dict(future,futureSetting=True))
+            warning=page.locator('.import-error')
+            expect(warning).to_contain_text(tr('aktualizujte AgentDPIA','update AgentDPIA'))
+            upload(dict(future,projects=[None]))
+            expect(warning).to_contain_text(tr('Neplatná záloha','Invalid backup'))
+            expect(warning).not_to_contain_text(tr('aktualizujte AgentDPIA','update AgentDPIA'))
+            expect(page.locator('.project-card')).to_have_count(0)
+            upload(future)
+            expect(page.locator('dialog[open]').last).to_contain_text('AgentDPIA 9.0.0')
+            click('Potvrdiť import','Confirm import')
+            expect(page.locator('.project-card')).to_have_count(1)
+            with page.expect_download() as job:
+                click('Zálohovať všetky DPIA','Back up all DPIAs')
+            saved=json.loads(job.value.path().read_bytes())
+            assert saved['appVersion']==release and len(saved['projects'])==1
+            del saved['appVersion']
+            click('Obnoviť zo zálohy','Restore from backup')
+            upload(saved)
+            expect(page.locator('dialog[open]').last).to_contain_text('Gate')
+            expect(page.locator('dialog[open]').last).not_to_contain_text('undefined')
+            click('Potvrdiť import','Confirm import')
+            expect(page.locator('.project-card')).to_have_count(2)
+        finally:
+            context.close()
+    for locale in ['sk','en']:
+        run(locale+' backup release, compatible future writer, update prompt, invalid input and old import',lambda:version_check(locale))
     def dialog_name():
         context,page=page_for();page.get_by_role('button',name='Začať novú DPIA',exact=True).click();expect(page.get_by_role('dialog',name='Nové posúdenie',exact=True)).to_be_visible();page.keyboard.press('Escape');expect(page.get_by_role('dialog')).to_have_count(0);context.close()
     run('dialog has programmatic purpose and Escape still works',dialog_name)

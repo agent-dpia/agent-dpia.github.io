@@ -440,7 +440,9 @@ function importInput() {
         const backup = validateBackup(raw, schema);
         if (projects.length + incompatible.length + backup.projects.length > LIMITS.projects) throw Error(
           phrase('Po importe by bol prekročený limit 100 DPIA. Nič sa neimportovalo.'));
-        const ok = await modal(phrase('Overená záloha · počet záznamov ') + backup.projects.length, h('div', {}, h('p', {},
+        const ok = await modal(phrase('Overená záloha · počet záznamov ') + backup.projects.length, h('div', {},
+          backup.appVersion ? h('p', {class:'hint'}, (language.ui==='en'?'Created in AgentDPIA ':'Vytvorené v AgentDPIA ') + backup.appVersion) : null,
+          h('p', {},
             phrase('Import vytvorí nové kópie. Existujúce záznamy zostanú zachované. Prílohy podkladov sa ukladajú samostatne.')),
           h('ul', {}, backup.projects.map(p => h('li', {}, (p.screenOnly?phrase('Screening · '):phrase('DPIA · ')) + p.name)))), finish => [button(phrase('Zrušiť'), () => finish(false)),
           button(phrase('Potvrdiť import'), () => finish(true), 'primary')

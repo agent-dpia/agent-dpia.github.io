@@ -23,7 +23,9 @@ Pomenujte spracúvanie, označte relevantné oblasti a uveďte, či pri ňom pou
 
 Každá z 12 oblastí ponúka vlastné príklady účelu a priebehu. V 16 krokoch si vyberte len to, čo u vás skutočne platí. Ak napríklad pri dochádzke odtlačkom označíte **Nie** pri citlivých údajoch, preverte, či odtlačok slúži na jedinečnú identifikáciu. Odpoveď opravte alebo v screeningu uveďte dôvod, konkrétny podklad a potvrďte kontrolu. Pri neistote nechajte bod otvorený. V kroku 3 úplnej DPIA skontrolujte aj doplnenie o osobitných kategóriách.
 
-Krajiny zadávajte podľa pôsobnosti príslušných orgánov. Jazyk rozhrania ich neurčuje. Pri slovenskom pracovisku sa v relevantných prípadoch dá z kroku 13 pridať úloha na preverenie kontroly zamestnancov. V časti 5.2 ju vyhodnoťte oddelene od zisťovania názorov podľa čl. 35 ods. 9 GDPR.
+Ak opis spomína napríklad výpis z registra trestov, screening ponúkne kontrolu podľa [čl. 10 GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng/pdf#page=11). Slovná pomôcka nemení vaše odpovede ani výsledok. Posúďte aj význam textu.
+
+Krajiny zadávajte podľa pôsobnosti príslušných orgánov. Ak pri kamerách, monitorovaní zamestnancov, GPS alebo biometrii štát chýba, z kroku 13 ho môžete doplniť v screeningu a vrátiť sa k rozpísanej odpovedi. Jazyk rozhrania ich neurčuje. Pri slovenskom pracovisku sa v relevantných prípadoch dá z kroku 13 pridať úloha na preverenie kontroly zamestnancov. V časti 5.2 ju vyhodnoťte oddelene od zisťovania názorov podľa čl. 35 ods. 9 GDPR.
 
 Pri riziku alebo skúške odlíšte odborný zdroj zásady, príklad autorov a vlastný dôkaz účinnosti. Ak rovnaká osoba zavádza aj kontroluje opatrenie, zvážte druhého overovateľa alebo vysvetlite, ako zabezpečíte nestrannú kontrolu.
 
@@ -131,7 +133,7 @@ Pri každom úkone vyberte účely, ktorým slúži. Zaznamenajte oprávnenia, s
 
 ## Údaje a zálohy
 
-Zálohy obsahujúce pôvod prispôsobených návrhov alebo potvrdenia kontroly rozporov otvárajte vo verzii 3.2 alebo novšej. Pri staršom zázname bez jednoznačného pôvodu skontrolujte zvolený variant a zdroj.
+Pred importom skontrolujte číslo verzie v päte aplikácie. **Zálohy vytvorené v AgentDPIA 3.2.1 otvárajte vo verzii 3.2.1 alebo novšej.** Číslo formátu zálohy (`version`) a verzia aplikácie, ktorá ju vytvorila (`appVersion`), sú dva samostatné údaje. Staršie vydania nemusia nové pole rozpoznať. Pri staršom zázname bez jednoznačného pôvodu skontrolujte zvolený variant a zdroj.
 
 Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adresy aplikácie. Aplikácia ich neposiela autorovi, serveru ani vzdialenému modelu a neobsahuje analytiku. Autor prostredníctvom aplikácie nezískava prístup k odpovediam ani práva k vypracovaným DPIA. Správca webu môže zaznamenať bežné požiadavky na verejné súbory pri načítaní alebo aktualizácii. Otvorenie externého zdroja vedie na stránku jeho vydavateľa.
 
@@ -139,7 +141,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 
 - Jednu DPIA zálohujete cez **Dokument → Záloha JSON**. Všetky cez **Moje DPIA → Zálohovať všetky DPIA**.
 - Na obnovenie zvoľte **Obnoviť zo zálohy**. Aplikácia súbor najskôr skontroluje a po potvrdení vytvorí nové kópie. Platí limit 100 posúdení a 20 MiB na súbor. Väčšiu spoločnú zálohu stiahnite a obnovte po všetkých ponúknutých častiach.
-- Import podporuje kompatibilné zálohy vo formátoch 2 až 7 s rovnakou metodikou a identitou otázok. Záloha s novým rozsahom používa formát 7. Na jej obnovenie použite verziu 3.0 alebo novšiu. Na obnovu záznamov s prepojenými odpoveďami v screeningu alebo príznakom opätovnej kontroly použite AgentDPIA 2.11 alebo kompatibilnú novšiu verziu. Pred aktualizáciou si odložte aj pôvodnú zálohu.
+- Import podporuje kompatibilné formáty 2 až 7 s rovnakou metodikou a identitou otázok vrátane starších záloh bez čísla aplikácie. Ak záloha používa novší formát alebo obsahuje nepodporované polia z novšej verzie, uložte si rozpracované posúdenia, pripojte sa na internet a aplikáciu aktualizujte. Ponechajte si pôvodný súbor a nemažte údaje stránky. Pri neplatnom súbore overte, či máte úplnú zálohu JSON.
 - Pri chybe ukladania **neotvárajte ďalšiu kópiu a nezatvárajte kartu**, kým návrh neuložíte alebo nevyexportujete. Pri konflikte dvoch kariet sa zmeny automaticky nezlúčia. Núdzový export pôvodných nekompatibilných alebo nadlimitných údajov slúži na samostatnú obnovu s technickou pomocou.
 - Viaceré stránky na rovnakej doméne môžu mať prístup k rovnakému úložisku. Samotné oddelenie ciest nestačí na bezpečnostnú izoláciu. Pri citlivých údajoch skontrolujte celý pôvod webu, jeho správcov a rozšírenia prehliadača.
 
@@ -153,7 +155,7 @@ V Safari môžu miestne dáta po siedmich dňoch používania prehliadača bez i
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 3.2.0** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 3.2.1** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

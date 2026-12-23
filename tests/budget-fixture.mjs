@@ -1,19 +1,22 @@
 // Synthetic data only. No generated project is shipped with the application.
 import { riskFields, riskEnums } from '../assets/definitions.js';
+import {appVersion} from '../assets/version.js';
 export const METADATA_RESERVE = 2048;
 export const mutableMetadata = ['id', 'name', 'createdAt', 'updatedAt', 'revision'];
 export const utf8Bytes = value => new TextEncoder().encode(value).byteLength;
-export function rawBackup(projects) {
+export function rawBackup(projects, stamp = true) {
   return JSON.stringify({
     format: 'agentdpia-app',
     version: 3,
+    ...(stamp ? {appVersion} : {}),
     methodology: '0.4',
     exportedAt: '2000-01-01T00:00:00.000Z',
     projects
   }, null, 2);
 }
 export function independentBudget(project) {
-  return utf8Bytes(rawBackup([project])) - mutableMetadata.reduce((sum, key) => sum + utf8Bytes(JSON.stringify(project[key])), 0) + METADATA_RESERVE;
+  // An old project exactly at the limit has the same budget after an app update.
+  return utf8Bytes(rawBackup([project], false)) - mutableMetadata.reduce((sum, key) => sum + utf8Bytes(JSON.stringify(project[key])), 0) + METADATA_RESERVE;
 }
 export function projectAtBudget(core, schema, target, {
   char = 'x',

@@ -298,7 +298,7 @@ export function flowEditor(ctx,insert) {
     };
     body.append(div('context-top',heading(profiles(p).length||scoped?say('Priebeh úlohy','Task outline')+' · '+profile.title:
       say('Pomoc s opisom úlohy','Help describing a task')),count),
-      scoped?fold(say('Vymyslený príklad priebehu úlohy','Fictional workflow example'),para(profile.examples.F19,'prose')):null,
+      ...(scoped ? [fold(say('Vymyslený príklad priebehu úlohy','Fictional workflow example'),para(profile.examples.F19,'prose'))] : []),
       para(say('Vyberte iba to, čo platí, alebo dopíšte vlastnú vetu. Návrh sa uloží osobitne pre tento účel.',
         'Pick only what applies or add your own sentence. The draft is saved separately for this purpose.'),'hint'),
       div('context-rows',rows.map((row,i)=>outlineRow(ctx,key,row,i,refresh))),

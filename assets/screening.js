@@ -5,7 +5,8 @@ import {phrase, bindLabels, materialRoot, t, tr, calendarDate} from './i18n.js';
 // These labels and consistency checks are editorial aids. They never decide for the controller.
 import {answerStates} from './definitions.js';
 import {effectiveScreening,validateLinks} from './screen-links.js';
-import {screenAdvice,adviceConflict,allNegative,descriptionHint,screeningLimit,genericSource,genericReason} from './screen-advice.js';
+import {screenAdvice,adviceConflict,allNegative,criminalHint,descriptionHint,screeningLimit,genericSource,genericReason} from './screen-advice.js';
+import {legalLinks} from './scope.js';
 
 // WP248 rev.01, III.B.a, pp. 9–11. Keep order and keys stable across languages.
 let criteria;
@@ -497,6 +498,10 @@ export function screenReport(p,schema,esc) {
     phrase('[Register zdrojov](podklady/dpia-agenticka-ai/04-register-zdrojov.md)'));
   blocks.push(phrase('[GDPR](https://eur-lex.europa.eu/eli/reg/2016/679) · čl. 35 ods. 1 až 6, 10 a 11. ')+
     phrase('Pri výnimke tiež čl. 6 ods. 1 písm. c) a e).'));
+  if(criminalHint(s,tr.locale,true)){
+    const source=legalLinks(tr.locale).find(item=>item.id==='ART10');
+    blocks.push('['+source.label+']('+source.url+')');
+  }
   if(issues.some(issue=>issue.scopeKey) || Object.values(s.criteria).some(row=>row.scopeReview))
     plain(en?'Scope checks are editorial prompts based on WP248 rev.01, III.B.a and GDPR Arts. 4(14), 9 and 35. A selected type alone does not determine the need for a DPIA.':
       'Kontroly rozsahu sú autorské pomôcky podľa WP248 rev.01, III.B.a a čl. 4 bodu 14, čl. 9 a 35 GDPR. Samotný výber typu neurčuje povinnosť vykonať DPIA.');

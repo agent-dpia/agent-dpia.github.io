@@ -3,9 +3,15 @@ import {h} from './ui.js';
 import {action,div,para,jump,icon,fold} from './components.js';
 import {caseBasis,offerCases,confirmCases,unlinkCase,effectiveScreening} from './screen-links.js';
 import {guidanceFor} from './screening.js';
-import {descriptionHint,screeningLimit} from './screen-advice.js';
+import {criminalHint,descriptionHint,screeningLimit} from './screen-advice.js';
+import {legalLinks} from './scope.js';
 
 const say=(sk,en)=>t.locale==='en'?en:sk;
+export function article10Link(){
+  const {url,label}=legalLinks(t.locale).find(item=>item.id==='ART10');
+  return h('a',{href:url,title:label,'data-art10':'',target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer'},
+    say('Článok 10 GDPR (PDF v angličtine)','GDPR Article 10 (PDF)'));
+}
 const sections={
   a:['Hodnotenie ľudí a závažné rozhodnutia','Evaluation leading to significant decisions'],
   b:['Osobitné kategórie údajov alebo údaje o trestných činoch vo veľkom rozsahu','Large-scale use of special category or criminal offence data'],
@@ -167,7 +173,9 @@ export function adviceCard(p,stages,{record=false,continueAction=null}={}) {
       div('',para(say('Odporúčanie AgentDPIA','AgentDPIA guidance'),'kicker'),h('h2',{id:titleId},a.title))),
     para(a.summary,'advice-summary'),
     para(screeningLimit(t.locale),'hint'),
-    prompt?div('screen-language-hint',para(prompt),jump(say('Skontrolovať odpovede','Check answers'),'screening/2','textlink','edit')):null,
+    prompt?div('screen-language-hint',para(prompt),
+      criminalHint(p.screening,t.locale,true)?div('screen-sources',article10Link()):null,
+      jump(say('Skontrolovať odpovede','Check answers'),'screening/2','textlink','edit')):null,
     a.reasons.length ? h('ul',{class:'advice-reasons'},a.reasons.map(text=>h('li',{},text))):null,
     checks,div('advice-next',h('strong',{},say('Ďalší krok','Next step')),para(a.next)),
     actions,warning);

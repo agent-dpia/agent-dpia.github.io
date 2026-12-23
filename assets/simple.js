@@ -1,4 +1,4 @@
-import {workplaceCheck,workplaceQuestion,workplaceNote,sensitiveScope,specialDataNote,hasSlovakia,slovakLaw} from './jurisdiction.js';
+import {workplaceCountryMissing,workplaceCheck,workplaceQuestion,workplaceNote,sensitiveScope,specialDataNote,hasSlovakia,slovakLaw} from './jurisdiction.js';
 import {basisGuide,interestHelp,cameraRetention} from './basis-guide.js';
 import {pendingDraft,resolveDraft} from './draft-check.js';
 import {relevantLinks,employmentConsent,consentNote} from './scope.js';
@@ -278,6 +278,27 @@ function editor(ctx,id,main,onUpdate,advance) {
     if(review) box.append(review);
   }
   if (pending && main) box.append(div('simple-pending',para(pending.question),jump(say('Prejsť na otvorenú úlohu','View open task'),'todo','textlink','clock')));
+  // The workplace check can apply even when the DPO question is excluded.
+  if(main && id==='F51'){
+    if(workplaceCountryMissing(p)) box.append(div('jurisdiction-card country-missing',
+      h('h3',{},say('V screeningu chýba štát','Country missing from screening')),
+      para(say('Doplňte príslušný štát, aby sa zobrazili dostupné miestne usmernenia. Ostatné otázky screeningu môžete nechať otvorené.',
+        'Enter the relevant country to see any available local guidance. You can leave the other screening questions open.')),
+      jump(say('Doplniť štát v screeningu','Add country in screening'),'screening/4','textlink','chevron')));
+    else if(workplaceCheck(p)){
+      const assigned=outstanding(p,'F53');
+      const create=action(say('Neviem, vytvoriť úlohu','Unsure, create a task'),async()=>{
+        if(pendingDraft() && !await resolveDraft())return;
+        if(await makeTask(ctx,'F53',workplaceQuestion(language.ui),'','stay'))ctx.render();
+      },'textlink','clock');
+      create.dataset.workplaceTask='';
+      box.append(div('jurisdiction-card workplace-check',
+        h('h3',{},say('Slovensko · Kontrola na pracovisku','Slovakia · Workplace monitoring')),
+        para(workplaceQuestion(language.ui)),para(workplaceNote(language.ui),'hint'),
+        div('simple-actions',jump(say('Zaznamenať v časti 5.2','Record in section 5.2'),'simple/13/F53','textlink','edit'),
+          assigned?jump(say('Otvorená úloha','Open task'),'todo/task/'+assigned.id,'textlink','clock'):create)));
+    }
+  }
   if (na) box.append(callout([say('Vylúčené s odôvodnením','Excluded with reason'),para(a.reason,'prose')]));
   else if (id==='F09') {
     box.append(screenPanel(ctx),readOnlyContext(p,id));
@@ -313,19 +334,6 @@ function editor(ctx,id,main,onUpdate,advance) {
       attrs:{placeholder:say('Opíšte svoj prípad vlastnými slovami…','Describe your case in your own words…')}});
     let skip=new Set();
     if(main && native) box.append(readOnlyContext(p,id));
-    if(main && id==='F51' && workplaceCheck(p)){
-      const assigned=outstanding(p,'F53');
-      const create=action(say('Neviem, vytvoriť úlohu','Unsure, create a task'),async()=>{
-        if(pendingDraft() && !await resolveDraft())return;
-        if(await makeTask(ctx,'F53',workplaceQuestion(language.ui),'','stay'))ctx.render();
-      },'textlink','clock');
-      create.dataset.workplaceTask='';
-      box.append(div('jurisdiction-card workplace-check',
-        h('h3',{},say('Slovensko · Kontrola na pracovisku','Slovakia · Workplace monitoring')),
-        para(workplaceQuestion(language.ui)),para(workplaceNote(language.ui),'hint'),
-        div('simple-actions',jump(say('Zaznamenať v časti 5.2','Record in section 5.2'),'simple/13/F53','textlink','edit'),
-          assigned?jump(say('Otvorená úloha','Open task'),'todo/task/'+assigned.id,'textlink','clock'):create)));
-    }
     if(main && id==='F38' && hasSlovakia(p)){
       box.append(div('jurisdiction-card standard-check',
         h('h3',{},say('Slovensko · Bezpečnostné štandardy','Slovakia · Security standards')),

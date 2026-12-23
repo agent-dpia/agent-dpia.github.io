@@ -29,6 +29,23 @@ const unknown = code => !code || code==='open';
 // These word matches are prompts to review the description. They do not select
 // a criterion, contribute to the signal count or establish a legal conclusion.
 const normalized=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase();
+// Criminal convictions and offences have their own rule under Article 10.
+// Prefer phrases to ambiguous words such as “register”, “trest” or “conviction”.
+const criminalTerms=[
+  /\b(?:register|registr(?:a|i|u|om|e|ov|och|ami))\s+trestov\b/,
+  /\btrestn(?:y|e|a|u|ej|om|ym|eho|emu|ych|ymi|ou|i)\s+(?:cin(?:y|a|u|om|ov|och|mi|e)?|cinnost\w*|konan\w*|stihan\w*|oznamen\w*|delikt\w*|odsuden\w*|zaznam\w*|register|registr\w*)\b/,
+  /\b(?:odsuden(?:ie|ia|i|im|iam|iach|iami|y|e|a|u|ej|om|ym|eho|emu|ych|ymi|ou)|bezuhonnost(?:i|ou)?)\b/,
+  /\bcriminal[\s-]+(?:convictions?|offen[cs]es?|records?|histor(?:y|ies)|proceedings?|charges?|background|sanctions?|prosecutions?)\b/,
+  /\b(?:conviction|offen[cs]e)[\s-]+(?:data|records?|history|checks?)\b/
+];
+export function criminalHint(s,locale='sk',reviewOnly=false) {
+  if(reviewOnly && (s.criteria.sensitive.answer!=='no'||s.criteria.sensitive.scopeReview))return '';
+  const text=normalized(s.operation);
+  if(!criminalTerms.some(pattern=>pattern.test(text)))return '';
+  return textFor(locale)(
+    'Ide o údaje o odsúdeniach, trestných činoch alebo súvisiacich bezpečnostných opatreniach? Článok 10 GDPR posúďte oddelene od čl. 9. Popri právnom základe podľa čl. 6 ods. 1 preverte, či spracúvanie prebieha pod kontrolou orgánu verejnej moci alebo ho povoľuje právo EÚ či členského štátu s primeranými zárukami.',
+    'Does this involve criminal convictions, offences or related security measures? Assess GDPR Article 10 separately from Article 9. Alongside a lawful basis under Article 6(1), check whether processing is under the control of an official authority or authorised by EU or Member State law with appropriate safeguards.');
+}
 const reviewWords={
   scoring:/\b(?:skore|skorov\w*|skoruj\w*|hodnot\w*|score\w*|scoring|rank\w*|evaluat\w*|profil\w*|bodov\w*)\b/,
   decision:/\b(?:automat\w*|zamiet\w*|odmiet\w*|vyrad\w*|reject\w*|declin\w*|denied|deny)\b/,
@@ -40,14 +57,18 @@ export const allNegative=s=>Object.keys(labels).every(key=>s.criteria[key].answe
 export function descriptionHint(s,locale='sk',checks=[]) {
   const say=textFor(locale);
   const description=normalized(s.operation);
+  const criminal=criminalHint(s,locale,true);
   // Prefer a concrete scope question or a documented review to a duplicate word hint.
   const topics=Object.keys(reviewWords).filter(key=>s.criteria[key].answer==='no' && !s.criteria[key].scopeReview &&
-    !checks.some(item=>item.scopeKey===key) && reviewWords[key].test(description));
+    ((key==='sensitive' && criminal) || (!checks.some(item=>item.scopeKey===key) && reviewWords[key].test(description))));
   if(!topics.length) return '';
+  if(criminal && topics.length===1)return say(
+    'Podľa slov v opise ešte preverte odpoveď „Nie“ pri citlivých alebo veľmi osobných údajoch. ',
+    'Based on the wording of your description, review the “No” answer for sensitive or highly personal data. ')+criminal;
   return say('Niektoré slová v opise naznačujú, že treba preveriť záporné odpovede. Témy na kontrolu · ',
     'Some words in the description suggest a second look at your negative answers. In particular, review ')+
     topics.map(key=>say(...labels[key])).join(', ')+say('. Ide o slovnú pomôcku. Význam viet posúďte sami.',
-      '. This is a keyword hint. Check what the text actually means.');
+      '. This is a keyword hint. Check what the text actually means.')+(criminal?' '+criminal:'');
 }
 export const screeningLimit=locale=>textFor(locale)(
   'Odporúčanie vychádza z označených možností. Aplikácia neporovnala vecný význam odpovedí s opisom operácie ani neoverila odkazy.',

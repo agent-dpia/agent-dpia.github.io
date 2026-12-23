@@ -6,14 +6,14 @@ import {h,button,field,md,download,confirmAction,modal} from './ui.js';
 import {jump,action,div,para,head,icon,choice,fold,callout} from './components.js';
 import {exportMarkdown,continueToDpia} from './model.js';
 import {forgetSource} from './screen-links.js';
-import {allNegative,genericReason,genericSource} from './screen-advice.js';
+import {allNegative,criminalHint,genericReason,genericSource} from './screen-advice.js';
 import {scopeText,legalLinks} from './scope.js';
 import {hasType} from './profile.js';
 import {scopeCheck,scopeHint,canConfirmScope,skListGuidance} from './screen-profile.js';
 import {isSlovakia,slovakLaw} from './jurisdiction.js';
 import {trackDraft} from './draft-check.js';
 import {screenExample,scalePanel,placePanel,placeReasonHint,placeDecision,placeDecisionHint} from './screen-context.js';
-import {sharedPanel,remainingQuestion,renumber,previousFacts,highHelp,adviceCard} from './screen-steps.js';
+import {sharedPanel,remainingQuestion,renumber,previousFacts,highHelp,adviceCard,article10Link} from './screen-steps.js';
 import {freshCountry,freshScreening,screenIssues,guidanceFor,criteriaLabels,criteriaHints,
   legalLabels,legalHints,answerLabels,listLabels,outcomeLabels} from './screening.js';
 
@@ -220,9 +220,11 @@ function question(group,key,i,row,changed,s,p) {
       placePanel(p,s,answerLabels),details,title,
       para(say('Čl. 35 ods. 3 písm. c). ','Art. 35(3)(c). ')+placeDecisionHint(),'hint'),answers,sourcePanel);
   }
+  const criminal=!policy && key==='sensitive' && criminalHint(s,t.locale);
   return h('fieldset',{class:'screen-item','data-question':prefix},
     h('legend',{},h('span',{class:'screen-number'},String(i+1).padStart(2,'0')),label),
-    policy?previousFacts(s,key):null,scale?scalePanel(p,s,reason.querySelector('textarea')):para(hint,'hint'),answers,details);
+    policy?previousFacts(s,key):null,scale?scalePanel(p,s,reason.querySelector('textarea')):para(hint,'hint'),
+    criminal?h('p',{class:'hint'},criminal,' ',article10Link()):null,answers,details);
 }
 
 function countryForm(s,changed,p) {

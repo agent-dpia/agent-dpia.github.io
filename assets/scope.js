@@ -33,6 +33,9 @@ const links=[
   ['ART9','https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng/pdf#page=10',
     'GDPR · čl. 4 bod 14, čl. 6 a 9 · biometrické údaje a osobitné kategórie (PDF v angličtine)',
     'GDPR · Articles 4(14), 6 and 9 · biometric data and special categories'],
+  ['ART10','https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng/pdf#page=11',
+    'GDPR · čl. 6 ods. 1 a čl. 10 · odsúdenia, trestné činy a súvisiace bezpečnostné opatrenia (PDF v angličtine)',
+    'GDPR · Articles 6(1) and 10 · criminal convictions, offences and related security measures'],
   ['SK339','https://static.slov-lex.sk/static/SK/ZZ/2026/339/20270101.html',
     'Slovensko · zákon č. 339/2026 Z. z. · § 52 ods. 1, § 56 a čl. XI · znenie k 1. 1. 2027',
     'Slovakia · Act 339/2026 · § 52(1), § 56 and Article XI · text as of 1 Jan 2027'],
@@ -72,6 +75,7 @@ export function relevantLinks(id,lang,p){
   if(hasSlovakia(p) && ['F09','F38','F44'].includes(id))shown.push('SK339');
   if(workplaceCheck(p) && ['F53','F54'].includes(id))shown.push('SK13');
   if((sensitiveScope(p)||id==='F27') && ['F13','F25','F27'].includes(id))shown.push('ART9');
+  if(id==='F27')shown.push('ART10');
   return shown.length?registerPanel(lang,shown):null;
 }
 export function employmentConsent(p,forConsent=false) {

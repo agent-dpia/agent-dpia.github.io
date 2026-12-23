@@ -4,7 +4,10 @@ import {hasType} from './profile.js';
 export const isSlovakia=country=>/^(sk|sr|svk|slovensko|slovenska republika|slovak(ia| republic))$/.test(
   String(country||'').normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase().replace(/\s+/gu,' '));
 export const hasSlovakia=p=>!!p?.screening?.countries?.some(c=>isSlovakia(c.country));
-export const workplaceCheck=p=>hasSlovakia(p) && ['staff','camera','biometric','gps'].some(id=>hasType(p,id));
+const workplaceScope=p=>['staff','camera','biometric','gps'].some(id=>hasType(p,id));
+export const workplaceCountryMissing=p=>workplaceScope(p) &&
+  !p?.screening?.countries?.some(row=>row.country?.trim());
+export const workplaceCheck=p=>hasSlovakia(p) && workplaceScope(p);
 export const sensitiveScope=p=>hasType(p,'biometric')||hasType(p,'health');
 
 export const slovakLaw=lang=>lang==='en'?
