@@ -1,4 +1,4 @@
-name: AgentDPIA 0.3.3 beta – Safari screening and legal basis
+name: AgentDPIA 0.3.3 beta – Safari on Intel macOS
 on:
   push:
     branches: [qa-0.3.3-safari]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   safari:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
