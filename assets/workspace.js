@@ -15,6 +15,8 @@ import {assessmentView} from './scoped.js';
 import {usesAI,mode} from './profile.js';
 import {screenPanel} from './screen-editor.js';
 import {purposeEditor,purposeReview} from './purpose-editor.js';
+import {lawFields} from './basis-guide.js';
+import {basisCaption} from './purposes.js';
 import {purposeApplies,canContinueScreening} from './guide.js';
 import {changeMessage, dependencyNotes, sameRole} from './defaults.js';
 import { significantAutomation } from './project.js';
@@ -489,6 +491,7 @@ export function guideView(ctx, id, ret, sub) {
   const side = div('question-side', stepbar, div('question-block', para(positionLabel,'kicker'),
     heading, para(questions[id][1], 'lead'), fieldMain));
   const lawPanel = div('guided-box');
+  let updateLaw;
   const consent=id==='F25' && !na?div('employment-consent',callout(consentNote(language.ui),true)):null;
   if(consent) fieldMain.append(consent);
   const legal=relevantLinks(id,language.ui,p);
@@ -518,14 +521,14 @@ export function guideView(ctx, id, ret, sub) {
   function paint() {
     assessInput.checked=complete(p,id);
     assessInput.disabled=!!pendingFor(p,id);
-    lawPanel.hidden = !a.choices.includes('F25-03') && !g.facts?.law && !g.facts?.link;
+    updateLaw?.();
     if(consent) consent.hidden=!employmentConsent(p);
     purposeCheck?.update();
     const gap = fieldGap(p, id);
     const reportField = assessmentView(p,s,language.report).fields.find(item => item.id === id);
     const {copy, chosen, title, caption} = inReport(() => ({
       copy: fieldText(p, reportField), chosen: selection(reportField, a),
-      title: plainTitle(reportField), caption: phrase('Vybrané možnosti')
+      title: plainTitle(reportField), caption: id==='F25'?basisCaption():phrase('Vybrané možnosti')
     }));
     const related = checks(p).filter(x => x.route === 'guide/' + id ||
       (id==='F19' && x.route.startsWith('guide/F19/')));
@@ -735,13 +738,7 @@ export function guideView(ctx, id, ret, sub) {
         }));
       if (id === 'F08') fieldMain.append(insert(phrase('Vložiť názov a verziu metodiky'), phrase('Používame metodiku AgentDPIA vo verzii ') + s
         .methodology + '.'));
-      if (id === 'F25') lawPanel.append(h('strong', {}, phrase('Z čoho vyplýva právna povinnosť?')),
-        field(phrase('Predpis a konkrétne ustanovenie'), details, 'law', touch, {
-          rows: 2
-        }),
-        field(phrase('Na ktorý účel sa povinnosť vzťahuje a prečo?'), details, 'link', touch, {
-          rows: 2
-        }));
+      if (id === 'F25') updateLaw=lawFields(lawPanel,()=>a.choices,details,touch);
       if (id === 'F33' && significantAutomation(p.system)) fieldMain.append(callout(t('flow.autoDecision',
         phrase('Systém vykonáva úkon samostatne. Má pre človeka právny alebo podobne významný účinok? Kto môže rozhodnutie zmeniť alebo zastaviť ešte pred týmto účinkom? Kontrola správy sama osebe nemusí stačiť.')), true));
       else if (id === 'F33' && g.send === 'person') fieldMain.append(para(

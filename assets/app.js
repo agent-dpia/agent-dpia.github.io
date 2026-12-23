@@ -1,14 +1,15 @@
-import {appLabel,displayVersion} from './version.js';
+import {appLabel,appVersion,displayVersion} from './version.js';
 import {assessmentView} from './scoped.js';
 import {askScope,scopeBar} from './profile-editor.js';
 import {employmentConsent,consentNote,relevantLinks} from './scope.js';
 import {watchAdaptive} from './adaptive-state.js';
 import {keepPosition,reloadProject,markExports,forgetExport,exportStamp,refreshStamps,backupDue,safariWarning} from './updates.js';
-import {scopeText,feedback,registerPanel} from './scope.js';
+import {scopeText,registerPanel} from './scope.js';
 import {fieldStates} from './answer-progress.js';
 import {simpleView, resumePath, returnLink} from './simple.js';
 import {simpleReview} from './simple-review.js';
-import {attachGuide} from './guide.js';
+import {attachGuide,fieldGap,complete} from './guide.js';
+import {basisOption} from './purposes.js';
 import {createInterviewUI} from './ai-view.js';
 import {sharingNotice} from './components.js';
 import {archiveLink, sourceRevision, installPrintLinks} from './portable.js';
@@ -500,6 +501,11 @@ function recoveryPanel() {
       language.ui === 'en' ? 'dpia-original-data-recovery.json' : 'dpia-povodne-data-recovery.json')))));
 }
 
+function betaNote() {
+  return div('beta-note', h('strong',{},displayVersion(appVersion)),
+    h('span',{},say('Na skúšanie použite vymyslené údaje.', 'Use fictional data for testing.')));
+}
+
 function projectsView() {
   const list = [...projects];
   if (active && dirty > saved && !list.some(p => p.id === active.id)) list.unshift(active);
@@ -515,6 +521,7 @@ function projectsView() {
         h('h1', {}, say('Pripravte DPIA','Prepare a DPIA')),
         para(say('Opíšte, ako používate osobné údaje. Od kamerového dohľadu po AI agentov vám sprievodca pomôže posúdiť riziká pre ľudí a pripraviť dokument na kontrolu.','Describe how you use personal data. From CCTV to AI agents, the guide helps you assess risks to people and prepare a document for review.'),
           'lead'),
+        betaNote(),
         div('actions', start, screen),
         div('screen-intro',para(language.ui === 'en' ? 'Work through six topics or first check whether you need a DPIA.' : 'Prejdite šesť tém alebo si najprv overte, či DPIA potrebujete.','hint'),example)),
       h('img', {
@@ -526,7 +533,7 @@ function projectsView() {
       })));
   } else {
     view.append(div('title-row', head(phrase('Moje DPIA'), phrase('Pokračujte v posúdení alebo začnite nové.')), div('actions',screen,start)),
-      div('project-list', list.map(p => projectRow(p))));
+      betaNote(), div('project-list', list.map(p => projectRow(p))));
   }
   const assist = interview.entry();
   if (list.length) view.querySelector('.project-list').before(assist);
@@ -553,7 +560,7 @@ function projectsView() {
   view.append(tools, div('privacy', icon('lock'), div('', h('strong', {}, phrase('Údaje zostávajú v tomto prehliadači.')),
     language.ui === 'en' ? ' The app does not send them to a server. Browser storage and JSON backups are unencrypted. Keep your backups private. ' :
       ' Aplikácia ich neposiela na server. Úložisko ani zálohy JSON nie sú šifrované. Zálohy uložte na chránené miesto. ', jump(phrase('Ako si vytvoriť zálohu'), 'settings'))));
-  view.append(div('site-scope',scopeText(language.ui),' ',feedback(language.ui)));
+  view.append(div('site-scope',scopeText(language.ui)));
   if (list.length) view.append(jump(t('home.demo', phrase('Pozrieť ukážku')), 'example', 'textlink', 'eye'));
   return view;
 }
@@ -599,10 +606,7 @@ function projectRow(p) {
         render();
         notice(phrase('Kópia je uložená samostatne.'));
       })),
-      button(screen?phrase('Zálohovať screening'):phrase('Zálohovať túto DPIA'), guarded(async () => {
-        await flush();
-        downloadBackup([active?.id === p.id ? active : p],language.ui === 'en' ? 'backup' : 'zaloha');
-      })),
+      button(screen?phrase('Zálohovať screening'):phrase('Zálohovať túto DPIA'), guarded(() => backupOne(p))),
       button(phrase('Vymazať'), guarded(async () => {
         if (!await confirmAction(screen?phrase('Vymazať tento screening?'):phrase('Vymazať túto DPIA?'), phrase('Posúdenie „') + p.name +
             phrase('“ sa odstráni z tohto prehliadača. Pred odstránením odporúčame vytvoriť zálohu.'), screen?phrase('Vymazať screening'):phrase('Vymazať DPIA'))) return;
@@ -699,13 +703,32 @@ function editorTools(selected) {
 function fieldCard(f) {
   const baseWatch = changeWatcher(context(), f);
   const consent=f.id==='F25'?note(consentNote(language.ui),'amber'):null;
+  const basisReview=f.id==='F25'?h('div',{role:'status'}):null;
   const a = active.fields[f.id];
+  // An older record may already say “answered”. Show the effective state,
+  // without rewriting its saved answer just because the user opened it.
+  function reviewBasis(edit) {
+    if(!basisReview)return;
+    const gap=fieldGap(active,f.id);
+    const blocked=a.status==='answered' && !complete(active,f.id);
+    if(blocked) {
+      card.querySelector('[data-answer=status]').value='working';
+      if(edit)a.status='working';
+    }
+    basisReview.replaceChildren();
+    if(blocked || (gap && (a.choices.length || active.purposes?.length))) {
+      basisReview.append(note(gap || say('Skontrolujte otvorené úlohy a zmenené podklady.',
+        'Review open tasks and changed information.'),'amber'),jump(say('Doplniť podklady k právnemu základu',
+        'Complete the legal basis details'),'guide/F25/all','textlink','edit'));
+    }
+  }
   const watch=()=>{
     if(a.status==='answered' || !a.status){
       a.status='working';
       card.querySelector('[data-answer=status]').value=a.status;
     }
     if(consent) consent.hidden=!employmentConsent(active);
+    reviewBasis(true);
     baseWatch();
   };
   const choices = h('fieldset', {
@@ -728,7 +751,7 @@ function fieldCard(f) {
     });
     return h('label', {
       class: 'check-label'
-    }, checkbox, h('span', {}, o.label));
+    }, checkbox, h('span', {}, f.id==='F25'?basisOption(o.id):o.label));
   })));
   const card = h('section', {
     class: 'field-card',
@@ -760,7 +783,7 @@ function fieldCard(f) {
     }
   }), h('div', {
     class: 'compact-row'
-  }, field(phrase('Stav záznamu'), a, 'status', baseWatch, {
+  }, field(phrase('Stav záznamu'), a, 'status', ()=>{reviewBasis(true);baseWatch();}, {
     options: fieldStates(language.ui),
     attrs: {
       'data-answer': 'status'
@@ -777,6 +800,10 @@ function fieldCard(f) {
   }), sourceDetails(say('Pokyny a zdroje pre tento prípad','Guidance and sources for this case'), f.markdown, f.source.split('#')[0]), h('p', {
     class: 'source-foot'
   }, phrase('Zdroj: ') + f.source + ' · ' + f.dt.join(', ') + ' · ', link(phrase('Otvoriť v čítačke'), sourceRoute(f.source))));
+  if(basisReview) {
+    choices.after(basisReview);
+    reviewBasis(false);
+  }
   if (f.id==='F09') card.prepend(screenPanel(context()));
   if(f.id==='F09' && active.screening && a.status!=='na') {
     const status=card.querySelector('select[data-answer=status]');
@@ -937,7 +964,7 @@ function backupReminder() {
   reminder.replaceChildren(div('',h('strong',{},say('Je čas na zálohu. ','Time to back up. ')),
     say('Za posledných sedem dní tu nemáme záznam o exporte JSON. Nešifrovaný súbor uložte na chránené miesto.',
       'No JSON export was recorded here in the past seven days. Save the unencrypted file in a secure place.')),
-    action(say('Stiahnuť zálohu','Download backup'),guarded(()=>exportCurrent('json')),'','download'));
+    action(say('Stiahnuť zálohu','Download backup'),guarded(backupOne),'','download'));
 }
 function downloadBackup(batch,name) {
   download(serializeBackup(batch,schema),exportName(name,'json'));
@@ -945,14 +972,26 @@ function downloadBackup(batch,name) {
   refreshStamps(batch);
   backupReminder();
 }
-async function exportCurrent(kind) {
+async function backupOne(project = active) {
+  if (!project) return;
   try {
     await flush();
   } catch {
     notice(phrase('Uloženie zlyhalo. Na zachovanie rozpracovaného obsahu použite Exportovať neuložený návrh v upozornení hore.'));
     return;
   }
-  if (kind === 'json') downloadBackup([active],language.ui === 'en' ? 'backup' : 'zaloha');
+  // Both the list and the open editor can predate a save in another tab.
+  // Never update the editor's revision here: later edits still need conflict detection.
+  const record = await store.get(project.id);
+  if (!record) {
+    notice(say('Uložený záznam už nie je dostupný. Záloha sa nevytvorila. Obnovte zoznam v časti Moje DPIA.',
+      'The saved record is no longer available. No backup was created. Refresh the list in My DPIAs.'));
+    return;
+  }
+  downloadBackup([record],language.ui === 'en' ? 'backup' : 'zaloha');
+  if (record.revision !== project.revision) notice(say(
+    'Záloha obsahuje novšiu uloženú verziu, než vidíte v tejto karte. Pred úpravami záznam znova otvorte v časti Moje DPIA.',
+    'The backup contains a newer saved version than this tab shows. Reopen the record in My DPIAs before editing.'));
 }
 async function backupAll() {
   try {
@@ -1137,7 +1176,12 @@ function settingsView() {
   ), h('li', {},
     phrase('Pri chybe uloženia zostáva aktuálny návrh v pamäti otvorenej karty. Pred jej zavretím použite export návrhu. Pri súbehu kariet sa staršia revízia neprepíše potichu.')
   ), h('li', {}, phrase('Register podkladov uchováva iba popisy a odkazy. Súbory dôkazov zálohujte samostatne.')), h('li', {},
-    phrase('GitHub Pages môže zaznamenať IP návštevy a požiadavky na verejné súbory. Aplikácia neodosiela text DPIA v požiadavkách, URL ani cookies.')
+    say('Pri návšteve cez GitHub Pages zaznamenáva GitHub z bezpečnostných dôvodov vašu IP adresu. Aplikácia nepridáva odpovede do sieťových požiadaviek, adries stránok ani cookies. ',
+      'When you visit this site on GitHub Pages, GitHub logs your IP address for security. The app does not include answers in network requests, URLs or cookies. '),
+    h('a',{href:'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection',target:'_blank',rel:'noopener noreferrer'},say('Údaje o návšteve na GitHub Pages','Data collection on GitHub Pages'))
+  ), h('li', {},
+    say('Aplikácia žiada prehliadač vypnúť kontrolu pravopisu v textových poliach. Skontrolujte aj nastavenia prehliadača, klávesnice a rozšírení, ktoré môžu spracúvať písaný text.',
+      'The app asks the browser to disable spell checking in text fields. Also check the settings of your browser, keyboard and extensions that may process what you type.')
   ), h('li', {},
     phrase('Rôzne projektové cesty GitHub Pages na rovnakom origin majú spoločnú bezpečnostnú hranicu. Názov databázy podľa cesty obmedzí nechcené miešanie; nie je bezpečnostná izolácia pred inou aplikáciou toho istého originu. Chráňte prístup k profilu a dôverujte celému hostiteľskému originu.')
   )), h('h2', {}, phrase('Záloha a obnova')), safariWarning(), para(say(
@@ -1200,7 +1244,7 @@ function context() {
     notice,
     guarded,
     flush,
-    backup: () => exportCurrent('json'),
+    backup: backupOne,
     backupAll
   };
 }

@@ -9,7 +9,7 @@ import {forgetSource} from './screen-links.js';
 import {allNegative,criminalHint,genericReason,genericSource} from './screen-advice.js';
 import {scopeText,legalLinks} from './scope.js';
 import {hasType} from './profile.js';
-import {scopeCheck,scopeHint,canConfirmScope,skListGuidance} from './screen-profile.js';
+import {scopeCheck,scopeHint,canConfirmScope,skListGuidance,guideIssue,screeningMismatch} from './screen-profile.js';
 import {isSlovakia,slovakLaw} from './jurisdiction.js';
 import {trackDraft} from './draft-check.js';
 import {screenExample,scalePanel,placePanel,placeReasonHint,placeDecision,placeDecisionHint} from './screen-context.js';
@@ -47,11 +47,13 @@ function references(ctx) {
 export function screenPanel(ctx) {
   const p=ctx.p, s=p.screening;
   const gaps=s ? screenIssues(p) : [];
+  const conflict=gaps.find(item=>item.guideField);
   return div('guided-box screen-panel',
     h('h3',{},msg('panelTitle',phrase('Potreba DPIA'))),
     s ? para(say('Odporúčanie AgentDPIA','AgentDPIA guidance')+' · '+guidanceFor(p).title,'screen-short-advice') : null,
-    para(s && s.outcome ? say('Záver prevádzkovateľa','Controller’s conclusion')+' · '+outcomeLabels[s.outcome]+(s.recheck?say(' · preveriť po zmene',' · review after changes'):'') : msg('panelLead',phrase('Prejdite kritériá, pravidlá GDPR a zoznamy príslušných úradov. Záver môžete stiahnuť samostatne.'))),
-    s && gaps.length ? para(gaps[0].message,'hint') : null,
+    para(s && s.outcome ? (s.recheck || conflict ? say('Na preverenie · skorší záver prevádzkovateľa','Review needed · previous controller conclusion') :
+      say('Záver prevádzkovateľa','Controller’s conclusion'))+' · '+outcomeLabels[s.outcome] : msg('panelLead',phrase('Prejdite kritériá, pravidlá GDPR a zoznamy príslušných úradov. Záver môžete stiahnuť samostatne.'))),
+    conflict ? callout(conflict.message,true) : s && gaps.length ? para(gaps[0].message,'hint') : null,
     div('actions',jump(s ? msg('panelResume',phrase('Upraviť screening')) : msg('panelStart',phrase('Otvoriť screening')),path(gaps[0]?.step || 1),'link-button soft','list'),
     s ? jump(msg('panelReport',phrase('Výsledok screeningu')),path(6),'textlink','doc') : null));
 }
@@ -104,7 +106,9 @@ function output(ctx) {
       para(scopeText(language.ui,p),'hint'),
       languageSettings(ctx.chooseLanguage),
       adviceCard(p,stages,{record:true,continueAction:p.screenOnly?continueAction(ctx):null}),
-      div('screen-verdict',div('',para(say('Záver prevádzkovateľa','Controller’s conclusion'),'kicker'),
+      div('screen-verdict',div('',para(p.screening.recheck || errors.some(item=>item.guideField) ?
+        say('Na preverenie · skorší záver prevádzkovateľa','Review needed · previous controller conclusion') :
+        say('Záver prevádzkovateľa','Controller’s conclusion'),'kicker'),
         h('h2',{},p.screening.outcome ? outcomeLabels[p.screening.outcome] : say('Čaká na rozhodnutie prevádzkovateľa','Awaiting the controller’s decision'))),
         p.screenOnly?jump(say('Upraviť záver','Edit conclusion'),path(5),'textlink','edit'):jump(msg('return',phrase('Späť k DPIA')),p.guide?.simpleStep ? 'simple/5' : 'guide/F09','link-button primary','back')),
       p.screening.recheck ? callout(say('Podklady sa zmenili. Zaznamenaný záver treba znovu posúdiť.',
@@ -129,7 +133,8 @@ function question(group,key,i,row,changed,s,p) {
   const label=place?say('Sledovanie verejne prístupných miest','Monitoring publicly accessible areas'):
     (policy && remainingQuestion(s,key)) || (policy?legalLabels:criteriaLabels)[key];
   const hint=[(policy?legalHints:criteriaHints)[key],!policy && scopeHint(p,key,t.locale)].filter(Boolean).join(' ');
-  const scope=!policy && scopeCheck(p,key,t.locale);
+  const conflict=!policy && guideIssue(p,key,t.locale);
+  const scope=!policy && !conflict && scopeCheck(p,key,t.locale);
   const prefix=group+'-'+key;
   const details=div('screen-answer');
   const reason=field(msg('reason',phrase('Prečo?')),row,'reason',()=>{
@@ -168,6 +173,10 @@ function question(group,key,i,row,changed,s,p) {
       changed();
     });
   const control=reviewed && reviewed.querySelector('input');
+  const conflictNote=conflict && div('scope-warning',para(conflict.message),
+    jump(say('Skontrolovať odpoveď v DPIA','Review the DPIA answer'),
+      'simple/'+conflict.guideStep+(conflict.guideField==='F13'?'':'/'+conflict.guideField),'textlink','edit'));
+  if(conflict)details.append(conflictNote);
   if(scope){
     scopeWarning.dataset.scopeWarning=key;
     control.dataset.scopeReview=key;
@@ -180,6 +189,7 @@ function question(group,key,i,row,changed,s,p) {
   const answers=div('screen-picks');
   function paint() {
     details.hidden=!place && !hasContent(row);
+    if(conflict)conflictNote.hidden=row.answer!=='no';
     check.hidden=!row.reviewReason;
     if(row.reviewReason) check.querySelector('p').textContent=say(
       'Dôvod patrí k skoršej odpovedi „'+answerLabels[row.reviewReason]+'“. Upravte ho alebo po kontrole potvrďte.',
@@ -436,7 +446,7 @@ export function screenView(ctx,id) {
         para(say('Pri porovnaní s rozsahom ostali otvorené odpovede „Nie“. Pred použitím prepojených odpovedí ich skontrolujte.',
           'Some “No” answers still need to be checked against the scope. Review them before relying on linked answers.')),
         jump(say('Vrátiť sa k signálom rizika','Return to risk indicators'),path(2),'textlink','back')),true));
-      form.append(sharedPanel(s,cards,touch),cards.a,cards.b,cards.c,
+      form.append(sharedPanel(s,cards,touch,projected),cards.a,cards.b,cards.c,
         h('h2',{class:'screen-subtitle'},say('Predpisy a skoršie posúdenia','Laws and earlier assessments')),
         cards.law,cards.prior,cards.extra,cards.previous,
         h('h2',{class:'screen-subtitle'},say('Celkové riziko pre ľudí','Overall risk to people')),helper,cards.high);
@@ -460,6 +470,7 @@ export function screenView(ctx,id) {
   }
   if(step===4) form.append(countryForm(s,touch,p));
   if(step===5) {
+    const mismatch=screeningMismatch(projected);
     const view=adviceCard(projected,stages,{continueAction:p.screenOnly?continueAction(ctx):null});
     const warning=view.querySelector('.advice-warning');
     const review=div('decision-recheck',callout(say('Podklady sa zmenili. Skontrolujte aj pôvodné odôvodnenie a dátum.',
@@ -471,7 +482,7 @@ export function screenView(ctx,id) {
       },'soft','check'));
     let previous;
     updateDecision=()=>{
-      review.hidden=!s.recheck;
+      review.hidden=!s.recheck || mismatch;
       if(previous===s.outcome) return;
       previous=s.outcome;
       const a=guidanceFor(projected);
@@ -479,7 +490,7 @@ export function screenView(ctx,id) {
       warning.setAttribute('role','status');
       warning.querySelector('p').textContent=a.warning;
     };
-    if(allNegative(s)) {
+    if(allNegative(s) && !mismatch) {
       const checked=choice(say('Potvrdzujem kontrolu všetkých deviatich odpovedí „Nie“ a ich dôvodov podľa opisu operácie.',
         'I compared all nine “No” answers with the description and checked the reasons.'),s.zeroReviewed===true,on=>{
           if(on) s.zeroReviewed=true;

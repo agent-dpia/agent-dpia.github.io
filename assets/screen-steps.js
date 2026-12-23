@@ -1,7 +1,7 @@
 import {t} from './i18n.js';
 import {h} from './ui.js';
 import {action,div,para,jump,icon,fold} from './components.js';
-import {caseBasis,offerCases,confirmCases,unlinkCase,effectiveScreening} from './screen-links.js';
+import {caseBasis,offerCases,confirmCases,unlinkCase,effectiveScreening,disputedLink} from './screen-links.js';
 import {guidanceFor} from './screening.js';
 import {criminalHint,descriptionHint,screeningLimit} from './screen-advice.js';
 import {legalLinks} from './scope.js';
@@ -42,12 +42,12 @@ export function remainingQuestion(s,key) {
 // One review of facts common to the WP248 criteria and the specific cases in Art. 35(3).
 // Manual answers take priority. Nothing is selected merely by opening this step.
 const manualReviews=new WeakMap();
-export function sharedPanel(s,cards,touch) {
+export function sharedPanel(s,cards,touch,p) {
   const panel=div('case-panel');
   const manual=manualReviews.get(s) || new Set();
   manualReviews.set(s,manual);
   function draw() {
-    const suggested=offerCases(s);
+    const suggested=offerCases(s,p);
     const pending=Object.keys(suggested).filter(k=>!manual.has(k));
     const linked=Object.keys(s.shared||{});
     const rows=[];
@@ -57,6 +57,7 @@ export function sharedPanel(s,cards,touch) {
       cards[key].hidden=hidden;
       if (!hidden) continue;
       const source=confirmed?s.shared[key]:suggested[key];
+      const suspended=confirmed && disputedLink(p,key,source);
       const desc=s.criteria[source];
       const explain=fold(caseBasis(source,t.locale),para(desc.reason,'prose'),desc.source?para(desc.source,'hint'):null);
       const edit=action(say('Posúdiť osobitne','Review separately'),()=>{
@@ -67,15 +68,18 @@ export function sharedPanel(s,cards,touch) {
       },'textlink','edit');
       edit.setAttribute('aria-label',edit.textContent+' · '+ref(key));
       const row=h('div',{class:'case-row',...(confirmed?{'data-linked-case':key}:{'data-offer-case':key})},
-        div('case-status',icon(confirmed?'checked':'doc'),confirmed?say('Potvrdené','Confirmed'):say('Návrh','Proposed')),
-        div('case-detail',h('strong',{},named(key)),para(ref(key)+' · '+say('Nie','No'),'hint'),explain),edit);
+        div('case-status',icon(suspended?'alert':confirmed?'checked':'doc'),
+          suspended?say('Preveriť','Review'):confirmed?say('Potvrdené','Confirmed'):say('Návrh','Proposed')),
+        div('case-detail',h('strong',{},named(key)),para(ref(key)+' · '+(suspended?
+          say('Skoršiu odpoveď pre rozpor s DPIA zatiaľ nepoužívame.','The earlier answer is on hold because it conflicts with the DPIA.'):
+          say('Nie','No')),'hint'),explain),edit);
       rows.push(row);
     }
     const actions=div('actions');
     if(pending.length){
       const use=action(say('Potvrdiť uvedené prepojenia','Confirm the links shown'),()=>{
         // Only accept the cases the user saw. Other cases may be open for manual review.
-        confirmCases(s,pending);
+        confirmCases(s,pending,p);
         draw();
         touch();
         panel.focus();
@@ -93,8 +97,8 @@ export function sharedPanel(s,cards,touch) {
     panel.replaceChildren(h('h2',{},pending.length?say('Tieto údaje už máme','You already provided these facts'):say('Prepojené odpovede','Linked answers')),
       para(pending.length?say('Skontrolujte, či pre tú istú operáciu môžeme vylúčiť tieto konkrétne prípady. Po potvrdení použijeme aj vaše odôvodnenia z predchádzajúceho kroku.',
         'Check whether you can rule out these specific cases for the same operation. Confirm to reuse your earlier reasons.'):
-        say('Tieto prípady ste vylúčili podľa predchádzajúcich odpovedí. Potrebu DPIA ešte posúdime aj z iných dôvodov.',
-          'You ruled out these cases using earlier answers. Other grounds for a DPIA still need to be considered.'),'hint'),...rows,actions);
+        say('Skontrolujte skoršie prepojenia. Potrebu DPIA ešte posúdime aj z iných dôvodov.',
+          'Check your earlier links. Other grounds for a DPIA still need to be considered.'),'hint'),...rows,actions);
     renumber(cards);
   }
   panel.tabIndex=-1;

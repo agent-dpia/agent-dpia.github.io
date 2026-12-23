@@ -188,6 +188,7 @@ export function screenAdvice(s,locale='sk',gaps=[]) {
   if(unknown(s.legal.previous.answer)) check(3,say('Zistite, či využijete staršie posúdenie.',
     'Check whether an existing assessment will be used.'));
   const scopeGaps=gaps.filter(gap=>gap.scopeKey).sort((a,b)=>Number(b.scopeKey==='sensitive')-Number(a.scopeKey==='sensitive'));
+  const guideConflict=scopeGaps.some(gap=>gap.guideField);
   for(const gap of scopeGaps)checks.push({step:gap.step,text:gap.message,scopeKey:gap.scopeKey});
   for(const gap of gaps) if(gap.step>=1 && gap.step<=4 && !hasCheck(gap.step)) check(gap.step,gap.message);
   if(!hasCheck(2) && Object.values(s.criteria).some(row=>!filled(row.reason)))
@@ -236,7 +237,13 @@ export function screenAdvice(s,locale='sk',gaps=[]) {
       say('Zdôvodnite záver a určte, pri akej zmene ho znovu posúdite.',
         'Record the reasons for your conclusion and the changes that would trigger a review.')]
   }[kind];
-  if(scopeGaps.length && kind==='unclear') {
+  if(guideConflict && kind==='unclear') {
+    title=say('Porovnajte screening s DPIA','Compare screening with the DPIA');
+    summary=say('Odpovede si odporujú. Pred použitím záveru preverte údaje v oboch častiach.',
+      'The answers conflict. Check both records before relying on the conclusion.');
+    next=say('V kroku 2 screeningu opravte odpoveď alebo otvorte príslušný krok DPIA. Pri neistote zvoľte „Preverujeme“.',
+      'In screening step 2, correct the answer or open the related DPIA step. If unsure, choose “Under review”.');
+  } else if(scopeGaps.length && kind==='unclear') {
     title=say('Preverte odpovede podľa rozsahu','Check the answers against the scope');
     summary=say('Povinnosť vykonať DPIA zostáva otvorená. Preverte odpovede „Nie“ v týchto oblastiach',
       'The need for a DPIA remains open. Check the “No” answers in these areas')+
@@ -264,6 +271,9 @@ export function screenAdvice(s,locale='sk',gaps=[]) {
   else if(['unnecessary','voluntary'].includes(s.outcome) && direct) warning=say(
     'Zvolený záver sa rozchádza s označeným dôvodom povinnej DPIA. Overte rozsah a výnimky.',
     'The selected conclusion conflicts with an indicated mandatory ground. Check scope and exceptions.');
+  else if(guideConflict) warning=say(
+    'Pred potvrdením záveru odstráňte rozpory medzi screeningom a DPIA.',
+    'Resolve the conflicting screening and DPIA answers before confirming the conclusion.');
   else if(['unnecessary','voluntary','exempt'].includes(s.outcome) && scopeGaps.length) warning=say(
     'Záver zatiaľ nepovažujte za overený. Porovnajte záporné odpovede s rozsahom v kroku 2.',
     'This conclusion still needs review. Compare the negative answers with the scope in step 2.');

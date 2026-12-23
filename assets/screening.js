@@ -191,7 +191,7 @@ const reviewTasks = p => (p.guide?.tasks || []).filter(task=>task.field==='F09' 
 // Placeholder checks protect completeness only. Free text never establishes
 // that a condition applies or a country, authority or list was checked.
 export function screenIssues(p, translate = t) {
-  const s = effectiveScreening(p.screening,translate.locale);
+  const s = effectiveScreening(p.screening,translate.locale,p);
   if (!s) return [];
   const issues = [];
   if(profileGap(p,translate.locale))issues.push({step:1,message:profileGap(p,translate.locale)});
@@ -271,7 +271,8 @@ export function screenIssues(p, translate = t) {
   if (['unnecessary','voluntary'].includes(s.outcome) &&
       (['high','a','b','c'].some(key=>selected(s,key)) || s.countries.some(c=>c.required === 'yes') || ['law','prior','extra'].every(key=>selected(s,key))))
     flag(5,'conflict',phrase('Záver sa rozchádza s uvedeným vysokým rizikom alebo prípadom povinnej DPIA. Preverte rozsah a prípadnú výnimku.'));
-  return issues;
+  // Lead with the unresolved difference so the first edit link points to it.
+  return issues.sort((a,b)=>Number(!!b.guideField)-Number(!!a.guideField));
 }
 
 let legalRefs;
@@ -292,10 +293,12 @@ function context(s,translate) {
     line(translate('screening.sector',phrase('Odvetvie a pravidlá')),s.sector)
   );
 }
-function conclusion(s, translate) {
+function conclusion(s, translate, issues) {
   const options = dictionary('outcome',outcomes,null,translate);
+  const review=s.outcome && s.outcome!=='open' && (s.recheck || issues.some(item=>item.guideField));
   return join(
-    line(translate('screening.outcomeLabel',phrase('Záver prevádzkovateľa')),valueOf(options,s.outcome,translate)),
+    line(review ? (translate.locale==='en'?'Review needed · previous controller conclusion':'Na preverenie · skorší záver prevádzkovateľa') :
+      translate('screening.outcomeLabel',phrase('Záver prevádzkovateľa')),valueOf(options,s.outcome,translate)),
     line(translate('screening.reason',phrase('Odôvodnenie')),s.reason),
     line(translate('screening.dpo',phrase('Rada zodpovednej osoby alebo vysvetlenie')),s.dpo),
     line(translate('screening.author',phrase('Vypracoval')),s.author),
@@ -339,7 +342,7 @@ function countryRows(s,translate) {
 // Derive K02 on read. Do not copy answers into, or overwrite, manually recorded evidence.
 // The proposal is computed in the chosen language and never stored as an answer.
 export function guidanceFor(p,translate=t,gaps=screenIssues(p,translate)) {
-  return screenAdvice(effectiveScreening(p.screening,translate.locale),translate.locale,gaps);
+  return screenAdvice(effectiveScreening(p.screening,translate.locale,p),translate.locale,gaps);
 }
 
 function adviceText(p,translate,issues=screenIssues(p,translate),includeScope=false) {
@@ -358,9 +361,10 @@ function zeroStatus(s,locale) {
 }
 
 export function screenPrompts(p, translate = t) {
-  const s = effectiveScreening(p.screening,translate.locale);
+  const s = effectiveScreening(p.screening,translate.locale,p);
   if (!s) return {v0:'',v1:'',v2:'',v3:'',v4:'',v5:'',v6:'',v7:''};
   const law = decisionRows(s,'legal',translate);
+  const issues=screenIssues(p,translate);
   return {
     v0:join(context(s,translate), ...s.countries.map(c=>[c.country,c.authority,c.source,calendarDate(c.date,translate)].filter(present).join(' · '))),
     v1:law.high,
@@ -369,7 +373,7 @@ export function screenPrompts(p, translate = t) {
     v4:join(law.law,law.prior,law.extra),
     v5:join(...Object.values(decisionRows(s,'criteria',translate))),
     v6:law.previous,
-    v7:join(conclusion(s,translate),adviceText(p,translate,screenIssues(p,translate),true))
+    v7:join(conclusion(s,translate,issues),adviceText(p,translate,issues,true))
   };
 }
 
@@ -399,7 +403,7 @@ export function screenText(p, translate = t) {
       phrase('čl. 35 ods. 5 – ')+valueOf(choices,c.excluded,translate),calendarDate(c.date,translate)
     ].filter(Boolean).join(' · ');
   });
-  return join(context(s,translate),conclusion(s,translate),adviceText(p,translate,issues),
+  return join(context(s,translate),conclusion(s,translate,issues),adviceText(p,translate,issues),
     line(translate('screening.positive',phrase('Označené kritériá WP248')),noted.join(', ')),
     line(translate('screening.articles',phrase('Kladné odpovede podľa článku 35 ods. 1 a 3')),articles.join(', ')),
     ...states,
@@ -453,7 +457,7 @@ export function screenReport(p,schema,esc) {
   plain(en?'Based on your selections under GDPR Article 35 and WP248 rev.01, III.B.a. The controller records a separate conclusion.'
     :'Vychádza z vašich volieb podľa čl. 35 GDPR a WP248 rev.01, časť III.B.a. Prevádzkovateľ zaznamená vlastný záver samostatne.');
   heading('conclusion',phrase('Záver a zodpovednosť'));
-  plain(conclusion(s,tr));
+  plain(conclusion(s,tr,issues));
   if (issues.length) {
     heading('gaps',phrase('Čo zostáva otvorené'));
     for (const step of new Set(issues.map(i=>i.step))) {
@@ -465,7 +469,7 @@ export function screenReport(p,schema,esc) {
   plain(tr('screening.report.noThreshold',phrase('Hodnotí sa súvislosť kritérií s konkrétnou operáciou. Samotný počet neurčuje výsledok.')));
   for (const row of Object.values(decisionRows(s,'criteria',tr))) plain(row);
   heading('legal',phrase('Článok 35 GDPR a využitie skorších posúdení'));
-  for (const row of Object.values(decisionRows(effectiveScreening(s,tr.locale),'legal',tr))) plain(row);
+  for (const row of Object.values(decisionRows(effectiveScreening(s,tr.locale,p),'legal',tr))) plain(row);
   heading('countries',phrase('Zoznamy príslušných dozorných orgánov'));
   if (!s.countries.length) plain(tr('screening.report.noCountry',phrase('Príslušný štát zatiaľ chýba.')));
   for (const country of countryRows(s,tr)) plain(country);

@@ -58,3 +58,4 @@ import './backup38.test.mjs';
 import './country38.test.mjs';
 import './criminal38.test.mjs';
 import './release.test.mjs';
+import './screen-consistency.test.mjs';

@@ -1,6 +1,7 @@
 import {phrase, bindLabels, materialRoot, t, tr} from './i18n.js';
 import {decisionBrief, actionPlan, reportDate} from './report-actions.js';
 import {progressLabel} from './answer-progress.js';
+import {basisCaption,basisOption} from './purposes.js';
 import {contextHistory} from './context-ledger.js';
 import {kindLabel} from './adaptive.js';
 import {signalText} from './follow-ups.js';
@@ -245,10 +246,11 @@ export function generateReport(p, s, mode, issues, esc) {
       if (records.some(value=>sameText(value,answer))) return '';
       return answer;
     }
-    const caption = id === 'F57' ? label('Voľba v sprievodcovi na preverenie','Guide selection to verify') :
+    const caption = id === 'F25' ? basisCaption(tr.locale) :
+      id === 'F57' ? label('Voľba v sprievodcovi na preverenie','Guide selection to verify') :
       id === 'F16' ? tr('report.activities', phrase('Činnosti')) :
       complete(p, id) ? tr('report.selected', phrase('Vybrané možnosti')) : tr('report.toVerify', phrase('Na preverenie'));
-    return [answer, caption + ' · ' + picks.join(' · ')].filter(Boolean).join('\n\n');
+    return [answer, caption + ' · ' + picks.join(' · '), id==='F25' && !summary && factsGap(p,id)].filter(Boolean).join('\n\n');
   };
   const records = [...p.risks, ...p.controls, ...p.evidence];
   const related = reportLinks(records, g?.links || []);
@@ -599,7 +601,10 @@ export function generateReport(p, s, mode, issues, esc) {
       if(used) add(line(label('Pôvod vloženého textu a kontroly','Inserted text and review history'),esc(used)));
       const supplier = supplierText(p,item.id,tr.locale);
       if (supplier) add(esc(supplier));
-      add(line(phrase('Vybrané pomôcky'), a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
+      if (item.id==='F25') {
+        add(line(basisCaption(tr.locale),a.choices.map(id=>esc(id+' · '+basisOption(id,tr))).join(' · ')));
+        if (a.status!=='na') add(factsGap(p,item.id));
+      } else add(line(phrase('Vybrané pomôcky'), a.choices.map(id => esc(item.options.find(o => o.id === id).label)).join(' · ')));
       const extra=extraText(p,item.id,tr);
       add(line(phrase('Údaje zo sprievodcu'), esc(mode==='all' && item.id==='F09' ? displayOperation(extra) : extra)));
       if (item.id === 'F19' && g?.send === 'unknown') add(phrase('Oprávnenie na odoslanie · zatiaľ neznáme.'));

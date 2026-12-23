@@ -1,4 +1,4 @@
-# AgentDPIA 0.3.2 beta
+# AgentDPIA 0.3.3 beta
 
 [English user guide](README.en.md)
 
@@ -8,7 +8,7 @@ Jazyk zmeníte v hlavičke aplikácie alebo v časti **Nastavenia**. Anglické r
 
 AgentDPIA slúži na posúdenie podľa GDPR. Zákazy a klasifikáciu rizika podľa aktu o umelej inteligencii (EÚ) 2024/1689 overte samostatne. Ide o nezávislý projekt autora. Aplikácia ani jej výstupy nie sú nástrojom ani stanoviskom ÚOOÚ SR, EDPB či iného orgánu.
 
-[Nahlásiť chybu na GitHube](https://github.com/agent-dpia/agent-dpia.github.io/issues) · Verejne uveďte len verziu aplikácie, prehliadač a kroky s vymyslenými údajmi. Neprikladajte reálne záznamy, snímky osobných údajov ani zálohy.
+**Vyskúšajte betu s vymyslenými údajmi.**
 
 ## Rozsah posúdenia
 
@@ -20,6 +20,8 @@ Pomenujte spracúvanie, označte relevantné oblasti a uveďte, či pri ňom pou
 - Katalóg a kontrola úplnosti pracujú s rovnakým výberom. Pridajte aj vlastné riziká. Úplná pôvodná metodika vrátane technických príkladov o AI je vždy prístupná v časti **Zdroje**. Názvy v sprievodcovi, otázky a scenáre prispôsobené rozsahu sú autorské formulácie so zachovanými identifikátormi. Pri zdieľaní skontrolujte aj históriu a súbory so zdrojmi.
 
 ## Čo robiť pri upozornení
+
+Ak v screeningu vylúčite citlivé údaje a v kroku 3 potom označíte údaje o zdraví, porovnajte obe odpovede. Opravte nesprávnu voľbu a skontrolujte aj nadväzujúce odpovede, dôvody a záver. Upozornenie sa môže zobraziť aj pri obnovenej zálohe. Aplikácia ponechá pôvodné rozhodnutie na kontrolu a sama ho nezmení. Porovnáva vybrané odpovede. Aj voľný text skontrolujte sami.
 
 Každá z 12 oblastí ponúka vlastné príklady účelu a priebehu. V 16 krokoch si vyberte len to, čo u vás skutočne platí. Ak napríklad pri dochádzke odtlačkom označíte **Nie** pri citlivých údajoch, preverte, či odtlačok slúži na jedinečnú identifikáciu. Odpoveď opravte alebo v screeningu uveďte dôvod, konkrétny podklad a potvrďte kontrolu. Pri neistote nechajte bod otvorený. V kroku 3 úplnej DPIA skontrolujte aj doplnenie o osobitných kategóriách.
 
@@ -40,7 +42,7 @@ V **Prehľade** si vyberte tému alebo priamo jednu zo 16 hlavných otázok. Spr
 
 Ak pri odchode z otázky zostali v návrhu vybrané možnosti, skontrolujte náhľad celej odpovede. Môžete ich pridať, pokračovať bez nich alebo sa vrátiť k úprave. Pred zatvorením prehliadača vložte aj tie možnosti, ktoré chcete zachovať.
 
-V kroku 7 posúďte právny základ pre každý účel. Pri oprávnenom záujme môžete samostatne opísať konkrétny záujem, nevyhnutnosť spracúvania a vyváženie práv. Vložený návrh skontrolujte a doložte. Vydanie metodiky v posúdení evidujte oddelene od verzie aplikácie.
+V kroku 7 posúďte právny základ pre každý účel. Pri právnej povinnosti i verejnej úlohe doplňte konkrétne ustanovenie a súvislosť s účelom. Voľba základu sama osebe nepotvrdzuje splnenie podmienok. Pri oprávnenom záujme môžete samostatne opísať konkrétny záujem, nevyhnutnosť spracúvania a vyváženie práv. Vložený návrh skontrolujte a doložte. Vydanie metodiky v posúdení evidujte oddelene od verzie aplikácie.
 
 ## Pomoc s účelom a priebehom úlohy
 
@@ -133,13 +135,13 @@ Pri každom úkone vyberte účely, ktorým slúži. Zaznamenajte oprávnenia, s
 
 ## Údaje a zálohy
 
-Pred importom skontrolujte, či je v päte uvedené **AgentDPIA 0.3.2 beta**. V zálohe JSON má toto vydanie označenie `"appVersion": "0.3.2-beta"`. Pole `version` označuje formát zálohy. Metodika má samostatné číslo vydania 0.4. Pôvodný súbor si ponechajte.
+Pred importom skontrolujte, či je v päte uvedené **AgentDPIA 0.3.3 beta**. V zálohe JSON má toto vydanie označenie `"appVersion": "0.3.3-beta"`. Pole `version` označuje formát zálohy. Metodika má samostatné číslo vydania 0.4. Pôvodný súbor si ponechajte.
 
-Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adresy aplikácie. Aplikácia ich neposiela autorovi, serveru ani vzdialenému modelu a neobsahuje analytiku. Autor prostredníctvom aplikácie nezískava prístup k odpovediam ani práva k vypracovaným DPIA. Správca webu môže zaznamenať bežné požiadavky na verejné súbory pri načítaní alebo aktualizácii. Otvorenie externého zdroja vedie na stránku jeho vydavateľa.
+Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adresy aplikácie. Aplikácia ich neposiela autorovi, serveru ani vzdialenému modelu a neobsahuje analytiku. Autor prostredníctvom aplikácie nezískava prístup k odpovediam ani práva k vypracovaným DPIA. Pri návšteve aplikácie na GitHub Pages zaznamenáva GitHub z bezpečnostných dôvodov [IP adresu návštevníka](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). Aplikácia žiada prehliadač vypnúť kontrolu pravopisu v textových poliach. Skontrolujte aj nastavenia prehliadača, klávesnice a rozšírení. Otvorenie externého zdroja vedie na stránku jeho vydavateľa.
 
 **Aplikácia úložisko ani exporty nešifruje.** Chráňte zariadenie, profil, schránku a stiahnuté súbory. Bežný názov exportu zahŕňa dátum a vynecháva názov posúdenia. Obsah môže zahŕňať citlivé údaje a opis slabín. Pred zdieľaním skontrolujte celý súbor. Vkladajte len potrebné informácie. Pri podkladoch sa zaznamenáva opis a miesto uloženia. Prílohy uchovajte osobitne. Prehliadač môže lokálne údaje vymazať, najmä v súkromnom režime alebo pri čistení úložiska.
 
-- Jednu DPIA zálohujete cez **Dokument → Záloha JSON**. Všetky cez **Moje DPIA → Zálohovať všetky DPIA**.
+- Jednu DPIA zálohujete cez **Dokument → Záloha JSON**. Všetky cez **Moje DPIA → Zálohovať všetky DPIA**. Ak iná karta uložila novšiu verziu, individuálna záloha obsahuje túto novšiu uloženú verziu a zobrazí sa upozornenie. Pred ďalšou úpravou záznam znovu otvorte. Rozpísaný text v inej karte najskôr uložte tam.
 - Na obnovenie zvoľte **Obnoviť zo zálohy**. Aplikácia súbor najskôr skontroluje a po potvrdení vytvorí nové kópie. Platí limit 100 posúdení a 20 MiB na súbor. Väčšiu spoločnú zálohu stiahnite a obnovte po všetkých ponúknutých častiach.
 - Import podporuje kompatibilné formáty 2 až 7 s rovnakou metodikou a identitou otázok vrátane starších záloh bez čísla aplikácie. Ak záloha používa novší formát alebo obsahuje nepodporované polia z novšej verzie, uložte si rozpracované posúdenia, pripojte sa na internet a aplikáciu aktualizujte. Ponechajte si pôvodný súbor a nemažte údaje stránky. Pri neplatnom súbore overte, či máte úplnú zálohu JSON.
 - Pri chybe ukladania **neotvárajte ďalšiu kópiu a nezatvárajte kartu**, kým návrh neuložíte alebo nevyexportujete. Pri konflikte dvoch kariet sa zmeny automaticky nezlúčia. Núdzový export pôvodných nekompatibilných alebo nadlimitných údajov slúži na samostatnú obnovu s technickou pomocou.
@@ -155,7 +157,7 @@ V Safari môžu miestne dáta po siedmich dňoch používania prehliadača bez i
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 0.3.2 beta** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 0.3.3 beta** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

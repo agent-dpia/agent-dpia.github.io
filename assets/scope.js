@@ -9,8 +9,6 @@ export const scopeText=(lang,p)=>!usesAI(p) && p?.profile?.ai!=='unknown'?(lang=
   'AgentDPIA supports GDPR assessments. Check prohibitions and risk classification under the EU AI Act (EU) 2024/1689 separately. This independent project and its outputs are neither official tools nor opinions of the Slovak data protection authority, the EDPB or any other authority.':
   'AgentDPIA slúži na posúdenie podľa GDPR. Zákazy a klasifikáciu rizika podľa aktu o umelej inteligencii (EÚ) 2024/1689 overte samostatne. Ide o nezávislý projekt autora. Aplikácia ani jej výstupy nie sú nástrojom ani stanoviskom ÚOOÚ SR, EDPB či iného orgánu.';
 const external=(label,href)=>h('a',{href,target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer'},label);
-export const feedback=lang=>external(lang==='en'?'Report a bug on GitHub (public, no personal data or backups)':
-  'Nahlásiť chybu na GitHube (verejne, bez osobných údajov a záloh)','https://github.com/agent-dpia/agent-dpia.github.io/issues');
 const checked='2026-12-23';
 const links=[
   ['VIDEO','https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_201903_video_devices_en_0.pdf#page=28',

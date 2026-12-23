@@ -60,8 +60,48 @@ export function canConfirmScope(row) {
     why.toLowerCase()!==proof.toLowerCase());
 }
 
+// Unlike a profile hint, a direct conflict between two saved selections
+// survives a profile review. Derive it on read, including for imports.
+// No free text, frequency, headcount or selected type establishes scale.
+export function conflictingField(p,key) {
+  const active=id=>p.fields?.[id]?.status!=='na';
+  const picked=(id,...choices)=>active(id) && choices.some(n=>p.fields?.[id]?.choices?.includes(id+'-0'+n));
+  const cues=p.guide?.cues;
+  if(key==='sensitive') {
+    if(active('F13') && p.guide?.signals?.F13==='yes' || picked('F13',6))return 'F13';
+    if(active('F27') && (cues?.special==='yes' || cues?.criminal==='yes') || picked('F27',1,2,3,4))return 'F27';
+    if(picked('F33',6))return 'F33';
+  }
+  if(key==='vulnerable' && picked('F18',4))return 'F18';
+  if(key==='decision' && active('F33') &&
+      (cues?.effect==='yes' || picked('F33',2)) &&
+      (cues?.automated==='yes' || picked('F33',1)))return 'F33';
+}
+
+export function screeningMismatch(p) {
+  const rows=p.screening?.criteria;
+  return !!rows && Object.keys(rows).some(key=>rows[key].answer==='no' && conflictingField(p,key));
+}
+
+export function guideIssue(p,key,lang) {
+  const guideField=conflictingField(p,key);
+  if(!guideField)return null;
+  const en=lang==='en', guideStep=guideField==='F33'?9:3;
+  const topic={
+    sensitive:en?'sensitive data':'citlivé údaje',
+    vulnerable:en?'people in a vulnerable position':'ľudí v zraniteľnom postavení',
+    decision:en?'automated decisions with significant effects':'automatizované rozhodnutia so závažným účinkom'
+  }[key];
+  return {step:2,scopeKey:key,guideField,guideStep,message:en?
+    'You selected “No” in screening, but step '+guideStep+' of the DPIA indicates '+topic+'. Check both answers and reassess the conclusion.':
+    'V screeningu ste vybrali „Nie“, ale v kroku '+guideStep+' DPIA uvádzate '+topic+'. Skontrolujte obe odpovede a znovu posúďte záver.'};
+}
+
 export function scopeIssue(p,key,row,lang) {
-  if(row.answer!=='no' || row.scopeReview && canConfirmScope(row))return null;
+  if(row.answer!=='no')return null;
+  const conflict=guideIssue(p,key,lang);
+  if(conflict)return conflict;
+  if(row.scopeReview && canConfirmScope(row))return null;
   const check=scopeCheck(p,key,lang);
   if(!check)return null;
   return {step:2,scopeKey:key,message:[

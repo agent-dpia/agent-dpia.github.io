@@ -12,8 +12,12 @@ import {
 import {
   newGuide,
   complete,
+  fieldGap,
   checks
 } from '../assets/guide.js';
+import {setLanguages} from '../assets/i18n.js';
+import {registerEditions} from '../assets/editions.js';
+import {freshPurpose} from '../assets/purposes.js';
 import {
   trial
 } from '../assets/prompts.js';
@@ -30,6 +34,62 @@ const source = name => readFileSync(new URL('../' + name, import.meta.url), 'utf
 const schema = JSON.parse(source('data/schema.json'));
 const make = () => Object.assign(createProject(schema, 'Test'), {
   guide: newGuide()
+});
+test('Both statutory bases need a provision and a purpose connection, including imported answers', () => {
+  for (const id of ['F25-03','F25-05']) {
+    const p=make();
+    Object.assign(p.fields.F25,{text:'Local public service',status:'answered',choices:[id]});
+    assert.equal(complete(p,'F25'),false);
+    const d=p.guide.facts=openFacts();
+    d.law='Section 3';
+    d.link=' ';
+    assert.match(fieldGap(p,'F25'),/predpis/);
+    d.link='Check eligibility';
+    assert.equal(complete(p,'F25'),true);
+    assert.equal(checks(p).some(x=>x.path==='fields.F25.conflict'),false);
+    d.law='';
+    const restored=validateBackup(serializeBackup([p],schema),schema).projects[0];
+    assert.equal(complete(restored,'F25'),false);
+    p.fields.F25.choices=[];
+    assert.ok(checks(p).some(x=>x.path==='fields.F25.conflict'));
+  }
+});
+test('Each statutory purpose needs its own provision and reasoning', () => {
+  const p=make();
+  p.purposes=['c','e'].map(basis=>({...freshPurpose(),name:'Support',data:'Request',why:'Eligibility',
+    role:'Controller',owner:'Manager',phase:'Triage',basis,conditions:'Local service',
+    result:'Open',source:'Section 3',reason:'Assign a reviewer'}));
+  assert.equal(fieldGap(p,'F25'),'');
+  for(const row of p.purposes) for(const key of ['source','reason']) {
+    const prior=row[key];
+    row[key]=' ';
+    assert.ok(fieldGap(p,'F25'));
+    row[key]=prior;
+  }
+});
+test('A selected legal basis is a proposal in SK and EN across profiles, reports and audit', () => {
+  const sk=JSON.parse(source('data/schema.json'));
+  registerEditions(sk,JSON.parse(source('data/schema.en.json')));
+  const p=make();
+  Object.assign(p.fields.F25,{text:'Check with the controller.',status:'answered',choices:['F25-03','F25-05','F25-06']});
+  const original=JSON.stringify(sk);
+  try {
+    for (const lang of ['sk','en']) {
+      setLanguages(lang==='sk'?'en':'sk',lang);
+      for (const profile of [null,{types:['camera'],ai:'no',capabilities:[]},{types:['support'],ai:'yes',capabilities:['act']}]) {
+        if (profile) p.profile=profile;
+        const before=JSON.stringify(p);
+        for (const mode of ['dpia','audit','summary','all']) {
+          const output=exportMarkdown(p,sk,mode);
+          assert.doesNotMatch(output,/s presným právom|s úplným testom|complete the full test/i);
+          assert.match(output,lang==='sk'?/Zvažované právne základy/:/Legal bases under consideration/);
+          assert.match(output,lang==='sk'?/konkrétny predpis/:/Specify the law/);
+        }
+        assert.equal(JSON.stringify(p),before);
+      }
+    }
+    assert.equal(JSON.stringify(sk),original);
+  } finally {setLanguages('sk');}
 });
 test('Stupnica súhlasí so všetkými bunkami pôvodnej prílohy', () => {
   const text = source('podklady/dpia-agenticka-ai/09-firemny-postup-a-prilohy.md');

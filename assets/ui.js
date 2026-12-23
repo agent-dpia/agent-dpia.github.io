@@ -4,6 +4,7 @@ import {
 } from './markdown.js';
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
+  if (tag === 'textarea' || tag === 'input') el.setAttribute('spellcheck', 'false');
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === null || v === false) continue;
     if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
