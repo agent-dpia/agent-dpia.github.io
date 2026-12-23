@@ -1,3 +1,4 @@
+import {appLabel} from './version.js';
 import {usesAI,hasType,profileText,profileGap,scopeAudit} from './profile.js';
 // Additional reading is independent of the versioned DPIA template and its field IDs.
 // Only these static links may appear in the legal supplement. No project data in URLs.
@@ -98,7 +99,7 @@ export function reportNotes(p,mode,lang) {
     if(profileGap(p,lang))parts.push('**'+profileGap(p,lang)+'**');
     if(mode==='audit'||mode==='all') parts.push(scopeAudit(p,lang));
   }
-  parts.push(scopeText(lang,p));
+  parts.push('**'+appLabel+'** · '+scopeText(lang,p));
   if(hasSlovakia(p) && ['audit','all','screening','dpia'].includes(mode))parts.push(
     slovakLaw(lang)+' [§ 52, § 56, XI]('+legalLinks(lang).find(row=>row.id==='SK339').url+')');
   if(!p.screenOnly && mode!=='screening' && employmentConsent(p)) parts.push(consentNote(lang));

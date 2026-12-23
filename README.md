@@ -1,4 +1,4 @@
-# AgentDPIA
+# AgentDPIA 0.3.2 beta
 
 [English user guide](README.en.md)
 
@@ -46,14 +46,14 @@ V kroku 7 posúďte právny základ pre každý účel. Pri oprávnenom záujme 
 
 1. Vyberte, na čo používate osobné údaje, alebo účel opíšte vlastnými slovami. Ďalšie použitia údajov označte osobitne. Ak máte viac účelov, vyberte si jeden pre príklady. Tým sa mení iba pomôcka.
 2. Pred použitím skontrolujte vymyslený príklad. V ďalšom kroku môžete zostaviť opis úlohy z piatich častí alebo ho napísať priamo. Navrhované vety, otázky a príklady vytvorili autori ako pomôcku. Neurčujú oprávnenia, riziko, právny základ ani výsledok posúdenia.
-3. Každú odpoveď vložte, upravte a potvrďte samostatne. Zmena výberu alebo jazyka neprepíše už vložený text. Po zmene ho skontrolujte. Návrhy sa ukladajú podľa účelu v prehliadači aj v nešifrovanej zálohe JSON. Pred zdieľaním zálohy nechcené návrhy vyčistite. Na obnovu záloh s návrhmi použite verziu 2.12 alebo novšiu.
+3. Každú odpoveď vložte, upravte a potvrďte samostatne. Zmena výberu alebo jazyka neprepíše už vložený text. Po zmene ho skontrolujte. Návrhy sa ukladajú podľa účelu v prehliadači aj v nešifrovanej zálohe JSON. Pred zdieľaním zálohy nechcené návrhy vyčistite.
 
 ## Ako použiť skoršiu odpoveď
 
 - Pri ďalšej otázke skontrolujte pôvod ponúkaného údaja. Vyberte celý údaj alebo označte úryvok. Môžete pridať aj ponúknutú formuláciu. Skontrolujte náhľad, vložte výber a doplňte, čo platí vo vašom prípade. Pri zmene podkladu sa súvisiace odpovede označia na kontrolu. Vaše znenie zostane zachované.
 - V kroku 11 si vyberte relevantný scenár a upravte ho. V kroku 12 môžete k riziku pridať opatrenie s návrhom skúšky a kritériom úspechu. Výsledok a dôkaz zaznamenajte až po overení. Môžete tiež použiť celý katalóg alebo vlastný záznam.
 - Právny základ, nevyhnutnosť, hodnotenie rizika, stanoviská a rozhodnutie vyžadujú samostatné posúdenie. Navrhované vety sú pomôcky autorov. Pôvod vloženého textu nájdete v auditnej prílohe.
-- **Pred zdieľaním skontrolujte aj históriu.** Audit a nešifrovaná záloha JSON obsahujú pôvodné vložené úryvky aj po ich úprave alebo odstránení z odpovede. Zálohu s touto históriou obnovte vo verzii 2.13 alebo novšej.
+- **Pred zdieľaním skontrolujte aj históriu.** Audit a nešifrovaná záloha JSON obsahujú pôvodné vložené úryvky aj po ich úprave alebo odstránení z odpovede.
 
 ## Ako fungujú doplňujúce otázky
 
@@ -133,7 +133,7 @@ Pri každom úkone vyberte účely, ktorým slúži. Zaznamenajte oprávnenia, s
 
 ## Údaje a zálohy
 
-Pred importom skontrolujte číslo verzie v päte aplikácie. **Zálohy vytvorené v AgentDPIA 3.2.1 otvárajte vo verzii 3.2.1 alebo novšej.** Číslo formátu zálohy (`version`) a verzia aplikácie, ktorá ju vytvorila (`appVersion`), sú dva samostatné údaje. Staršie vydania nemusia nové pole rozpoznať. Pri staršom zázname bez jednoznačného pôvodu skontrolujte zvolený variant a zdroj.
+Pred importom skontrolujte, či je v päte uvedené **AgentDPIA 0.3.2 beta**. V zálohe JSON má toto vydanie označenie `"appVersion": "0.3.2-beta"`. Pole `version` označuje formát zálohy. Metodika má samostatné číslo vydania 0.4. Pôvodný súbor si ponechajte.
 
 Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adresy aplikácie. Aplikácia ich neposiela autorovi, serveru ani vzdialenému modelu a neobsahuje analytiku. Autor prostredníctvom aplikácie nezískava prístup k odpovediam ani práva k vypracovaným DPIA. Správca webu môže zaznamenať bežné požiadavky na verejné súbory pri načítaní alebo aktualizácii. Otvorenie externého zdroja vedie na stránku jeho vydavateľa.
 
@@ -145,7 +145,7 @@ Vyplnené DPIA zostávajú v úložisku konkrétneho prehliadača, profilu a adr
 - Pri chybe ukladania **neotvárajte ďalšiu kópiu a nezatvárajte kartu**, kým návrh neuložíte alebo nevyexportujete. Pri konflikte dvoch kariet sa zmeny automaticky nezlúčia. Núdzový export pôvodných nekompatibilných alebo nadlimitných údajov slúži na samostatnú obnovu s technickou pomocou.
 - Viaceré stránky na rovnakej doméne môžu mať prístup k rovnakému úložisku. Samotné oddelenie ciest nestačí na bezpečnostnú izoláciu. Pri citlivých údajoch skontrolujte celý pôvod webu, jeho správcov a rozšírenia prehliadača.
 
-Po obnovení stránky v tej istej karte sa obnoví rozpracovaný krok. Karta si pamätá identifikátor záznamu a cestu v aplikácii. Každý záznam má aj lokálny dátum poslednej žiadosti o stiahnutie zálohy JSON. Overte, či sa súbor uložil. Aplikácia to zistiť nevie. Po siedmich dňoch od vytvorenia alebo posledného exportu sa zobrazí pripomienka. Na obnovu záloh s náborovými návrhmi alebo novými kontrolami screeningu použite verziu 2.13.1 alebo novšiu.
+Po obnovení stránky v tej istej karte sa obnoví rozpracovaný krok. Karta si pamätá identifikátor záznamu a cestu v aplikácii. Každý záznam má aj lokálny dátum poslednej žiadosti o stiahnutie zálohy JSON. Overte, či sa súbor uložil. Aplikácia to zistiť nevie. Po siedmich dňoch od vytvorenia alebo posledného exportu sa zobrazí pripomienka.
 
 V Safari môžu miestne dáta po siedmich dňoch používania prehliadača bez interakcie s touto stránkou zmiznúť. Pre webovú aplikáciu na ploche platí osobitná výnimka z tohto obmedzenia. Pozrite si [pravidlá WebKitu](https://webkit.org/tracking-prevention/). Pred prestávkou aj aktualizáciou si odložte zálohu. Keď sa zobrazí oznam o novej verzii, dokončite úpravy aj v ostatných kartách a vyberte **Uložiť a aktualizovať**.
 
@@ -155,7 +155,7 @@ V Safari môžu miestne dáta po siedmich dňoch používania prehliadača bez i
 2. Rozbaľte balík. Do priečinka publikovaného cez Pages vložte **obsah** vrátane súborov `index.html`, `sw.js`, `.nojekyll`, `.gitignore` a všetkých podpriečinkov. Súbory aplikácie aktualizujte spolu. Nepridávajte súkromné exporty, podklady klientov ani pôvodný ZIP.
 3. Pri prvom nasadení z koreňa vetvy main nastavte v **Settings → Pages → Build and deployment** možnosť **Deploy from a branch → main → / (root)**. Pri fungujúcom nasadení zachovajte existujúci zdroj. Aplikácia podporuje koreň webu aj cestu projektu. Netreba ju zostavovať.
 4. Otvorte zverejnenú adresu cez HTTPS. Ak vidíte staré rozhranie, v časti **Ochrana dát a inštalácia** použite pripravenú aktualizáciu alebo po uložení práce zatvorte všetky karty a okná aplikácie a znovu ju otvorte online. Nemažte údaje stránky.
-5. Skontrolujte verziu **AgentDPIA 3.2.1** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
+5. Skontrolujte verziu **AgentDPIA 0.3.2 beta** a stav **Pripravené offline** v päte. Otvorte pôvodnú DPIA. Ak je v zozname, zálohu už neimportujte. Pri presune na inú adresu použite obnovu zo súboru.
 6. Na skúšku vytvorte posúdenie s vymyslenými údajmi, obnovte stránku, vyskúšajte zálohu a následne otvorenie bez siete. Inštalácia na plochu závisí od prehliadača.
 
 Na lokálnu skúšku v koreňovom priečinku stačí spustiť nasledujúci príkaz a v prehliadači otvoriť `http://127.0.0.1:8080/`. Priame otvorenie súboru cez `file://` neposkytuje režim webovej aplikácie.

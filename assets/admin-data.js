@@ -7,7 +7,7 @@ export function assessmentSuggestions(p,lang='sk',day=new Date()) {
   const first=p.fields.F06;
   const revision=p.guide?.reuse?.values?.revision;
   const date=[day.getFullYear(),day.getMonth()+1,day.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
-  const method=edition ? 'AgentDPIA '+edition+(asOf ?
+  const method=edition ? (lang==='en'?'AgentDPIA methodology ':'Metodika AgentDPIA ')+edition+(asOf ?
     (lang==='en'?' · Legal sources as of ':' · Stav právnych zdrojov k ')+asOf:''):'';
   return {
     revision:first.status!=='na' && !revision?.trim() && !first.text.trim() &&

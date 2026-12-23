@@ -1,4 +1,4 @@
-# AgentDPIA
+# AgentDPIA 0.3.2 beta
 
 [Slovensky](README.md) · [English user guide](README.en.md)
 
@@ -47,14 +47,14 @@ In step 7, assess the legal basis for each purpose. For legitimate interests, yo
 
 1. Choose what you use personal data for or describe the purpose in your own words. Record additional uses separately. When several purposes apply, choose which one to illustrate. This only changes the writing aid.
 2. Check the fictional example before using it. In the next step you can build a task description from five parts or write it directly. The suggested wording, questions and examples are editorial aids. They do not determine permissions, risk, the legal basis or the outcome of the assessment.
-3. Insert, edit and confirm each answer separately. Changing choices or language does not rewrite an inserted answer. Review it after any change. Drafts are saved per purpose in the browser and in unencrypted JSON backups. Clear unwanted drafts before sharing a backup. Use version 2.12 or later to restore backups containing these drafts.
+3. Insert, edit and confirm each answer separately. Changing choices or language does not rewrite an inserted answer. Review it after any change. Drafts are saved per purpose in the browser and in unencrypted JSON backups. Clear unwanted drafts before sharing a backup.
 
 ## Using an earlier answer
 
 - Check where each suggestion came from. Select a whole item or highlight an excerpt. You can also select suggested wording. Preview your choices, insert them and add the details of your case. If the source changes, the guide flags related answers for review and keeps your wording.
 - In step 11, choose a relevant scenario and edit it. In step 12, you can link a safeguard with a proposed test and success criterion. Record the outcome and evidence after testing. You can also use the full catalogue or create your own entry.
 - Assess the legal basis, necessity, risk ratings, advice and decision separately. Suggested sentences are examples written by the authors. The audit annex records the origin of inserted text.
-- **Check the history before sharing.** The audit annex and unencrypted JSON backup retain the original excerpts even after you edit or remove them from an answer. Restore backups containing this history in version 2.13 or later.
+- **Check the history before sharing.** The audit annex and unencrypted JSON backup retain the original excerpts even after you edit or remove them from an answer.
 
 ## How follow-up questions work
 
@@ -134,7 +134,7 @@ For each action, select the purposes it serves. Record permissions, how they are
 
 ## Data and backups
 
-Check the version in the footer before importing. **Open backups created by AgentDPIA 3.2.1 in version 3.2.1 or later.** The backup format number (`version`) and the app release that wrote the file (`appVersion`) are separate. Older releases may reject the new field. When an older record has no clear origin, check the selected variant and source.
+Before importing, look for **AgentDPIA 0.3.2 beta** in the footer. The JSON backup records this release as `"appVersion": "0.3.2-beta"`. The `version` field identifies the backup format. The methodology has its own edition number, 0.4. Keep a copy of the original file.
 
 Your DPIAs stay in the local storage associated with this browser, profile and app address. The app does not transmit them to the author, a server or a remote model. It includes no analytics. The author acquires no access to answers or rights to your DPIAs through the app. A web host may record ordinary requests for public files when the app loads or updates. Opening an external source takes you to the publisher’s site.
 
@@ -146,7 +146,7 @@ Your DPIAs stay in the local storage associated with this browser, profile and a
 - If saving fails, **keep the tab open and avoid opening another copy** until you save or export the draft. Changes in conflicting tabs are not merged automatically. The emergency export of an incompatible or oversized original record supports separate recovery with technical assistance.
 - Pages on the same origin may share access to storage. Separate paths alone cannot isolate sensitive information. Check the entire web origin, who administers it and your browser extensions.
 
-Reloading an editor in the same tab reopens your step. The tab remembers the record ID and route. The date beside a record is the last local JSON download request. Check that the file was actually saved. The app cannot verify this. A reminder appears seven days after creation or the last export. Use version 2.13.1 or later for backups containing recruitment drafts or the new screening checks.
+Reloading an editor in the same tab reopens your step. The tab remembers the record ID and route. The date beside a record is the last local JSON download request. Check that the file was actually saved. The app cannot verify this. A reminder appears seven days after creation or the last export.
 
 Safari may remove local data after seven days of browser use without interaction with this site. A home screen web app has a specific exemption from this limit. See [WebKit’s policy](https://webkit.org/tracking-prevention/). Back up your work before taking a break or updating. When the update banner appears, finish edits in all tabs and select **Save and update**.
 
@@ -156,7 +156,7 @@ Safari may remove local data after seven days of browser use without interaction
 2. Unpack the archive. Place the **contents** in the directory published through Pages, including `index.html`, `sw.js`, `.nojekyll`, `.gitignore` and all subdirectories. Update all application files together. Keep private exports, client materials and the original ZIP out of the repository.
 3. For an initial deployment from the root of the main branch, go to **Settings → Pages → Build and deployment** and select **Deploy from a branch → main → / (root)**. Keep the existing source for a working deployment. The app supports both a site root and a project path. No build is required.
 4. Open the published HTTPS address. If you see the old interface, apply the available update under **Data protection and installation**. Alternatively, save your work, close every app tab and window and reopen the app online. Do not clear site data.
-5. Check for **AgentDPIA 3.2.1** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
+5. Check for **AgentDPIA 0.3.2 beta** and **Ready offline** in the footer. Open your original DPIA. If it is listed, skip reimporting the backup. When moving to another address, restore from the file.
 6. Test with fictitious data, reload the page, try a backup and reopen the app offline. Installation on the home screen or desktop depends on the browser.
 
 For a local trial, run the following command in the root directory and open `http://127.0.0.1:8080/?lang=en` in a browser. Opening a file directly via `file://` does not provide web app mode.

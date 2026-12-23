@@ -1,6 +1,7 @@
 // Run from any directory with Node.js. The published Markdown is self-contained.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
+import { appLabel } from '../assets/version.js';
 import { setLanguages } from '../assets/i18n.js';
 import { criteriaLabels } from '../assets/screening.js';
 import { portableMarkdown, sourceRevision } from '../assets/portable.js';
@@ -144,7 +145,7 @@ for (const lang of ['sk','en']) {
     return '['+label+']('+directory+'/'+reg+'#'+anchor+')';
   });
   const lead=lang==='en'?'AgentDPIA methodology '+s.methodology+' · source register dated '+s.legalSourceStatus+'. Optional links for reviewers include':'Metodika AgentDPIA '+s.methodology+' · zdroje k '+s.legalSourceStatus+'. Pri kontrole možno otvoriť podklady';
-  const trail=portableMarkdown(lead+' '+links.join(' · ')+'.',s.materials);
+  const trail=portableMarkdown(appLabel+' · '+lead+' '+links.join(' · ')+'.',s.materials);
   assert.equal((trail.match(/#library\//g)||[]).length,links.length);
   const rendered = read('scripts/interview-'+lang+'.md')
     .replace('{{example}}',block(sampleText)).replace('{{map}}',block(mapText)).replace('{{references}}',trail);

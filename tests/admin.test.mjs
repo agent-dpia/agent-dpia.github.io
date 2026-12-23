@@ -21,7 +21,7 @@ test('The five assessment details remain distinct from service identity and the 
     const offers=assessmentSuggestions(p,lang,day);
     assert.equal(offers.date,'2027-01-03');
     assert.equal(offers.revision,'1.0');
-    assert.ok(offers.method.startsWith('AgentDPIA '+schema.methodology+' · '));
+    assert.ok(offers.method.startsWith((lang==='en'?'AgentDPIA methodology ':'Metodika AgentDPIA ')+schema.methodology+' · '));
     assert.ok(offers.method.endsWith(schema.legalSourceStatus));
     assert.ok(offers.method.includes(lang==='sk'?'právnych zdrojov':'Legal sources'));
     assert.deepEqual(p,before);

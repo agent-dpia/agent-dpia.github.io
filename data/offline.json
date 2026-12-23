@@ -1,5 +1,5 @@
 {
-  "version": "v3-261852abf9e3d6a6",
+  "version": "v0.3.2-beta-9ff746a8e2a43ac2",
   "core": [
     "./",
     "./index.html",

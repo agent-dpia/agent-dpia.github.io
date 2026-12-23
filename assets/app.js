@@ -1,3 +1,4 @@
+import {appLabel,displayVersion} from './version.js';
 import {assessmentView} from './scoped.js';
 import {askScope,scopeBar} from './profile-editor.js';
 import {employmentConsent,consentNote,relevantLinks} from './scope.js';
@@ -441,7 +442,7 @@ function importInput() {
         if (projects.length + incompatible.length + backup.projects.length > LIMITS.projects) throw Error(
           phrase('Po importe by bol prekročený limit 100 DPIA. Nič sa neimportovalo.'));
         const ok = await modal(phrase('Overená záloha · počet záznamov ') + backup.projects.length, h('div', {},
-          backup.appVersion ? h('p', {class:'hint'}, (language.ui==='en'?'Created in AgentDPIA ':'Vytvorené v AgentDPIA ') + backup.appVersion) : null,
+          backup.appVersion ? h('p', {class:'hint'}, (language.ui==='en'?'Created in AgentDPIA ':'Vytvorené v AgentDPIA ') + displayVersion(backup.appVersion)) : null,
           h('p', {},
             phrase('Import vytvorí nové kópie. Existujúce záznamy zostanú zachované. Prílohy podkladov sa ukladajú samostatne.')),
           h('ul', {}, backup.projects.map(p => h('li', {}, (p.screenOnly?phrase('Screening · '):phrase('DPIA · ')) + p.name)))), finish => [button(phrase('Zrušiť'), () => finish(false)),
@@ -1268,7 +1269,8 @@ function render() {
   if (back) content.replaceChildren(returnLink(active), view);
   else content.replaceChildren(view);
   if(active && !['projects','settings','library','example','ai'].includes(name)) content.prepend(scopeBar(ctx));
-  document.title = name === 'ai' ? 'AgentDPIA · Bring Your Own AI' : active ? phrase('AgentDPIA — posúdenie') : 'AgentDPIA';
+  document.title = name === 'ai' ? appLabel + ' · Bring Your Own AI' :
+    active ? phrase('AgentDPIA — posúdenie').replace('AgentDPIA',appLabel) : appLabel;
 }
 window.addEventListener('hashchange', async event => {
   if(pendingDraft()){

@@ -57,3 +57,4 @@ import './jurisdiction37.test.mjs';
 import './backup38.test.mjs';
 import './country38.test.mjs';
 import './criminal38.test.mjs';
+import './release.test.mjs';

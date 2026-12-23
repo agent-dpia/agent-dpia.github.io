@@ -1,3 +1,4 @@
+import {appLabel} from './version.js';
 import {language, followsUI, setLanguages, t} from './i18n.js';
 import {h} from './ui.js';
 
@@ -35,8 +36,8 @@ export function localiseShell() {
   document.querySelector('#install-button').textContent = en ? 'Install app' : 'Nainštalovať aplikáciu';
   document.querySelector('#offline-state').textContent = en ? 'Preparing offline files…' : 'Pripravujem offline režim…';
   document.querySelector('meta[name="description"]').content = en ?
-    'AgentDPIA — a GDPR impact assessment guide for processing with or without AI. Answers stay in this browser.' :
-    'AgentDPIA — sprievodca prípravou DPIA podľa GDPR pre spracúvanie s AI aj bez nej. Odpovede ostávajú v tomto prehliadači.';
+    appLabel+' — a GDPR impact assessment guide for processing with or without AI. Answers stay in this browser.' :
+    appLabel+' — sprievodca prípravou DPIA podľa GDPR pre spracúvanie s AI aj bez nej. Odpovede ostávajú v tomto prehliadači.';
   document.querySelector('link[rel="manifest"]').href = en ? './manifest.en.webmanifest' : './manifest.webmanifest';
 }
 function picker(channel, onChange, compact = false) {

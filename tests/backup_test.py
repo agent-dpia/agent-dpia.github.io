@@ -26,6 +26,8 @@ with sync_playwright() as pw:
         try:
             page.goto(BASE+'?lang='+lang)
             def tr(sk,en):return sk if lang=='sk' else en
+            assert release=='0.3.2-beta'
+            expect(page.locator('.footline > span').first).to_have_text('AgentDPIA 0.3.2 beta')
             def click(sk,en):
                 page.get_by_role('button',name=tr(sk,en),exact=False).first.click()
             def upload(data):
@@ -38,7 +40,7 @@ with sync_playwright() as pw:
             }""")
             assert data['appVersion']==release
             click('Obnoviť zo zálohy','Restore from backup')
-            future=dict(data,appVersion='9.0.0')
+            future=dict(data,appVersion='0.3.2')
             upload(dict(future,futureSetting=True))
             warning=page.locator('.import-error')
             expect(warning).to_contain_text(tr('aktualizujte AgentDPIA','update AgentDPIA'))
@@ -47,24 +49,32 @@ with sync_playwright() as pw:
             expect(warning).not_to_contain_text(tr('aktualizujte AgentDPIA','update AgentDPIA'))
             expect(page.locator('.project-card')).to_have_count(0)
             upload(future)
-            expect(page.locator('dialog[open]').last).to_contain_text('AgentDPIA 9.0.0')
+            expect(page.locator('dialog[open]').last).to_contain_text('AgentDPIA 0.3.2')
+            expect(page.locator('dialog[open]').last).not_to_contain_text('beta')
             click('Potvrdiť import','Confirm import')
             expect(page.locator('.project-card')).to_have_count(1)
             with page.expect_download() as job:
                 click('Zálohovať všetky DPIA','Back up all DPIAs')
             saved=json.loads(job.value.path().read_bytes())
             assert saved['appVersion']==release and len(saved['projects'])==1
+            click('Obnoviť zo zálohy','Restore from backup')
+            upload(saved)
+            prompt=page.locator('dialog[open]').last
+            expect(prompt).to_contain_text(tr('Vytvorené v AgentDPIA 0.3.2 beta','Created in AgentDPIA 0.3.2 beta'))
+            expect(prompt).not_to_contain_text(release)
+            click('Potvrdiť import','Confirm import')
+            expect(page.locator('.project-card')).to_have_count(2)
             del saved['appVersion']
             click('Obnoviť zo zálohy','Restore from backup')
             upload(saved)
             expect(page.locator('dialog[open]').last).to_contain_text('Gate')
             expect(page.locator('dialog[open]').last).not_to_contain_text('undefined')
             click('Potvrdiť import','Confirm import')
-            expect(page.locator('.project-card')).to_have_count(2)
+            expect(page.locator('.project-card')).to_have_count(3)
         finally:
             context.close()
     for locale in ['sk','en']:
-        run(locale+' backup release, compatible future writer, update prompt, invalid input and old import',lambda:version_check(locale))
+        run(locale+' beta footer, backup stamp, import label, future writer, update prompt and invalid input',lambda:version_check(locale))
     def dialog_name():
         context,page=page_for();page.get_by_role('button',name='Začať novú DPIA',exact=True).click();expect(page.get_by_role('dialog',name='Nové posúdenie',exact=True)).to_be_visible();page.keyboard.press('Escape');expect(page.get_by_role('dialog')).to_have_count(0);context.close()
     run('dialog has programmatic purpose and Escape still works',dialog_name)
@@ -76,6 +86,7 @@ with sync_playwright() as pw:
         context,page=page_for();original=seed(page,[20*1024*1024+1]);page.reload();page.wait_for_load_state('networkidle');expect(page.locator('#incompatible-projects')).to_be_visible();assert page.get_by_role('button',name='Otvoriť DPIA',exact=True).count()==0
         with page.expect_download() as downloaded:page.get_by_role('button',name='Exportovať pôvodné dáta bez reinterpretácie',exact=True).click()
         path=OUT/'old-oversize-recovery.json';downloaded.value.save_as(path);raw=json.loads(path.read_text());assert raw['format']=='agentdpia-recovery';assert raw['rawProjects'][0]['id']==original[0]['id']
+        assert raw['appVersion']==release and raw['version']==1
         same=page.evaluate("""async raw=>{const {openStore}=await import('./assets/db.js');const db=await openStore();const records=await db.list();db.close();return JSON.stringify(records)===JSON.stringify(raw.rawProjects)}""",raw);assert same;context.close()
     run('old oversized IDB record stays untouched and raw exportable',old_oversize)
     def ram_rescue():
@@ -85,6 +96,7 @@ with sync_playwright() as pw:
         page.get_by_role('button',name='Exportovať neuložený návrh',exact=True).click();expect(page.get_by_role('dialog',name='Surová obnova nadlimitného návrhu',exact=True)).to_be_visible()
         with page.expect_download() as downloaded:page.get_by_role('button',name='Stiahnuť raw recovery JSON',exact=True).click()
         path=OUT/'ram-oversize-recovery.json';downloaded.value.save_as(path);raw=json.loads(path.read_text());assert raw['format']=='agentdpia-recovery';assert raw['rawProjects'][0]['fields']['F01']['text']=='NADLIMIT';context.close()
+        assert raw['appVersion']==release and raw['version']==1
     run('oversized RAM survives and rescueCopy cannot bypass budget',ram_rescue)
     def batches():
         context,page=page_for();original=seed(page,[8*1024*1024]*3);page.reload();page.wait_for_load_state('networkidle');page.get_by_role('button',name='Otvoriť DPIA',exact=True).first.click();page.get_by_role('link',name='Dokument',exact=True).click();downloads=[];page.on('download',lambda d:downloads.append(d));page.get_by_role('button',name='Zálohovať všetky DPIA',exact=True).click();expect(page.get_by_role('dialog',name='Stiahnutie zálohy po častiach',exact=True)).to_be_visible();assert not downloads
